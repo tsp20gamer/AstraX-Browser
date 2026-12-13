@@ -224,6 +224,7 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
     LaunchedEffect(query) { if (query.isNotBlank() && bmReorderMode) bmReorderMode = false }
     fun toggleBmSel(id: Int) { bmSelected = if (id in bmSelected) bmSelected - id else bmSelected + id }
 
+    var expandedSites by remember(panel) { mutableStateOf(emptySet<String>()) }
     var hiSelected by remember(panel) { mutableStateOf(emptySet<Int>()) }
     val hiDragSel = remember { DragSelect() }
     var hiClearMenuOpen by remember(panel) { mutableStateOf(false) }
@@ -568,6 +569,17 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
                     }
                 } else {
                     RegisterLazyListForScrollCapture(hiListState)
+                    val searching = query.isNotBlank()
+                    val groups = remember(list, searching) {
+                        if (searching) list.map { listOf(it) }
+                        else list.groupBy { hostOf(it.url).lowercase().ifBlank { "visit-${it.id}" } }.values.toList()
+                    }
+                    val visibleIds = remember(groups, expandedSites) {
+                        groups.flatMap { visits ->
+                            if (visits.size == 1 || hostOf(visits.first().url).lowercase() in expandedSites)
+                                visits.map { it.id } else emptyList()
+                        }
+                    }
                     val accent = LocalGlassStyle.current.accent
                     LazyColumn(
                         state = hiListState,
@@ -578,7 +590,7 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
                             .dragSelect(
                                 ds = hiDragSel,
                                 listState = hiListState,
-                                ids = remember(list) { val ids = list.map { it.id }; { ids } },
+                                ids = { visibleIds },
                                 selection = { hiSelected },
                                 onSelection = { hiSelected = it }
                             ),
@@ -589,37 +601,62 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
                         ),
                         verticalArrangement = Arrangement.spacedBy(VerticalCardGap)
                     ) {
-                        itemsIndexed(list, key = { _, it -> it.id }, contentType = { _, _ -> "hiRow" }) { i, h ->
-                            val isSel = h.id in hiSelected
-                            SwipeActionRow(
-                                enabled = (s.swipeDlRightDelete || s.swipeDlLeftShare) && !hiSelecting && !hiDragSel.active,
-                                deleteOn = s.swipeDlRightDelete,
-                                shareOn = s.swipeDlLeftShare,
-                                canShare = h.url.isNotBlank(),
-                                onDelete = { s.deleteHistory(h) },
-                                onShare = { s.share(h.url) },
-                                onShareBlocked = {},
-                                cornerDp = VerticalCardRadius,
-                                modifier = Modifier
-                                    .animateItem(placementSpec = spring(dampingRatio = 0.85f, stiffness = 440f))
-                                    .trackRow(h.id, hiDragSel)
-                            ) {
-                                HistorySelectableRow(
-                                    index = i,
-                                    count = list.size,
-                                    entry = h,
-                                    selecting = hiSelecting,
-                                    selected = isSel,
-                                    accent = accent,
-                                    onTap = {
-                                        if (hiSelecting) toggleHiSel(h.id)
-                                        else {
-                                            tab?.let { s.load(it, h.url) }
-                                            onClose()
+                        groups.forEach { visits ->
+                            val latest = visits.first()
+                            val site = hostOf(latest.url).lowercase()
+                            if (visits.size > 1) {
+                                val open = site in expandedSites
+                                item(key = "site:$site", contentType = "historySite") {
+                                    Row(Modifier.fillMaxWidth().groupedSurface(VerticalCardShape)
+                                        .clickable { expandedSites = if (open) expandedSites - site else expandedSites + site }
+                                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        SiteBadge(site, 34.dp)
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(site, color = TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            val selectedCount = if (hiSelecting) visits.count { it.id in hiSelected } else 0
+                                            Text("${visits.size} visits · " + if (selectedCount > 0) "$selectedCount selected" else timeAgo(latest.time),
+                                                color = TextSecondary, fontSize = 13.sp)
                                         }
-                                    },
-                                    onRemove = { s.deleteHistory(h) }
-                                )
+                                        Icon(if (open) AppleIcons.ChevronUp else AppleIcons.ChevronDown,
+                                            if (open) "Collapse visits" else "Expand visits", tint = accent, modifier = Modifier.size(22.dp))
+                                    }
+                                }
+                                if (!open) return@forEach
+                            }
+                            itemsIndexed(visits, key = { _, it -> it.id }, contentType = { _, _ -> "hiRow" }) { i, h ->
+                                val isSel = h.id in hiSelected
+                                SwipeActionRow(
+                                    enabled = (s.swipeDlRightDelete || s.swipeDlLeftShare) && !hiSelecting && !hiDragSel.active,
+                                    deleteOn = s.swipeDlRightDelete,
+                                    shareOn = s.swipeDlLeftShare,
+                                    canShare = h.url.isNotBlank(),
+                                    onDelete = { s.deleteHistory(h) },
+                                    onShare = { s.share(h.url) },
+                                    onShareBlocked = {},
+                                    cornerDp = VerticalCardRadius,
+                                    modifier = Modifier
+                                        .animateItem(placementSpec = spring(dampingRatio = 0.85f, stiffness = 440f))
+                                        .trackRow(h.id, hiDragSel)
+                                ) {
+                                    HistorySelectableRow(
+                                        index = i,
+                                        count = visits.size,
+                                        entry = h,
+                                        selecting = hiSelecting,
+                                        selected = isSel,
+                                        accent = accent,
+                                        onTap = {
+                                            if (hiSelecting) toggleHiSel(h.id)
+                                            else {
+                                                tab?.let { s.load(it, h.url) }
+                                                onClose()
+                                            }
+                                        },
+                                        onRemove = { s.deleteHistory(h) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -1272,6 +1309,8 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
     if (addingBookmarkInPanel || editBookmarkTarget != null) {
         val targetBm = editBookmarkTarget
         BookmarkEditDialog(
+            browser = s,
+            afterWebSearch = onClose,
             existing = targetBm,
             privateMode = bmPrivate,
             availableFolders = bmFoldersList,

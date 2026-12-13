@@ -5302,6 +5302,7 @@ private fun HomePage(
         if (addingBookmark || editBookmarkTarget != null) {
             val editingBm = editBookmarkTarget
             BookmarkEditDialog(
+                browser = s,
                 existing = editingBm,
                 privateMode = isPriv,
                 availableFolders = s.bookmarkFoldersFor(isPriv).toList(),
@@ -5335,9 +5336,61 @@ private fun HomePage(
     }
 }
 
+private val bookmarkSites = listOf(
+    "YouTube" to "https://www.youtube.com/", "Google" to "https://www.google.com/",
+    "Wikipedia" to "https://www.wikipedia.org/", "GitHub" to "https://github.com/",
+    "ChatGPT" to "https://chatgpt.com/", "Instagram" to "https://www.instagram.com/",
+    "Facebook" to "https://www.facebook.com/", "Reddit" to "https://www.reddit.com/"
+)
+
+@Composable
+private fun BookmarkSiteSearch(
+    browser: BrowserState, privateMode: Boolean, accent: Color,
+    onPick: (String, String) -> Unit, onWeb: (String) -> Unit
+) {
+    var input by remember(privateMode) { mutableStateOf("") }
+    val term = input.trim()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.fillMaxWidth().glassTile(SmallShape, 0.13f).padding(12.dp)) {
+            if (input.isEmpty()) Text("Search websites", color = TextTertiary, fontSize = 14.sp)
+            BasicTextField(value = input, onValueChange = { input = it.take(256) },
+                singleLine = true, textStyle = TextStyle(color = TextPrimary, fontSize = 14.sp),
+                cursorBrush = SolidColor(accent), modifier = Modifier.fillMaxWidth())
+        }
+        if (term.isNotEmpty()) {
+            val tabs = browser.tabs.asSequence().filter { it.incognito == privateMode }.map { it.title to it.url }
+            val history = if (privateMode) emptySequence() else browser.history.asSequence().map { it.title to it.url }
+            val direct = if (!term.any { it.isWhitespace() } && '.' in term && !term.contains('@') &&
+                ("://" !in term || term.startsWith("https://") || term.startsWith("http://"))) {
+                val url = browser.normalizeBookmarkUrl(term)
+                sequenceOf(hostOf(url) to url)
+            } else emptySequence()
+            val matches = (direct + bookmarkSites.asSequence() + tabs + history)
+                .filter { (title, url) ->
+                    (url.startsWith("https://") || url.startsWith("http://")) &&
+                        (title.contains(term, true) || url.contains(term, true))
+                }.distinctBy { it.second.trimEnd('/') }.take(4)
+            matches.forEach { (title, url) ->
+                val name = title.ifBlank { hostOf(url) }
+                Column(Modifier.fillMaxWidth().clickable {
+                    onPick(name, url)
+                    input = ""
+                }.padding(vertical = 6.dp)) {
+                    Text(name, color = TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(url, color = TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Text("Search web in new tab", color = accent, fontSize = 14.sp,
+                modifier = Modifier.fillMaxWidth().clickable { onWeb(term) }.padding(vertical = 10.dp))
+        }
+    }
+}
+
 /** Shared frosted Liquid Glass dialog for adding or editing any Bookmark (Name & Website Link). */
 @Composable
 internal fun BookmarkEditDialog(
+    browser: BrowserState,
+    afterWebSearch: () -> Unit = {},
     existing: Bookmark?,
     privateMode: Boolean,
     availableFolders: List<String> = emptyList(),
@@ -5347,6 +5400,7 @@ internal fun BookmarkEditDialog(
     onDelete: (() -> Unit)? = null,
     onSave: (title: String, url: String, folder: String) -> Unit
 ) {
+    val bookmarkContext = androidx.compose.ui.platform.LocalContext.current
     var typedTitle by remember(existing) { mutableStateOf(existing?.title.orEmpty()) }
     var typedUrl by remember(existing) { mutableStateOf(existing?.url.orEmpty()) }
     var chosenFolder by remember(existing, initialFolder) { mutableStateOf(initialFolder) }
@@ -5370,6 +5424,7 @@ internal fun BookmarkEditDialog(
                 .widthIn(max = 368.dp)
                 .liquidGlass(CardShape, 1.24f, 0.06f, reactive = false, blurProgress = { 1f })
                 .clickable(remember { MutableInteractionSource() }, null) {}
+                .verticalScroll(rememberScrollState())
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -5381,6 +5436,22 @@ internal fun BookmarkEditDialog(
                 },
                 color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold
             )
+
+            if (existing == null) {
+                BookmarkSiteSearch(browser, privateMode, accent, onPick = { title, url ->
+                    typedTitle = title.take(64)
+                    typedUrl = url
+                }, onWeb = { term ->
+                    val engines = CustomSearchEngines.all(bookmarkContext)
+                    val engine = engines[browser.engine.coerceIn(0, engines.lastIndex)]
+                    val oldSize = browser.tabs.size
+                    browser.newTab(CustomSearchEngines.buildQueryUrl(engine, term), incognito = privateMode)
+                    if (browser.tabs.size > oldSize) {
+                        onDismiss()
+                        afterWebSearch()
+                    }
+                })
+            }
 
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("Name", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
