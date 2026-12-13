@@ -1133,6 +1133,7 @@ private fun AppearanceSettings(s: BrowserState, onOpenWallpaper: () -> Unit) {
                 value = if (hasWp) "Custom" else "None"
             ) { onOpenWallpaper() }
             sw("Date", s.showHomeDate) { s.showHomeDate = it; s.save() }
+            sw("AstraX logo", s.showHomeLogo) { s.showHomeLogo = it; s.save() }
             sw("Clock", s.showHomeClock) { s.showHomeClock = it; s.save() }
             sw("Bookmarks", s.showHomeSites) { s.showHomeSites = it; s.save() }
             sw("Frequently visited", s.showHomeFrequent) { s.showHomeFrequent = it; s.save() }

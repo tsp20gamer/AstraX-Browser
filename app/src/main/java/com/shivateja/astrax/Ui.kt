@@ -3963,28 +3963,9 @@ private fun DaybreakClockHeader(
     val dateText = remember(minuteTick, locale) { dateFmt.format(java.util.Date(nowMs)) }
     val timeText = remember(minuteTick, is24h, locale) { timeFmt.format(java.util.Date(nowMs)) }
 
-    val fontSize = if (compact) 76.sp else 90.sp
+    val fontSize = if (compact) 50.sp else 58.sp
     val dateColor = if (hasWallpaper) Color.White.copy(alpha = 0.86f) else TextSecondary
 
-    val fillBrush = remember(darkLook) {
-        if (darkLook) {
-            Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.94f),
-                0.55f to Color(0xFFCEDBFF).copy(alpha = 0.60f),
-                1f to Color(0xFF8CA0FF).copy(alpha = 0.38f)
-            )
-        } else {
-            // Crisp translucent cool-indigo glass in Light mode so digits shine clearly over bright pastel glows
-            Brush.verticalGradient(
-                0f to Color(0xFF2B3863).copy(alpha = 0.84f),
-                0.46f to Color(0xFF42548E).copy(alpha = 0.74f),
-                1f to Color(0xFF5D6FA8).copy(alpha = 0.58f)
-            )
-        }
-    }
-    val glowShadowColor = if (darkLook) Color.Black.copy(alpha = 0.44f) else Color(0xFF3A4E94).copy(alpha = 0.16f)
-    val depthSliverColor = if (darkLook) Color(0xFF1C2A6E).copy(alpha = 0.54f) else Color.White.copy(alpha = 0.82f)
-    val rimColor = Color.White.copy(alpha = if (darkLook) 0.36f else 0.52f)
     val noPadPlatform = remember {
         @Suppress("DEPRECATION")
         androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
@@ -3992,7 +3973,7 @@ private fun DaybreakClockHeader(
     val baseStyle = TextStyle(
         fontSize = fontSize,
         lineHeight = fontSize * 0.94f,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Normal,
         letterSpacing = (-2.2).sp,
         fontFeatureSettings = "tnum",
         platformStyle = noPadPlatform
@@ -4024,8 +4005,8 @@ private fun DaybreakClockHeader(
                     text = dateText,
                     style = TextStyle(
                         color = dateColor,
-                        fontSize = if (compact) 15.5.sp else 17.5.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = if (compact) 14.sp else 15.sp,
+                        fontWeight = FontWeight.Normal,
                         letterSpacing = 0.1.sp,
                         platformStyle = noPadPlatform
                     ),
@@ -4059,49 +4040,7 @@ private fun DaybreakClockHeader(
                     .padding(horizontal = 14.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (!PerfTier.low) {
-                    // Layer 1: Soft tinted ambient drop shadow beneath (skipped on low-end GPUs to avoid blur pass)
-                    Text(
-                        text = timeText,
-                        style = baseStyle.copy(
-                            color = Color.Transparent,
-                            shadow = androidx.compose.ui.graphics.Shadow(
-                                color = glowShadowColor,
-                                offset = Offset(0f, if (darkLook) 10f else 8f),
-                                blurRadius = if (darkLook) 24f else 18f
-                            )
-                        ),
-                        maxLines = 1
-                    )
-                }
-                // Layer 2: Subtle bevel highlight / depth sliver
-                Text(
-                    text = timeText,
-                    style = baseStyle.copy(color = depthSliverColor),
-                    modifier = Modifier.offset(
-                        x = if (darkLook) 1.2.dp else 0.dp,
-                        y = if (darkLook) 1.6.dp else 1.2.dp
-                    ),
-                    maxLines = 1
-                )
-                // Layer 3: Translucent gradient liquid glass fill
-                Text(
-                    text = timeText,
-                    style = baseStyle.copy(brush = fillBrush),
-                    maxLines = 1
-                )
-                if (!PerfTier.low) {
-                    // Layer 4: Delicate inner-glass specular rim
-                    Text(
-                        text = timeText,
-                        style = baseStyle.copy(
-                            color = rimColor,
-                            drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = if (darkLook) 1.4f else 1.1f)
-                        ),
-                        modifier = Modifier.offset(x = (-0.4).dp, y = (-0.4).dp),
-                        maxLines = 1
-                    )
-                }
+                Text(timeText, style = baseStyle, color = if (darkLook) Color.White else TextPrimary, maxLines = 1)
                 if (jiggleMode) {
                     JiggleMinusBadge(
                         contentDesc = "Remove clock",
@@ -4111,6 +4050,28 @@ private fun DaybreakClockHeader(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HomeOrbitMark(compact: Boolean, animate: Boolean) {
+    val palette = LocalPalette.current
+    val ink = when {
+        palette === OrbitPalette -> Color(0xFFB097FF)
+        palette.dark -> Color(0xFF30E5E3)
+        else -> Color(0xFF5243B8)
+    }
+    val pulse = if (animate && !PerfTier.low) {
+        rememberInfiniteTransition(label = "Home logo").animateFloat(
+            initialValue = 0.09f, targetValue = 0.21f,
+            animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "Halo")
+    } else null
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Image(androidx.compose.ui.res.painterResource(R.drawable.astrax_home_mark), "AstraX",
+            modifier = Modifier.size(if (compact) 142.dp else 176.dp).drawBehind {
+                drawCircle(Brush.radialGradient(listOf(ink.copy(alpha = pulse?.value ?: 0.10f), Color.Transparent)))
+            }, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
     }
 }
 
@@ -4192,7 +4153,7 @@ private fun HomePage(
     val bmSlotRects = remember(tab.id, isPriv) { HashMap<String, Rect>() }
     val nonEmptyRects = remember(tab.id, isPriv) { HashMap<String, Rect>() }
 
-    val hasAnyStartItem = s.showHomeDate || s.showHomeClock ||
+    val hasAnyStartItem = s.showHomeLogo || s.showHomeDate || s.showHomeClock ||
         (s.showHomeSites && activeBookmarks.isNotEmpty()) ||
         (!isPriv && s.showHomeFrequent && frequentSites.isNotEmpty()) ||
         (!isPriv && s.showRecent && s.history.isNotEmpty())
@@ -4224,7 +4185,7 @@ private fun HomePage(
     }
     var bmShowAll by remember(tab.id, isPriv) { mutableStateOf(false) }
     var rcShowAll by remember(tab.id, isPriv) { mutableStateOf(false) }
-    var bmDockHeightPx by remember { mutableIntStateOf(0) }
+
 
     // Shared iOS-style jiggle wave — allocated ONLY while rearranging so normal browsing has 0 animation cost!
     val jiggleWave = if (jiggleMode && !PerfTier.low) {
@@ -4287,21 +4248,14 @@ private fun HomePage(
             s.toolbarRows == 1 -> toolbarFootprint(1, s.compactUi) + 26.dp
             else -> toolbarFootprint(0, s.compactUi) + 26.dp
         }
-        val useFloatingBmDock = s.showHomeSites && !jiggleMode && !s.barTop
-        val bmDockHeightDp = if (bmDockHeightPx > 0) with(LocalDensity.current) { bmDockHeightPx.toDp() } else 168.dp
-        val scrollBottomPad = if (useFloatingBmDock) bottomBarClearance + bmDockHeightDp + 16.dp
-            else when {
-                s.barTop -> 32.dp
-                s.toolbarRows == 1 -> 158.dp
-                else -> 108.dp
-            }
+        val scrollBottomPad = bottomBarClearance + 12.dp
         val allBm = activeBookmarks.toList()
         val pagedBmEntries: List<Bookmark?> = allBm + listOf(null)
         val bmPages: List<List<Bookmark?>> = remember(allBm, bmCols) {
             pagedBmEntries.chunked(bmCols)
         }
         val squircle = RoundedCornerShape(17.dp)
-        val tileIconSize = if (compact) 52.dp else 56.dp
+        val tileIconSize = if (compact) 44.dp else 48.dp
         val latestBookmarks by rememberUpdatedState(allBm)
         val deleteBadgeHitPx = with(LocalDensity.current) { 26.dp.toPx() }
         val bmScope = rememberCoroutineScope()
@@ -4314,8 +4268,8 @@ private fun HomePage(
             inSheet: Boolean,
             rowScope: androidx.compose.foundation.layout.RowScope
         ) {
-            val labelInk = if (inSheet || useFloatingBmDock) TextPrimary else primaryInk
-            val addInk = if (inSheet || useFloatingBmDock) TextSecondary else secondaryInk
+            val labelInk = if (inSheet) TextPrimary else primaryInk
+            val addInk = if (inSheet) TextSecondary else secondaryInk
             with(rowScope) {
                 if (bm != null) {
                     val label = bm.title.ifBlank { hostOf(bm.url).removePrefix("www.") }
@@ -4436,13 +4390,7 @@ private fun HomePage(
         }
 
         @Composable
-        fun OneHandBookmarksCard(floating: Boolean, modifier: Modifier = Modifier) {
-            val dockShape = CardShape
-            val cardSurfaceMod = if (floating) {
-                Modifier.liquidGlass(dockShape, 1.18f, 0.04f, reactive = false, blurProgress = { 1f })
-            } else {
-                Modifier.groupedSurface(dockShape, reactive = false)
-            }
+        fun ShortcutPager() {
             val pagerState = rememberPagerState(initialPage = 0, pageCount = { bmPages.size.coerceAtLeast(1) })
             var lastPageIdx by remember { mutableIntStateOf(0) }
             LaunchedEffect(pagerState.currentPage) {
@@ -4457,9 +4405,7 @@ private fun HomePage(
                 nonEmptyRects.remove("add_tile")
             }
             Column(
-                modifier
-                    .fillMaxWidth()
-                    .then(cardSurfaceMod)
+                Modifier.fillMaxWidth()
                     .pointerInput(allBm.size) {
                         var dragY = 0f
                         detectVerticalDragGestures(
@@ -4474,20 +4420,8 @@ private fun HomePage(
                             }
                         )
                     }
-                    .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = if (bmPages.size > 1) 10.dp else 12.dp)
+                    .padding(vertical = 6.dp)
             ) {
-                AstraXSectionHeader(
-                    title = if (isPriv) "Private bookmarks" else "Bookmarks",
-                    compact = true,
-                    actionLabel = if (allBm.isNotEmpty()) "Show all" else "Manage",
-                    actionChevron = true,
-                    onAction = {
-                        if (allBm.isNotEmpty()) bmShowAll = true
-                        else onPanel(Panel.Bookmarks)
-                    },
-                    modifier = Modifier.padding(horizontal = 2.dp)
-                )
-                Spacer(Modifier.height(8.dp))
                 HorizontalPager(
                     state = pagerState,
                     pageSpacing = 10.dp,
@@ -4521,7 +4455,7 @@ private fun HomePage(
                             for (dotIdx in bmPages.indices) {
                                 val isCurrentDot = dotIdx == activeDot
                                 val dotW by animateDpAsState(
-                                    targetValue = if (isCurrentDot) 18.dp else 5.5.dp,
+                                    targetValue = if (isCurrentDot) 7.dp else 5.5.dp,
                                     animationSpec = if (PerfTier.low) tween(90) else spring(dampingRatio = 0.72f, stiffness = 520f),
                                     label = "bmDockDotW"
                                 )
@@ -4642,7 +4576,8 @@ private fun HomePage(
 
             // ── Daybreak Date & Liquid Glass Clock (both independently shakeable & removable) ──
             if (s.showHomeDate || s.showHomeClock) {
-                Spacer(Modifier.height(if (jiggleMode) 4.dp else 14.dp))
+                val topSpace = ((LocalConfiguration.current.screenHeightDp - 680) * 0.43f).coerceIn(12f, 88f)
+                Spacer(Modifier.height(if (jiggleMode || compact) 4.dp else topSpace.dp))
                 DaybreakClockHeader(
                     showDate = s.showHomeDate,
                     showClock = s.showHomeClock,
@@ -4667,7 +4602,9 @@ private fun HomePage(
                 )
             }
 
-            // ── Frequently Visited (Unified 4×2 Frosted Glass Card · Max 8 Sites · Clean Icons & Labels · Hold to Copy) ──
+            if (s.showHomeLogo) HomeOrbitMark(compact, !jiggleMode && !homeScrolled && !bmShowAll && s.glow)
+            if (s.showHomeSites && !jiggleMode) ShortcutPager()
+
             if (!isPriv && s.showHomeFrequent && frequentSites.isNotEmpty()) {
                 val freqCols = 4
                 val freqTileShape = RoundedCornerShape(14.dp)
@@ -4825,38 +4762,30 @@ private fun HomePage(
             // ── Recently Visited (Daybreak Grouped Frosted Glass List · See All · Swipe to Delete / Share · Hold to Copy Link) ──
             if (!isPriv && s.showRecent && s.history.isNotEmpty()) {
                 val rcAllItems = s.history.take(12)
-                val defaultRcLimit = if (useFloatingBmDock && s.showHomeFrequent && frequentSites.isNotEmpty()) 2 else 4
+                val defaultRcLimit = 2
                 val rcShown = if (rcShowAll) rcAllItems else rcAllItems.take(defaultRcLimit)
                 Spacer(Modifier.height(18.dp))
-                AstraXSectionHeader(
-                    title = "Recently visited",
-                    titleColor = primaryInk,
-                    actionLabel = when {
-                        jiggleMode -> null
-                        rcAllItems.size > defaultRcLimit -> if (rcShowAll) "Show less" else "Show all"
-                        else -> "History"
-                    },
-                    actionChevron = !rcShowAll,
-                    onAction = when {
-                        jiggleMode -> null
-                        rcAllItems.size > defaultRcLimit -> ({ rcShowAll = !rcShowAll })
-                        else -> ({ onPanel(Panel.History) })
-                    },
-                    trailing = if (jiggleMode) ({
-                        JiggleMinusBadge(
-                            contentDesc = "Hide Recently visited",
-                            onClick = {
-                                s.showRecent = false
-                                s.save()
-                                s.notify("Recently visited hidden · Re-enable in Settings → Appearance")
-                            }
-                        )
-                    }) else null
-                )
-                Spacer(Modifier.height(10.dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(primaryInk.copy(alpha = 0.14f)))
+                Row(Modifier.fillMaxWidth().clickable {
+                    if (rcAllItems.size > defaultRcLimit) rcShowAll = !rcShowAll else onPanel(Panel.History)
+                }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(AppleIcons.History, null, tint = primaryInk, modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text("Recently visited", color = primaryInk, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    if (jiggleMode) {
+                        JiggleMinusBadge(contentDesc = "Hide Recently visited", onClick = { s.showRecent = false; s.save() })
+                    } else {
+                        val more = rcAllItems.size > defaultRcLimit
+                        Icon(if (!more) AppleIcons.ChevronRight else if (rcShowAll) AppleIcons.ChevronUp else AppleIcons.ChevronDown,
+                            if (!more) "History" else if (rcShowAll) "Show less" else "Show more",
+                            tint = primaryInk, modifier = Modifier.size(20.dp))
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(primaryInk.copy(alpha = 0.14f)))
+                Spacer(Modifier.height(6.dp))
                 Column(
-                    Modifier
-                        .fillMaxWidth()
+                    Modifier.fillMaxWidth()
+                        .animateContentSize(animationSpec = spring(dampingRatio = 0.88f, stiffness = 560f))
                         .onGloballyPositioned { c ->
                             if (c.isAttached) {
                                 val p = c.positionInRoot()
@@ -4921,7 +4850,7 @@ private fun HomePage(
                                     shape = rowShape,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .groupedSurface(rowShape, reactive = false)
+                                        .clip(rowShape)
                                         .then(
                                             if (flashA > 0.01f) Modifier
                                                 .background(style.accent.copy(alpha = 0.22f * flashA), rowShape)
@@ -4932,7 +4861,7 @@ private fun HomePage(
                                     Row(
                                         Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                                            .padding(horizontal = 4.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         SiteBadge(hHost, 38.dp, hTitle)
@@ -4940,7 +4869,7 @@ private fun HomePage(
                                         Column(Modifier.weight(1f)) {
                                             Text(
                                                 hTitle,
-                                                color = TextPrimary,
+                                                color = primaryInk,
                                                 fontSize = 15.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 maxLines = 1,
@@ -4948,7 +4877,7 @@ private fun HomePage(
                                             )
                                             Text(
                                                 hHost,
-                                                color = TextSecondary,
+                                                color = secondaryInk,
                                                 fontSize = 12.5.sp,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -4994,7 +4923,7 @@ private fun HomePage(
                                                 } else {
                                                     Text(
                                                         timeAgo(h.time),
-                                                        color = TextTertiary,
+                                                        color = secondaryInk,
                                                         fontSize = 12.sp,
                                                         maxLines = 1
                                                     )
@@ -5009,10 +4938,8 @@ private fun HomePage(
                 }
             }
 
-            // ── Bookmarks (inline ONLY in Shake/Customize mode or Top-Bar mode; Bottom-Bar mode anchors dock at bottom thumb zone!) ──
-            if (s.showHomeSites && (jiggleMode || s.barTop)) {
+            if (s.showHomeSites && jiggleMode) {
                 Spacer(Modifier.height(18.dp))
-                if (jiggleMode) {
                     AstraXSectionHeader(
                         title = if (isPriv) "Private bookmarks" else "Bookmarks",
                         titleColor = primaryInk,
@@ -5126,9 +5053,6 @@ private fun HomePage(
                             Spacer(Modifier.height(10.dp))
                         }
                     }
-                } else {
-                    OneHandBookmarksCard(floating = false)
-                }
             }
         }
 
@@ -5139,32 +5063,6 @@ private fun HomePage(
             strength = 0.82f,
             modifier = Modifier.align(Alignment.TopCenter)
         )
-
-        // ── One-Handed Bottom Thumb-Zone Bookmarks Dock (1-Row Horizontal Swipe + Dots + Show All) ──
-        AnimatedVisibility(
-            visible = useFloatingBmDock && !bmShowAll,
-            enter = fadeIn(tween(150)) + slideInVertically(spring(dampingRatio = 0.84f, stiffness = 480f)) { it / 3 },
-            exit = fadeOut(tween(110)) + slideOutVertically(tween(110)) { it / 4 },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .widthIn(max = 680.dp)
-                .fillMaxWidth()
-                .comfortableNavBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, bottom = bottomBarClearance)
-                .zIndex(6f)
-        ) {
-            OneHandBookmarksCard(
-                floating = true,
-                modifier = Modifier
-                    .onSizeChanged { bmDockHeightPx = it.height }
-                    .onGloballyPositioned { c ->
-                        if (c.isAttached) {
-                            val p = c.positionInRoot()
-                            nonEmptyRects["bm_dock"] = Rect(p.x, p.y, p.x + c.size.width, p.y + c.size.height)
-                        }
-                    }
-            )
-        }
 
         // ── Expanded One-Handed Bookmarks Glass Sheet (Show All -> Full 4-col Scrollable Grid + Done + Swipe Down to Close) ──
         AnimatedVisibility(

@@ -6271,9 +6271,10 @@ class BrowserState(private val act: Activity) {
         } else prefs.getBoolean("autoplay", true)
     })
     var showHomeDate by mutableStateOf(prefs.getBoolean("homeDate", true))
+    var showHomeLogo by mutableStateOf(prefs.getBoolean("homeLogo", true))
     var showHomeClock by mutableStateOf(prefs.getBoolean("homeClock", true))
     var showHomeSites by mutableStateOf(prefs.getBoolean("homeSites", true))
-    var showHomeFrequent by mutableStateOf(prefs.getBoolean("homeFrequent", true))
+    var showHomeFrequent by mutableStateOf(prefs.getBoolean("homeFrequentOptIn", false))
     var showRecent by mutableStateOf(prefs.getBoolean("homeRecent", true))
     /** Optional Compact Interface: slimmer toolbar & tighter Start Page density. */
     var compactUi by mutableStateOf(prefs.getBoolean("compactUi", false))
@@ -6721,7 +6722,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             .putBoolean("desktop", desktop).putBoolean("js", jsEnabled)
             .putBoolean("noimg", blockImages).putInt("engine", engine)
             .putBoolean("autoplay", autoplay)
-            .putBoolean("homeDate", showHomeDate).putBoolean("homeClock", showHomeClock).remove("homeBrand").putBoolean("homeSites", showHomeSites).putBoolean("homeFrequent", showHomeFrequent).putBoolean("homeRecent", showRecent).remove("homeOffline").remove("homeGreeting").remove("homePrivacy").remove("homeActions").remove("homeWallpaper").putBoolean("compactUi", compactUi).putInt("newTabBehavior", newTabBehavior).putString("newTabCustomUrl", newTabCustomUrl)
+            .putBoolean("homeDate", showHomeDate).putBoolean("homeClock", showHomeClock).putBoolean("homeLogo", showHomeLogo).putBoolean("homeSites", showHomeSites).putBoolean("homeFrequentOptIn", showHomeFrequent).putBoolean("homeRecent", showRecent).remove("homeOffline").remove("homeGreeting").remove("homePrivacy").remove("homeActions").remove("homeWallpaper").putBoolean("compactUi", compactUi).putInt("newTabBehavior", newTabBehavior).putString("newTabCustomUrl", newTabCustomUrl)
             .putBoolean("media", mediaPlayerEnabled)
             .putBoolean("swipeTabClose", swipeTabClose)
             .putBoolean("dlAlwaysBest", alwaysBestQuality).putBoolean("dlDeleteLocalFile", deleteLocalFiles)
@@ -10204,6 +10205,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             .put("barTop", barTop)
             .put("homeDate", showHomeDate)
             .put("homeClock", showHomeClock)
+            .put("homeLogo", showHomeLogo)
             .put("textZoom", textZoom)
             .put("themeMode", themeMode)
             .put("autoHide", autoHide)
@@ -10240,6 +10242,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         tabsBottom = settings.optBoolean("tabsBottom", tabsBottom)
         barTop = settings.optBoolean("barTop", barTop)
         showHomeDate = settings.optBoolean("homeDate", showHomeDate)
+        showHomeLogo = settings.optBoolean("homeLogo", showHomeLogo)
         showHomeClock = settings.optBoolean("homeClock", showHomeClock)
         textZoom = settings.optInt("textZoom", textZoom).coerceIn(50, 200)
         themeMode = settings.optInt("themeMode", themeMode).let(ThemeModes::validated)
@@ -10818,7 +10821,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         SiteQualityPrefs.clearAllHosts(act); siteQualityVersion++; downloadFab = true
         setVideoDownload(true, quiet = true)
         val wasDesktop = desktop; desktop = false; jsEnabled = true; blockImages = false; engine = 0; SiteZoomPrefs.clearAll(act); CustomSearchEngines.clearAll(act)
-        autoplay = true; bgGlow = 1.0f; showHomeDate = true; showHomeClock = true; showHomeSites = true; showHomeFrequent = true; showRecent = true; compactUi = false; newTabBehavior = NewTabModes.START_PAGE; newTabCustomUrl = ""; SiteDesktopPrefs.clearAll(act)
+        autoplay = true; bgGlow = 1.0f; showHomeDate = true; showHomeClock = true; showHomeSites = true; showHomeLogo = true; showHomeFrequent = false; showRecent = true; compactUi = false; newTabBehavior = NewTabModes.START_PAGE; newTabCustomUrl = ""; SiteDesktopPrefs.clearAll(act)
         toolbarRows = 0; toolbarItems = DEFAULT_TOOLBAR_ITEMS.split(','); toolbarLeft = 0; toolbarTop = -1
         tabViewMode = 0; autoCloseTabsDays = 0; splitRatio = 0.5f; miniPipWidthFrac = 0f; closeSplitScreen(); exitMiniPip(returnToTab = false, pauseVideo = true)
         mediaPlayerEnabled = true
