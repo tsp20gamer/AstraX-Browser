@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Center the existing artwork in the launcher viewport, keeping the orbit inside the circular mask. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:inset="18%"
-    android:drawable="@drawable/astrax_mark" />
+<!-- Bitmap already has safe-zone padding in the 108dp adaptive icon viewport. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/ic_launcher_foreground" android:gravity="fill" android:filter="true" />
