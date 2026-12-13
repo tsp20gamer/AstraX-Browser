@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.Dp
 @Composable
 fun AstraXLogo(size: Dp, modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(R.drawable.ic_astrax_brand),
+        painter = painterResource(R.drawable.ic_launcher_foreground),
         contentDescription = null,
-        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.2237f))
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.26f))
     )
 }

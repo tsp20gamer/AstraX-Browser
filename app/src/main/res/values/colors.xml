@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#05051A</color>
+    <color name="ic_launcher_background">#01011B</color>
     <color name="notif_title">#11131A</color>
     <color name="notif_sub">#525866</color>
     <color name="notif_detail">#6E7485</color>
