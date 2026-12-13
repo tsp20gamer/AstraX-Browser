@@ -2116,6 +2116,26 @@ internal fun SplitScreenView(
             }
         }
 
+        // A separate target keeps exiting split view independent of the resize gesture.
+        if (!pillMenuOpen && !dividerDragging) {
+            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+            Box(
+                Modifier.align(Alignment.Center).graphicsLayer {
+                    val axis = dividerCenterPx - totalAxisPx / 2f
+                    val side = 84.dp.toPx()
+                    translationX = (if (horizontal) axis else side) * (if (rtl) -1f else 1f)
+                    translationY = if (horizontal) -side else axis
+                }.size(48.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.liquidGlass(CircleShape, 1.08f, reactive = false)) {
+                    GlassIconButton(AppleIcons.Close, "Exit split screen",
+                        onClick = { s.closeSplitScreen() },
+                        size = 44.dp, iconSize = 19.dp, filled = false)
+                }
+            }
+        }
+
         // Layer 3: Expanded Frosted Glass Action Pill ([↓↑ Swap | × Close split]) floating cleanly over the divider!
         var pillW by remember { mutableFloatStateOf(0f) }
         var pillH by remember { mutableFloatStateOf(0f) }

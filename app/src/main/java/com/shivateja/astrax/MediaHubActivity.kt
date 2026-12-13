@@ -1970,7 +1970,7 @@ private fun MediaHubScreen(
                                                 icon = AppleIcons.Video,
                                                 title = if (scanning) "Scanning videos…" else if (q.isNotEmpty()) "No matching videos" else "No videos found",
                                                 subtitle = if (hasVideoPerm) "Downloaded and local device videos will appear here."
-                                                else "Grant local media access above to browse device videos, or download videos in AstraX Browser."
+                                                else "Grant local media access above to browse device videos, or download videos in AstraX."
                                             )
                                         }
                                     } else {

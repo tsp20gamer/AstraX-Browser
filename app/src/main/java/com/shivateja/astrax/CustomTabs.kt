@@ -238,7 +238,7 @@ class IntentRouterActivity : ComponentActivity() {
  * AstraX Custom Tab Activity:
  * Renders external app links inside the calling app's task using [AstraXWebView] with shared cookies,
  * AdBlocker, DarkEngine, calling-app toolbar & navbar colors, Partial Custom Tab sheet height,
- * Ephemeral mode, hold-to-copy URL bar, and a single clean "Open in AstraX Browser" action button.
+ * Ephemeral mode, hold-to-copy URL bar, and a single clean "Open in AstraX" action button.
  */
 class CustomTabActivity : ComponentActivity() {
 
@@ -864,7 +864,7 @@ private fun CustomTabScreen(
                         ) {
                             Icon(
                                 imageVector = AppleIcons.OpenInBrowser,
-                                contentDescription = "Open in AstraX Browser",
+                                contentDescription = "Open in AstraX",
                                 tint = onBarFg,
                                 modifier = Modifier.size(20.dp)
                             )

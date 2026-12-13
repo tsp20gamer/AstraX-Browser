@@ -163,7 +163,7 @@ class BrowserMediaService : Service() {
             Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
         }
         return b.setSmallIcon(R.drawable.ic_stat_astrax)
-            .setContentTitle(mediaTitle.ifBlank { "AstraX Browser" })
+            .setContentTitle(mediaTitle.ifBlank { "AstraX" })
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .build()
@@ -476,7 +476,7 @@ class BrowserMediaService : Service() {
                 AppLang.translate("Media Playback"),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = AppLang.translate("Shown while AstraX Browser is playing media in the background")
+                description = AppLang.translate("Shown while AstraX is playing media in the background")
                 setShowBadge(false)
                 setSound(null, null)
                 enableVibration(false)
@@ -565,7 +565,7 @@ class BrowserMediaService : Service() {
                         .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, heading)
                         .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
                         .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, artist)
-                        .putString(MediaMetadata.METADATA_KEY_ALBUM, if (MediaNotif.local != null) "AstraX Player" else "AstraX Browser")
+                        .putString(MediaMetadata.METADATA_KEY_ALBUM, if (MediaNotif.local != null) "AstraX Player" else "AstraX")
                         .putLong(MediaMetadata.METADATA_KEY_DURATION, dur)
                         .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
                         .putBitmap(MediaMetadata.METADATA_KEY_ART, art)
@@ -619,8 +619,8 @@ class BrowserMediaService : Service() {
 
         val s = MediaNotif.snap
         val playing = s?.playing ?: isPlaying
-        val heading = mediaTitle.ifBlank { "AstraX Browser" }
-        val site = mediaHost.ifBlank { "AstraX Browser" }
+        val heading = mediaTitle.ifBlank { "AstraX" }
+        val site = mediaHost.ifBlank { "AstraX" }
         val statusSuffix = if (s?.live == true) AppLang.translate("Live").uppercase()
             else AppLang.translate(if (playing) "Playing" else "Paused")
         val sub = "$site · $statusSuffix"

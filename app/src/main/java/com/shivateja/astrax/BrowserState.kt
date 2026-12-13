@@ -9235,7 +9235,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
 
     // ── Adult filter lock: the phone's own lock (biometric, or PIN / pattern / password) ────────
     private fun verifyOwner(reason: String, onOk: () -> Unit) {
-        DeviceAuth.verify(act, "AstraX Browser", reason) { ok ->
+        DeviceAuth.verify(act, "AstraX", reason) { ok ->
             if (ok) onOk() else notify("Not verified")
         }
     }
@@ -9304,7 +9304,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
         if (privateAuthBusy) return
         privateAuthBusy = true
-        DeviceAuth.verify(act, "AstraX Browser", "Open private tabs") { ok ->
+        DeviceAuth.verify(act, "AstraX", "Open private tabs") { ok ->
             privateAuthBusy = false
             if (ok) {
                 privateUnlocked = true
@@ -10867,7 +10867,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 if (launched) return
             }
         }
-        openSystemDefaultApps("Choose AstraX Browser as your default browser")
+        openSystemDefaultApps("Choose AstraX as your default browser")
     }
 
     private fun openSystemDefaultApps(hint: String): Boolean {

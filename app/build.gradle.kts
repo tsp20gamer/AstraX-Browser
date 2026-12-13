@@ -41,7 +41,7 @@ android {
             abiFilters += listOf("arm64-v8a")
         }
         vectorDrawables.useSupportLibrary = true
-        manifestPlaceholders["appLabel"] = "AstraX Browser"
+        manifestPlaceholders["appLabel"] = "AstraX"
     }
 
     // Disabled ABI splits: produces one single universal astrax-browser.apk for GitHub Releases & Orion Store.
@@ -72,7 +72,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             signingConfig = buildSigning
-            manifestPlaceholders["appLabel"] = "AstraX Browser Debug"
+            manifestPlaceholders["appLabel"] = "AstraX Debug"
         }
         release {
             isMinifyEnabled = true
