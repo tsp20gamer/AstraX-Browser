@@ -2018,7 +2018,7 @@ private fun DownloadCard(
                             DlStatus.DONE -> "Completed"
                             DlStatus.PAUSED -> "Paused"
                             DlStatus.FAILED -> "Failed"
-                            DlStatus.QUEUED -> "Queued"
+                            DlStatus.QUEUED -> if (d.queuePriority > 0) "Queued · Priority" else "Queued"
                         },
                         color = statusColor, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold,
                         style = Tnum, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
@@ -2172,6 +2172,12 @@ private fun DownloadCard(
                 ) {
                     if (isDownloading && d.eta > 0) {
                         Text(etaMinutes(d.eta), color = TextTertiary, fontSize = 13.sp, style = Tnum, maxLines = 1)
+                    }
+                    if (d.status == DlStatus.QUEUED) {
+                        DlChip(AppleIcons.Speed, "Move to front", LocalGlassStyle.current.accent) {
+                            s.downloads.moveToFront(d)
+                            s.notify("Moved to front of the download queue")
+                        }
                     }
                     DlChip(AppleIcons.ContentCopy, "Copy link", TextPrimary) { s.copy(d.url) }
                     if (done) {

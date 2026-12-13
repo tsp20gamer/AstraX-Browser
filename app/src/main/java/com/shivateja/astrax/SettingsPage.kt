@@ -101,13 +101,15 @@ private val cTeal = Color(0xFF32ADE6)
 private val cGray = Color(0xFF8E8E93)
 
 internal const val EXTENSIONS_SETTINGS_PAGE = 22
+internal const val BACKUP_SETTINGS_PAGE = 23
+internal const val READING_LIST_SETTINGS_PAGE = 24
 
 private val PAGE_TITLES = listOf(
     "Appearance", "Toolbar", "Gestures", "Downloads", "Media",
     "Privacy", "Menu", "General", "Search engine", "About", "Open-source credits",
     "Language", "App language", "Website language",
     "Privacy dashboard", "Filter lists", "Site permissions", "DNS & security",
-    "SponsorBlock", "Passwords", "Player settings", "Hidden distracting items", "Extensions"
+    "SponsorBlock", "Passwords", "Player settings", "Hidden distracting items", "Extensions", "Backup & restore", "Offline reading list"
 )
 
 /** Where the back arrow of a settings page leads. */
@@ -556,6 +558,8 @@ fun SettingsPage(s: BrowserState, onClose: () -> Unit) {
                             onOpenSite = { url -> onClose(); s.newTab(url) }
                         )
                         EXTENSIONS_SETTINGS_PAGE -> ExtensionsSettings(s)
+                        BACKUP_SETTINGS_PAGE -> BrowserBackupSettings(s)
+                        READING_LIST_SETTINGS_PAGE -> OfflineReadingSettings(s)
                         else -> SearchSettings(s)
                     }
                 }
@@ -571,7 +575,7 @@ fun SettingsPage(s: BrowserState, onClose: () -> Unit) {
                 strength = 0.62f,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
-            if (!inPasswords || pwUnlocked) {
+            if (page != READING_LIST_SETTINGS_PAGE && (!inPasswords || pwUnlocked)) {
                 key(fabKey, inPasswords) {
                     StandardSearchFab(
                         query = if (inPasswords) pwQuery else query,
@@ -816,6 +820,8 @@ private fun SettingsRoot(s: BrowserState, open: (Int) -> Unit) {
         }
         SGroup {
             nav("General", AppleIcons.Settings, cGray) { open(7) }
+            nav("Backup & restore", AppleIcons.Download, cBlue) { open(BACKUP_SETTINGS_PAGE) }
+            nav("Offline reading list", AppleIcons.Book, cIndigo) { open(READING_LIST_SETTINGS_PAGE) }
             nav("About", AppleIcons.Info, cBlue) { open(9) }
         }
         Text(
@@ -1417,7 +1423,7 @@ private fun DownloadSettings(s: BrowserState) {
 
         SGroup(
             header = "Queue & speed",
-            footer = if (wifiOnly) "Queued downloads pause on mobile data and resume automatically on Wi-Fi."
+            footer = if (wifiOnly) "Downloads wait for Wi-Fi. Expand a queued download to move it to the front."
             else "Tap values to cycle simultaneous downloads, speed cap, or download schedule."
         ) {
             act("Simultaneous downloads", AppleIcons.Download, cBlue, value = "$maxConc") {
@@ -1456,6 +1462,127 @@ private fun DownloadSettings(s: BrowserState) {
     }
 }
 
+@Composable
+private fun BrowserBackupSettings(s: BrowserState) {
+    val resolver = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    var selected by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var exportData by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var working by remember { mutableStateOf(false) }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val data = exportData
+        exportData = null
+        if (uri != null && data != null) {
+            working = true
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { runCatching { writeBrowserBackup(resolver, uri, data) } }
+                working = false
+                s.notify(if (result.isSuccess) "Backup saved" else "Could not save the backup")
+            }
+        }
+    }
+    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            working = true
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { runCatching { readBrowserBackup(resolver, uri) } }
+                working = false
+                selected = result.getOrNull()
+                if (result.isFailure) s.notify("Choose a valid AstraX backup")
+            }
+        }
+    }
+    SettingsScroll {
+        SGroup(footer = "Includes regular bookmarks, browser preferences, ad-block exceptions, and userscripts. The JSON file contains bookmarks and script source, so keep it somewhere private.") {
+            act("Export backup", AppleIcons.Download, cBlue) {
+                if (!working) {
+                    val data = runCatching { s.portableBackup() }.getOrNull()
+                    if (data == null) s.notify("Wait for bookmarks to finish loading")
+                    else {
+                        exportData = data
+                        export.launch("AstraX-backup.json")
+                    }
+                }
+            }
+            act("Restore backup", AppleIcons.Refresh, cGreen) {
+                if (!working) restore.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+            }
+        }
+    }
+    selected?.let { backup ->
+        val count = backup.getJSONArray("bookmarks").length()
+        val scripts = backup.getJSONArray("userscripts").length()
+        GlassConfirmDialog(
+            "Restore AstraX backup?",
+            "Apply browser settings and add up to $count bookmarks and $scripts userscripts. Imported scripts start off.",
+            "Restore",
+            onConfirm = {
+                val result = runCatching { s.restorePortableBackup(backup) }
+                if (result.isSuccess) selected = null
+                s.notify(result.getOrNull() ?: "Could not restore the backup. Wait for bookmarks to finish loading.")
+            },
+            onDismiss = { selected = null }
+        )
+    }
+}
+
+@Composable
+private fun OfflineReadingSettings(s: BrowserState) {
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<OfflineArticle?>(null) }
+    var removal by remember { mutableStateOf<OfflineArticle?>(null) }
+    val article = selected
+    BackHandler(enabled = article != null) { selected = null }
+    SettingsScroll {
+        if (article == null) {
+            val articles = s.offlineReading.articles
+            SGroup {
+                act("Save current article", AppleIcons.Add, cIndigo) {
+                    s.focusedTab?.let(s::saveArticleOffline)
+                }
+            }
+            Box(Modifier.fillMaxWidth().glassTile(CardShape, 0.12f).padding(14.dp)) {
+                if (query.isEmpty()) Text("Search saved articles", color = TextTertiary, fontSize = 15.sp)
+                BasicTextField(
+                    query, { query = it.take(120) }, singleLine = true,
+                    textStyle = TextStyle(color = TextPrimary, fontSize = 15.sp),
+                    cursorBrush = SolidColor(LocalGlassStyle.current.accent), modifier = Modifier.fillMaxWidth()
+                )
+            }
+            val matches = articles.filter {
+                it.title.contains(query, true) || it.url.contains(query, true) || it.text.contains(query, true)
+            }
+            if (matches.isEmpty()) {
+                Text(if (articles.isEmpty()) "Saved articles appear here." else "No matching articles.", color = TextSecondary)
+            }
+            matches.forEach { item ->
+                key(item.url) {
+                    SGroup {
+                        nav(item.title, AppleIcons.Article, cIndigo) { selected = item }
+                        act("Remove article", destructive = true) { removal = item }
+                    }
+                }
+            }
+        } else {
+            SGroup {
+                act("Back to reading list", AppleIcons.Book, cIndigo) { selected = null }
+            }
+            androidx.compose.foundation.text.BasicText(
+                article.title, style = TextStyle(color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            )
+            androidx.compose.foundation.text.BasicText(
+                article.text, style = TextStyle(color = TextPrimary, fontSize = 17.sp, lineHeight = 26.sp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+    removal?.let { item ->
+        GlassConfirmDialog("Remove saved article?", item.title, "Remove", destructive = true,
+            onConfirm = { s.offlineReading.remove(item); removal = null },
+            onDismiss = { removal = null })
+    }
+}
+
 // ── Extensions ───────────────────────────────────────────────────────────────
 
 @Composable
@@ -1464,6 +1591,8 @@ private fun ExtensionsSettings(s: BrowserState) {
     val scope = rememberCoroutineScope()
     var importing by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<ImportedUserscript?>(null) }
+    var editing by remember { mutableStateOf<Userscript?>(null) }
+    var enabling by remember { mutableStateOf<Userscript?>(null) }
     var removal by remember { mutableStateOf<Userscript?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1482,24 +1611,36 @@ private fun ExtensionsSettings(s: BrowserState) {
             }
         }
     }
-    fun refreshSite(origin: String) {
-        s.tabs.filter { !it.incognito && it.web != null && userscriptPageOrigin(it.url) == origin }
+    fun refreshSites(origins: Collection<String>) {
+        s.tabs.filter { !it.incognito && it.web != null && userscriptPageOrigin(it.url) in origins }
             .forEach(s::reloadTab)
     }
 
     SettingsScroll {
-        SGroup(footer = "Import a .js or .user.js file. Scripts run after the selected HTTPS page loads in a regular tab.") {
+        SGroup(footer = "Scripts run after an approved HTTPS page loads in a regular tab.") {
             act(if (importing) "Reading file…" else "Import userscript", AppleIcons.Add, cIndigo) {
                 if (!importing) pick.launch(arrayOf("*/*"))
+            }
+        }
+        SGroup(header = "Built-in scripts") {
+            BUILT_IN_USERSCRIPTS.forEach { example ->
+                act(example.name, AppleIcons.Code, cIndigo) { pending = example }
             }
         }
         message?.let { Text(it, color = TextSecondary, fontSize = 14.sp) }
         s.browserExtensions.scripts.forEach { script ->
             key(script.id) {
                 SGroup {
-                    sw(script.name, script.enabled, script.origin) { enabled ->
-                        s.browserExtensions.setEnabled(script.id, enabled)
-                        refreshSite(script.origin)
+                    sw(script.name, script.enabled, script.origins.joinToString(", ")) { enabled ->
+                        if (enabled) enabling = script
+                        else {
+                            s.browserExtensions.setEnabled(script.id, false)
+                            refreshSites(script.origins)
+                        }
+                    }
+                    act("Edit approved websites", AppleIcons.Code, cIndigo) {
+                        editing = script
+                        pending = ImportedUserscript(script.name, script.source)
                     }
                     act("Remove userscript", destructive = true) { removal = script }
                 }
@@ -1508,45 +1649,81 @@ private fun ExtensionsSettings(s: BrowserState) {
     }
 
     pending?.let { script ->
-        var site by remember(script) {
-            mutableStateOf(s.focusedTab?.takeUnless { it.incognito }?.url?.let(::userscriptPageOrigin).orEmpty())
+        val existing = editing
+        var site by remember(script, existing) {
+            val current = s.focusedTab?.takeUnless { it.incognito }?.url?.let(::userscriptPageOrigin).orEmpty()
+            mutableStateOf(existing?.origins?.joinToString(", ") ?: current)
         }
-        val origin = userscriptSite(site)
-        Dialog(onDismissRequest = { pending = null }) {
+        val origins = userscriptSites(site)
+        fun dismiss() { pending = null; editing = null }
+        Dialog(onDismissRequest = ::dismiss) {
             Column(
                 Modifier.fillMaxWidth()
                     .background(LocalPalette.current.bg, CardShape)
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Install userscript", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(if (existing == null) "Install userscript" else "Edit approved websites", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(script.name, color = TextPrimary, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("A userscript can read and change the selected site. Only install scripts you trust.",
+                Text("A userscript can read and change each approved site. Only install scripts you trust.",
                     color = TextSecondary, fontSize = 13.sp)
-                Text("Website", color = TextSecondary, fontSize = 13.sp)
+                Text("HTTPS websites, separated by commas", color = TextSecondary, fontSize = 13.sp)
                 Box(Modifier.fillMaxWidth().glassTile(RoundedCornerShape(12.dp), 0.12f).padding(12.dp)) {
-                    if (site.isEmpty()) Text("example.com", color = TextTertiary, fontSize = 15.sp)
+                    if (site.isEmpty()) Text("example.com, docs.example.org", color = TextTertiary, fontSize = 15.sp)
                     BasicTextField(
                         value = site,
-                        onValueChange = { site = it.take(300) },
-                        singleLine = true,
+                        onValueChange = { site = it.take(6000) },
+                        minLines = 2,
+                        maxLines = 4,
                         textStyle = TextStyle(color = TextPrimary, fontSize = 15.sp),
                         cursorBrush = SolidColor(LocalGlassStyle.current.accent),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                if (origin == null && site.isNotBlank()) {
-                    Text("Enter an HTTPS website without a page path.", color = TextSecondary, fontSize = 12.sp)
+                if (origins == null && site.isNotBlank()) {
+                    Text("Enter up to 20 HTTPS websites without page paths.", color = TextSecondary, fontSize = 12.sp)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                    GlassPillButton("Cancel", onClick = { pending = null })
-                    GlassPillButton("Install", accent = true, enabled = origin != null, onClick = {
-                        if (origin != null) {
-                            val installed = s.browserExtensions.install(script, origin)
-                            pending = null
-                            message = if (installed) "Installed. Turn on the script to use it." else "This script is already installed for that site."
+                    GlassPillButton("Cancel", onClick = ::dismiss)
+                    GlassPillButton(if (existing == null) "Install" else "Save", accent = true, enabled = origins != null, onClick = {
+                        if (origins != null) {
+                            if (existing == null) {
+                                val installed = s.browserExtensions.install(script, origins)
+                                message = if (installed) "Installed. Turn on the script to use it." else "This script is already installed for those sites."
+                            } else {
+                                s.browserExtensions.setEnabled(existing.id, false)
+                                s.browserExtensions.updateOrigins(existing.id, origins)
+                                if (existing.enabled) refreshSites(existing.origins)
+                                message = "Websites saved. Turn the script back on to approve them."
+                            }
+                            dismiss()
                         }
+                    })
+                }
+            }
+        }
+    }
+    enabling?.let { script ->
+        Dialog(onDismissRequest = { enabling = null }) {
+            Column(
+                Modifier.fillMaxWidth().background(LocalPalette.current.bg, CardShape).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Enable ${script.name}?", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("This script can read and change these websites.", color = TextSecondary, fontSize = 13.sp)
+                Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    script.origins.forEach { origin ->
+                        androidx.compose.foundation.text.BasicText(origin, style = TextStyle(color = TextPrimary, fontSize = 14.sp))
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    GlassPillButton("Cancel", onClick = { enabling = null })
+                    GlassPillButton("Enable", accent = true, onClick = {
+                        s.browserExtensions.setEnabled(script.id, true)
+                        enabling = null
+                        refreshSites(script.origins)
                     })
                 }
             }
@@ -1561,7 +1738,7 @@ private fun ExtensionsSettings(s: BrowserState) {
             onConfirm = {
                 s.browserExtensions.remove(script.id)
                 removal = null
-                if (script.enabled) refreshSite(script.origin)
+                if (script.enabled) refreshSites(script.origins)
             },
             onDismiss = { removal = null }
         )

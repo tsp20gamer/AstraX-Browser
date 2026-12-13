@@ -309,14 +309,12 @@ internal object DownloadTools {
     }
 
     /** True when the active network is Wi-Fi, Ethernet, or unmetered. */
-    fun isWifiOrUnmetered(ctx: Context): Boolean {
-        val cm = runCatching { ctx.getSystemService(ConnectivityManager::class.java) }.getOrNull() ?: return true
+    fun isWifiConnected(ctx: Context): Boolean {
+        val cm = runCatching { ctx.getSystemService(ConnectivityManager::class.java) }.getOrNull() ?: return false
         val net = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(net) ?: return false
         if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
-        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
     }
 
     /** Available bytes on the downloads storage volume, or -1 if unavailable. */

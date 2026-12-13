@@ -62,6 +62,7 @@ private val IPV4_HOST_RE = Regex("""^(\d{1,3}\.){3}\d{1,3}(:\d+)?(/.*)?$""")
 // ── Models ───────────────────────────────────────────────────────────────────
 
 class Tab(val id: Int, val incognito: Boolean) {
+    internal var adBlockPausedHosts by mutableStateOf(emptySet<String>())
     var title by mutableStateOf(if (incognito) "Private tab" else "New tab")
     /** Optional user-defined tab label set via 3-dot -> Rename tab (blank = use live page title). */
     var customTitle by mutableStateOf("")
@@ -237,7 +238,8 @@ data class SavedSession(
     val id: Long,
     val name: String,
     val tabs: List<Pair<String, String>>,
-    val savedAt: Long
+    val savedAt: Long,
+    val workspace: Boolean = false
 )
 
 data class InlineSkipEvent(
@@ -363,6 +365,7 @@ enum class MenuAction(val id: String, val label: String) {
     SCREENSHOT("screenshot", "Long screenshot"),
     AD_BLOCKER("ad_blocker", "Ad blocker"),
     EXTENSIONS("extensions", "Extensions"),
+    READING_LIST("reading_list", "Offline reading list"),
     SETTINGS("settings", "Settings");
 
     companion object {
@@ -370,7 +373,7 @@ enum class MenuAction(val id: String, val label: String) {
         val defaultPinned = listOf(
             "newtab", "private", "history", "ad_blocker", "extensions",
             "bookmark", "downloads", "find", "desktop", "darksite",
-            "hide_items", "share", "reader", "split", "screenshot", "add_home", "passwords", "settings"
+            "hide_items", "share", "reader", "reading_list", "split", "screenshot", "add_home", "passwords", "settings"
         )
     }
 }
@@ -5040,6 +5043,7 @@ class BrowserState(private val act: Activity) {
     private val sessionSaveRun = Runnable { saveSessionNow() }
     val blocker = AdBlocker.shared(act)
     internal val browserExtensions = BrowserExtensions(act)
+    internal val offlineReading by lazy { OfflineReading(act.applicationContext) }
 
     /** Smart popup / redirect guard (PopupGuard.kt). Declared before the first tab is created. */
     val guard = PopupGuard()
@@ -6525,7 +6529,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             prefs.edit().putString("menuPinned", menuPinned.joinToString(",")).apply()
         }
         if (!userEdited) {
-            val additions = listOf(MenuAction.AD_BLOCKER, MenuAction.EXTENSIONS)
+            val additions = listOf(MenuAction.AD_BLOCKER, MenuAction.EXTENSIONS, MenuAction.READING_LIST)
                 .map { it.id }.filterNot { it in menuPinned }
             if (additions.isNotEmpty()) {
                 menuPinned.addAll(menuPinned.size.coerceAtMost(3), additions)
@@ -6875,7 +6879,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         savedSessions.take(15).forEach { s ->
             val items = JSONArray()
             s.tabs.forEach { (u, t) -> items.put(JSONObject().put("u", u).put("t", t)) }
-            sa.put(JSONObject().put("id", s.id).put("name", s.name).put("at", s.savedAt).put("tabs", items))
+            sa.put(JSONObject().put("id", s.id).put("name", s.name).put("at", s.savedAt).put("tabs", items).put("workspace", s.workspace))
         }
         prefs.edit()
             .putString("closed_tabs_v1", ca.toString())
@@ -6911,7 +6915,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     if (u.startsWith("http")) pairs.add(u to to.optString("t").ifBlank { hostOf(u) })
                 }
                 if (pairs.isNotEmpty()) {
-                    savedSessions.add(SavedSession(o.optLong("id", System.currentTimeMillis() + i), name, pairs, o.optLong("at", 0L)))
+                    savedSessions.add(SavedSession(o.optLong("id", System.currentTimeMillis() + i), name, pairs, o.optLong("at", 0L), o.optBoolean("workspace")))
                 }
             }
         }
@@ -7926,13 +7930,13 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         val floatBot = overlayToolbar && !barTop
         val slowNet = networkAware && NetworkAdvisor.isSlowOrDataSaver(act)
         val langJs = AppLang.webScript()
-        val sig = "$h264|$desk|$floatBot|$slowNet|$adblock|$popupBlock|$smartGuard|$gpcEnabled|$fingerprintShield|${blocker.ruleCount}|${langJs.hashCode()}"
+        val sig = "$h264|$desk|$floatBot|$slowNet|$adblock|$popupBlock|$smartGuard|$gpcEnabled|$fingerprintShield|${blocker.ruleCount}|${langJs.hashCode()}|${tab.adBlockPausedHosts}"
         if (earlyHandles.containsKey(tab.id) && earlyScriptSigs[tab.id] == sig) return
         runCatching {
             earlyHandles.remove(tab.id)?.remove()
             earlyHandles[tab.id] = WebViewCompat.addDocumentStartJavaScript(
                 w,
-                earlyScript(h264, desk, floatBot, slowNet, adEarlyScripts() + langJs),
+                earlyScript(h264, desk, floatBot, slowNet, adEarlyScripts(tab) + langJs),
                 setOf("*")
             )
             earlyScriptSigs[tab.id] = sig
@@ -7945,10 +7949,23 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     }
 
     /** Document-start scripts for ad / popup protection (empty when both are off). */
-    private fun adEarlyScripts(): String {
+    private fun adEarlyScripts(tab: Tab): String {
         val sb = StringBuilder()
-        if (adblock) sb.append(AdBlocker.NET_GUARD_JS).append(AdBlocker.ANTI_ADBLOCK_JS).append(AdBlocker.YT_PRUNE_JS).append(blocker.genericScript())
-        if ((popupBlock || adblock) && smartGuard) sb.append("\n;").append(AdBlocker.POPUP_GUARD_JS)
+        if (adblock) {
+            val paused = tab.adBlockPausedHosts
+            if (paused.isNotEmpty()) {
+                sb.append("if (!(")
+                    .append(JSONArray(paused.toList()))
+                    .append(".indexOf(location.hostname.toLowerCase().replace(/^www[.]/,'')) >= 0 || (window !== window.top && window.AstraXAdGuard && window.AstraXAdGuard.adPauseExempt()))) {\n")
+            }
+            sb.append(AdBlocker.NET_GUARD_JS).append("\n;")
+                .append(AdBlocker.ANTI_ADBLOCK_JS).append("\n;")
+                .append(AdBlocker.YT_PRUNE_JS).append("\n;")
+                .append(blocker.genericScript())
+            if (!popupBlock && smartGuard) sb.append("\n;").append(AdBlocker.POPUP_GUARD_JS)
+            if (paused.isNotEmpty()) sb.append("\n}\n;")
+        }
+        if (popupBlock && smartGuard) sb.append("\n;").append(AdBlocker.POPUP_GUARD_JS)
         if (gpcEnabled) sb.append("\n;").append(PrivacyScripts.GPC_JS)
         if (fingerprintShield) sb.append("\n;").append(PrivacyScripts.FINGERPRINT_SHIELD_JS)
         return sb.toString()
@@ -8320,15 +8337,23 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         notify("Recently closed cleared")
     }
 
-    fun saveCurrentSession(name: String): Boolean {
-        val normal = tabs.filter { !it.incognito && it.url.startsWith("http", true) }
-        if (normal.isEmpty()) {
-            notify("No web tabs to save")
+    fun saveCurrentSession(name: String, groupId: Int? = null): Boolean {
+        val group = tabGroups.firstOrNull { it.id == groupId }
+        val pairs = tabs.filter { !it.incognito && (groupId == null || it.groupId == groupId) }
+            .mapNotNull { tab ->
+                val url = persistableUrlOf(tab)
+                url.takeIf(::isRegularWebUrl)?.let { it to tab.customTitle.ifBlank { tab.title.ifBlank { hostOf(url) } } }
+            }.distinctBy { it.first }
+        if (pairs.isEmpty()) {
+            notify("No web tabs to save in this workspace")
             return false
         }
-        val label = name.trim().ifBlank { "Session ${savedSessions.size + 1}" }.take(32)
-        val pairs = normal.map { it.url to it.title.ifBlank { hostOf(it.url) } }
-        savedSessions.add(0, SavedSession(System.currentTimeMillis(), label, pairs, System.currentTimeMillis()))
+        val label = name.trim().ifBlank { group?.name ?: "Workspace ${savedSessions.size + 1}" }.take(32)
+        val previous = savedSessions.firstOrNull { it.workspace && it.name.equals(label, true) }
+        val now = System.currentTimeMillis()
+        if (previous != null) savedSessions.remove(previous)
+        val id = previous?.id ?: maxOf(now, (savedSessions.maxOfOrNull { it.id } ?: 0L) + 1)
+        savedSessions.add(0, SavedSession(id, label, pairs, now, workspace = true))
         while (savedSessions.size > 15) savedSessions.removeAt(savedSessions.lastIndex)
         saveTabMeta()
         notify("Saved \"$label\" (${pairs.size} tabs)")
@@ -8338,13 +8363,24 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     fun restoreSavedSession(session: SavedSession, replaceCurrent: Boolean = false) {
         if (session.tabs.isEmpty()) return
         if (replaceCurrent) closeAllTabs(includePinned = false)
-        val startIdx = tabs.size
-        session.tabs.forEachIndexed { i, (u, title) ->
-            val nt = newTab(u, incognito = false, defer = i != 0, select = i == 0)
-            nt.title = title
+        val group = if (session.workspace) {
+            tabGroups.firstOrNull { it.name.equals(session.name.take(24), true) }
+                ?: createTabGroup(session.name, TAB_GROUP_COLORS[tabGroups.size % TAB_GROUP_COLORS.size])
+        } else null
+        val openByUrl = if (group == null) emptyMap() else tabs.filter { !it.incognito && it.groupId == group.id }
+            .associateBy(::persistableUrlOf)
+        var first: Tab? = null
+        for ((url, title) in session.tabs) {
+            if (!isRegularWebUrl(url)) continue
+            val tab = openByUrl[url] ?: newTab(url, defer = true, select = false).also {
+                it.title = title
+                it.groupId = group?.id
+            }
+            if (first == null) first = tab
         }
-        if (startIdx < tabs.size) saveSession()
-        notify("Restored \"${session.name}\" (${session.tabs.size} tabs)")
+        first?.let(::selectTab)
+        saveSession()
+        notify("Opened \"${session.name}\"")
     }
 
     fun deleteSavedSession(session: SavedSession) {
@@ -9631,6 +9667,29 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
     }
 
+    internal fun saveArticleOffline(tab: Tab) {
+        val view = tab.web
+        val url = view?.url.orEmpty()
+        if (tab.incognito || view == null || !isRegularWebUrl(url) || isHandsOffHost(url)) {
+            notify("Open an article in a regular tab to save it")
+            return
+        }
+        if (tab.progress < 1f) {
+            notify("Wait for the article to finish loading")
+            return
+        }
+        val title = tab.title.ifBlank { hostOf(url) }
+        view.evaluateJavascript(ReaderEngine.EXTRACT_TEXT_JS) { raw ->
+            if (tab.web !== view || view.url != url) return@evaluateJavascript
+            val content = runCatching { JSONTokener(raw).nextValue() as? String }.getOrNull().orEmpty()
+            when {
+                content.length < 80 -> notify("No article text found")
+                offlineReading.save(url, title.take(500), content.take(32_000)) -> notify("Article saved for offline reading")
+                else -> notify("Reading list is full. Remove an article and try again.")
+            }
+        }
+    }
+
     fun readAloud(tab: Tab) {
         if (tts.active) {
             tts.stop()
@@ -10132,6 +10191,91 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
     }
 
+    internal fun portableBackup(): JSONObject {
+        check(libraryLoaded) { "Bookmarks are still loading" }
+        val settings = JSONObject()
+            .put("adblock", adblock)
+            .put("popupBlock", popupBlock)
+            .put("httpsOnly", httpsOnly)
+            .put("gpc", gpcEnabled)
+            .put("fingerprintShield", fingerprintShield)
+            .put("tabViewMode", tabViewMode)
+            .put("tabsBottom", tabsBottom)
+            .put("barTop", barTop)
+            .put("homeDate", showHomeDate)
+            .put("homeClock", showHomeClock)
+            .put("textZoom", textZoom)
+            .put("themeMode", themeMode)
+            .put("autoHide", autoHide)
+            .put("compactUi", compactUi)
+            .put("networkAware", networkAware)
+            .put("blockImages", blockImages)
+            .put("backgroundPlay", backgroundPlay)
+            .put("autoplay", autoplay)
+            .put("desktop", desktop)
+            .put("downloadWifi", DlPrefs.wifiOnly(act))
+            .put("downloadLimit", DlPrefs.maxConcurrent(act))
+        val backupBookmarks = bookmarks.filter { isRegularWebUrl(it.url) }.map {
+            JSONObject().put("url", it.url).put("title", it.title).put("folder", it.folder).put("time", it.time)
+        }
+        return JSONObject()
+            .put("format", "astrax-browser-backup")
+            .put("version", 1)
+            .put("settings", settings)
+            .put("bookmarks", JSONArray(backupBookmarks))
+            .put("bookmarkFolders", JSONArray(bookmarkFolders.toList()))
+            .put("adExceptions", JSONArray(sitePrivacy.allRules().filter { it.adblockOff }.map { it.host }))
+            .put("userscripts", browserExtensions.exportBackup())
+    }
+
+    internal fun restorePortableBackup(backup: JSONObject): String {
+        check(libraryLoaded) { "Bookmarks are still loading" }
+        val settings = backup.getJSONObject("settings")
+        adblock = settings.optBoolean("adblock", adblock)
+        popupBlock = settings.optBoolean("popupBlock", popupBlock)
+        httpsOnly = settings.optBoolean("httpsOnly", httpsOnly)
+        gpcEnabled = settings.optBoolean("gpc", gpcEnabled)
+        fingerprintShield = settings.optBoolean("fingerprintShield", fingerprintShield)
+        tabViewMode = settings.optInt("tabViewMode", tabViewMode).coerceIn(0, 1)
+        tabsBottom = settings.optBoolean("tabsBottom", tabsBottom)
+        barTop = settings.optBoolean("barTop", barTop)
+        showHomeDate = settings.optBoolean("homeDate", showHomeDate)
+        showHomeClock = settings.optBoolean("homeClock", showHomeClock)
+        textZoom = settings.optInt("textZoom", textZoom).coerceIn(50, 200)
+        themeMode = settings.optInt("themeMode", themeMode).coerceIn(ThemeModes.AUTO, ThemeModes.DARK)
+        autoHide = settings.optBoolean("autoHide", autoHide)
+        compactUi = settings.optBoolean("compactUi", compactUi)
+        networkAware = settings.optBoolean("networkAware", networkAware)
+        blockImages = settings.optBoolean("blockImages", blockImages)
+        backgroundPlay = settings.optBoolean("backgroundPlay", backgroundPlay)
+        autoplay = settings.optBoolean("autoplay", autoplay)
+        desktop = settings.optBoolean("desktop", desktop)
+        DlPrefs.setWifiOnly(act, settings.optBoolean("downloadWifi", DlPrefs.wifiOnly(act)))
+        DlPrefs.setMaxConcurrent(act, settings.optInt("downloadLimit", DlPrefs.maxConcurrent(act)))
+        downloads.onSettingsChanged()
+        backup.optJSONArray("bookmarkFolders")?.strings()?.forEach { ensureFolderRegistered(it, false) }
+        val knownUrls = bookmarks.mapTo(hashSetOf()) { it.url }
+        val imported = backup.getJSONArray("bookmarks").objects().mapNotNull { obj ->
+            val url = obj.optString("url")
+            if (!isRegularWebUrl(url) || !knownUrls.add(url)) return@mapNotNull null
+            val folder = ensureFolderRegistered(obj.optString("folder"), false)
+            Bookmark(url, obj.optString("title").take(500), obj.optLong("time", System.currentTimeMillis()), folder)
+        }
+        if (imported.isNotEmpty()) {
+            bookmarks.addAll(0, imported)
+            markBookmarksDirty(false)
+        }
+        backup.getJSONArray("adExceptions").strings().forEach { host ->
+            val origin = userscriptSite(host)
+            if (origin == "https://$host") sitePrivacy.setAdblockOff(host, true)
+        }
+        val scripts = browserExtensions.restoreBackup(backup.getJSONArray("userscripts"))
+        applySettings()
+        save()
+        focusedTab?.takeIf { !it.isHome && it.web != null }?.let(::reloadTab)
+        return "Restored settings · ${imported.size} bookmarks · $scripts userscripts"
+    }
+
     fun importBookmarksHtml(html: String, privateMode: Boolean = false): Int {
         val parsed = BookmarkCodec.importHtml(html)
         if (parsed.isEmpty()) return 0
@@ -10469,8 +10613,21 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
 
     // ── Advanced Privacy & Security Helpers ──────────────────────────────────
 
-    fun isSiteAdblockOn(host: String): Boolean {
-        if (!adblock) return false
+    fun adBlockPausedFor(tab: Tab, host: String): Boolean {
+        val clean = host.trim().lowercase(Locale.ROOT).removePrefix("www.")
+        return clean.isNotEmpty() && clean in tab.adBlockPausedHosts
+    }
+
+    fun setTabAdBlockPaused(tab: Tab, host: String, paused: Boolean) {
+        if (tab !in tabs || host.isBlank()) return
+        val clean = host.trim().lowercase(Locale.ROOT).removePrefix("www.")
+        tab.adBlockPausedHosts = if (paused) tab.adBlockPausedHosts + clean else tab.adBlockPausedHosts - clean
+        installEarlyScript(tab)
+        reloadTab(tab)
+    }
+
+    fun isSiteAdblockOn(host: String, tab: Tab? = null): Boolean {
+        if (!adblock || (tab != null && adBlockPausedFor(tab, host))) return false
         val h = host.trim().lowercase().removePrefix("www.")
         if (h.isEmpty()) return true
         return !sitePrivacy.get(h).adblockOff
@@ -12171,7 +12328,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 lowPath.endsWith(".apk") || lowPath.endsWith(".xapk") || lowPath.endsWith(".apks") ||
                 lowCd.contains(".apk") || lowPath.endsWith(".dex") || lowPath.endsWith(".sh")
             val recentTap = (android.os.SystemClock.uptimeMillis() - tab.lastUserTouchAt) <= 12_000L
-            val fromAdHost = adblock && dlHost.isNotEmpty() && blocker.blocks(dlHost)
+            val fromAdHost = isSiteAdblockOn(pageHostOf(tab), tab) && dlHost.isNotEmpty() && blocker.blocks(dlHost)
             val isTrustedApkHost = isTrustedDownloadHost(dlHost) || isTrustedDownloadHost(pageHost)
             val isSuspiciousStreamingCrossSite = !isTrustedApkHost && dlHost.isNotEmpty() &&
                 !sameSite(url, tab.url) &&
@@ -12243,7 +12400,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                         return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(EMPTY_BYTES))
                     }
                 }
-                if (adblock && isSub && !handsOffPage && isSiteAdblockOn(pageHost)) {
+                if (adblock && isSub && !handsOffPage && isSiteAdblockOn(pageHost, tab)) {
                     val hdrs = request.requestHeaders
                     val acceptHdr = hdrs?.get("Accept")
                     val reqType = blocker.inferType(url, acceptHdr, hdrs)
@@ -12367,7 +12524,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                         return true
                     }
                 }
-                if (request.isForMainFrame && !metaNav && adblock && !guard.isSearchEngine(guardPageHost(tab)) &&
+                if (request.isForMainFrame && !metaNav && isSiteAdblockOn(guardPageHost(tab), tab) && !guard.isSearchEngine(guardPageHost(tab)) &&
                     (request.isRedirect || !effGesture) &&
                     blocker.shouldBlock(uri.toString())
                 ) {
@@ -13268,7 +13425,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         if (tab != null) lastProtectedUrl[tab.id] = url
         if (desktopOnFor(url, tab)) view.evaluateJavascript(DESKTOP_VIEWPORT_JS, null)
         val host = hostOf(url)
-        val siteAb = isSiteAdblockOn(host)
+        val siteAb = isSiteAdblockOn(host, tab)
         val isYt = url.contains("youtube.com") || url.contains("youtu.be") ||
             url.contains("youtube-nocookie.com")
         if (siteAb && !isYt) view.evaluateJavascript(AdBlocker.HIDE_JS, null)
@@ -13511,7 +13668,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 if (scheme != "http" && scheme != "https") return false
                 val host = uri.host?.lowercase().orEmpty()
                 val pageHost = pageHostOf(tab)
-                if (host.isEmpty() || host.endsWith("googlevideo.com") || !isSiteAdblockOn(pageHost)) return false
+                if (host.isEmpty() || host.endsWith("googlevideo.com") || !isSiteAdblockOn(pageHost, tab)) return false
                 if (blocker.isGithubEssential(host, pageHost) || blocker.isYoutubeEssential(url, host, pageHost)) return false
                 if (pageHost == "spotify.com" || pageHost.endsWith(".spotify.com")) {
                     if (host == "spotify.com" || host.endsWith(".spotify.com") ||
@@ -13538,8 +13695,11 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         @JavascriptInterface
         fun netExempt(): Boolean {
             val h = pageHostOf(tab)
-            return !adblock || isHandsOffHost(h) || isNoCookieReplayHost(h) || !isSiteAdblockOn(h)
+            return !adblock || isHandsOffHost(h) || isNoCookieReplayHost(h) || !isSiteAdblockOn(h, tab)
         }
+
+        @JavascriptInterface
+        fun adPauseExempt(): Boolean = adBlockPausedFor(tab, pageHostOf(tab))
 
         @JavascriptInterface
         fun notifPerm(): Int {
@@ -13572,7 +13732,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         fun popup(url: String?, flags: Int): Boolean {
             if (!(popupBlock || adblock) || url == null || url.length > 4096) return false
             return try {
-                val listHit = (adblock && blocker.shouldBlock(url)) || guard.knownPopNetwork(url)
+                val listHit = (isSiteAdblockOn(pageHostOf(tab), tab) && blocker.shouldBlock(url)) || guard.knownPopNetwork(url)
                 val v = guard.assessOpen(url, pageHostOf(tab), flags, listHit, guardStrict, adultJump(url, pageHostOf(tab)))
                 if (v.block) {
                     countBlocked()

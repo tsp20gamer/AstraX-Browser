@@ -3470,6 +3470,7 @@ fun menuActionIcon(action: MenuAction): ImageVector = when (action) {
     MenuAction.SCREENSHOT -> AppleIcons.Screenshot
     MenuAction.AD_BLOCKER -> AppleIcons.Shield
     MenuAction.EXTENSIONS -> AppleIcons.Code
+    MenuAction.READING_LIST -> AppleIcons.Book
     MenuAction.SETTINGS -> AppleIcons.Settings
 }
 
@@ -3706,6 +3707,7 @@ private fun performMenuAction(
         }
         MenuAction.AD_BLOCKER -> s.setAdBlocking(!s.adblock)
         MenuAction.EXTENSIONS -> { s.settingsTab = EXTENSIONS_SETTINGS_PAGE; onPanel(Panel.Settings) }
+        MenuAction.READING_LIST -> { s.settingsTab = READING_LIST_SETTINGS_PAGE; onPanel(Panel.Settings) }
         MenuAction.SETTINGS -> onPanel(Panel.Settings)
     }
 }

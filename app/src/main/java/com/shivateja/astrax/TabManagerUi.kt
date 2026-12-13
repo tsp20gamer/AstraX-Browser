@@ -650,7 +650,7 @@ internal fun TabsPanel(s: BrowserState, onClose: () -> Unit, onPrivateChanged: (
                     TabToolRow(AppleIcons.Tabs, "Group by domain") {
                         overlay = TabsOverlay.NONE; s.autoGroupByDomain(showPrivate)
                     }
-                    TabToolRow(AppleIcons.Bookmark, "Saved sessions", s.savedSessions.size.takeIf { it > 0 }?.toString()) {
+                    TabToolRow(AppleIcons.Bookmark, "Tab workspaces", s.savedSessions.size.takeIf { it > 0 }?.toString()) {
                         overlay = TabsOverlay.SESSIONS
                     }
                     TabToolRow(AppleIcons.FitScreen, if (s.splitActive) "Exit split screen" else "Split screen") {
@@ -1783,6 +1783,8 @@ private fun SavedSessionsDialog(
 ) {
     val list = s.savedSessions.toList()
     var sessionName by remember { mutableStateOf("") }
+    var selectedGroup by remember { mutableStateOf<Int?>(null) }
+    val workspaceGroups = s.tabGroups.filter { group -> s.tabs.any { !it.incognito && it.groupId == group.id } }
     val scrimColor = scrim(0.48f)
     Box(
         Modifier
@@ -1801,10 +1803,20 @@ private fun SavedSessionsDialog(
                 .padding(14.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Saved sessions", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text("Tab workspaces", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 GlassIconButton(AppleIcons.Close, "Close", onClick = onDismiss, size = 32.dp, iconSize = 15.dp, filled = false)
             }
             Spacer(Modifier.height(10.dp))
+            if (workspaceGroups.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    GlassPillButton("All tabs", onClick = { selectedGroup = null }, accent = selectedGroup == null)
+                    workspaceGroups.forEach { group ->
+                        GlassPillButton(group.name, onClick = { selectedGroup = group.id }, accent = selectedGroup == group.id)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier
@@ -1822,19 +1834,19 @@ private fun SavedSessionsDialog(
                         modifier = Modifier.fillMaxWidth(),
                         decorationBox = { inner ->
                             Box {
-                                if (sessionName.isEmpty()) Text("Session name…", color = TextTertiary, fontSize = 14.sp)
+                                if (sessionName.isEmpty()) Text("Workspace name…", color = TextTertiary, fontSize = 14.sp)
                                 inner()
                             }
                         }
                     )
                 }
                 GlassPillButton("Save", onClick = {
-                    if (s.saveCurrentSession(sessionName)) sessionName = ""
+                    if (s.saveCurrentSession(sessionName, selectedGroup)) sessionName = ""
                 }, accent = true)
             }
             Spacer(Modifier.height(12.dp))
             if (list.isEmpty()) {
-                Text("No saved sessions yet.", color = TextTertiary, fontSize = 13.5.sp, modifier = Modifier.padding(vertical = 16.dp))
+                Text("Name a workspace and save your open tabs.", color = TextTertiary, fontSize = 13.5.sp, modifier = Modifier.padding(vertical = 16.dp))
             } else {
                 Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     list.forEach { sess ->
@@ -1851,7 +1863,7 @@ private fun SavedSessionsDialog(
                                 Text(sess.name, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("${sess.tabs.size} tabs · ${timeAgo(sess.savedAt)}", color = TextTertiary, fontSize = 11.5.sp)
                             }
-                            GlassIconButton(AppleIcons.Delete, "Delete session", onClick = { s.deleteSavedSession(sess) }, size = 30.dp, iconSize = 15.dp, filled = false)
+                            GlassIconButton(AppleIcons.Delete, "Delete workspace", onClick = { s.deleteSavedSession(sess) }, size = 30.dp, iconSize = 15.dp, filled = false)
                         }
                     }
                 }

@@ -203,6 +203,12 @@ internal fun SiteSecuritySheet(
                             s.sitePrivacy.setAdblockOff(host, !on)
                             tab.web?.reload()
                         }
+                        if (s.adblock && !rule.adblockOff) {
+                            Box(Modifier.fillMaxWidth().height(0.5.dp).background(Separator))
+                            SiteMiniSwitch("Pause ad blocking in this tab", s.adBlockPausedFor(tab, host)) { paused ->
+                                s.setTabAdBlockPaused(tab, host, paused)
+                            }
+                        }
                         Box(Modifier.fillMaxWidth().height(0.5.dp).background(Separator))
                         SiteMiniSwitch("Fingerprinting shield", !rule.fingerprintOff && s.fingerprintShield) { on ->
                             s.sitePrivacy.setFingerprintOff(host, !on)

@@ -25,6 +25,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -121,6 +122,8 @@ class DlItem(
     var speed by mutableLongStateOf(0L)
     var eta by mutableLongStateOf(-1L)
     var status by mutableStateOf(DlStatus.QUEUED)
+    var queuePriority by mutableLongStateOf(0L)
+        internal set
     var phase by mutableStateOf(DlPhase.INITIALIZING)
     var error by mutableStateOf<String?>(null)
     var partsUsed by mutableIntStateOf(1)
@@ -146,7 +149,7 @@ class DlItem(
     @Volatile internal var hlsHeaderMode: Int = 0
     /** Live connection count of every stream the smart engine runs (keyed by the stream's first part). */
     internal val streamConn = java.util.concurrent.ConcurrentHashMap<Int, Int>()
-    internal var job: Job? = null
+    @Volatile internal var job: Job? = null
     /** True when the user manually tapped Resume to start a scheduled item immediately. */
     @Volatile internal var bypassSchedule: Boolean = false
     /** Original server/URL filename before unique-file `(1)` renaming (for exact multi-file SHA-256 matching). */
@@ -210,6 +213,7 @@ class DownloadManager(private val ctx: Context) {
     @Volatile private var pendingPersist = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val meta = File(ctx.filesDir, "downloads.tsv")
+    private val atomicMeta = android.util.AtomicFile(meta)
     /** Hardware-accurate network speed class (independent of UI PerfTier so 8-16 GB phones always download at full flagship rate!). */
     private val highNetTier: Boolean = !PerfTier.low && Runtime.getRuntime().availableProcessors() >= 6
 
@@ -251,9 +255,9 @@ class DownloadManager(private val ctx: Context) {
         scope.launch(Dispatchers.IO) {
             val loaded = ArrayList<DlItem>()
             runCatching {
-                if (meta.exists()) {
+                if (meta.exists() || File(meta.path + ".bak").exists()) {
                     val dir = ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: ctx.filesDir
-                    meta.readLines().forEach { line ->
+                    atomicMeta.openRead().bufferedReader().use { it.readLines() }.forEach { line ->
                         val p = line.split('\t')
                         if (p.size >= 2 && p[0].isNotBlank()) {
                             val f = File(dir, p[1])
@@ -289,7 +293,8 @@ class DownloadManager(private val ctx: Context) {
                                         partProgress.add(1f)
                                     }
                                 )
-                            } else if (st == "PAUSED" && hasPartial && knd != DlKind.YTDLP) {
+                            } else if ((st == "PAUSED" && hasPartial && knd != DlKind.YTDLP) ||
+                                (st == "QUEUED" && knd == DlKind.FILE && isRegularWebUrl(p[0]))) {
                                 loaded.add(
                                     DlItem(
                                         id = nextId.getAndIncrement(),
@@ -303,7 +308,8 @@ class DownloadManager(private val ctx: Context) {
                                         kind = knd
                                         total = savedTotal
                                         done = savedDone.coerceAtLeast(0L)
-                                        status = DlStatus.PAUSED
+                                        status = if (st == "QUEUED") DlStatus.QUEUED else DlStatus.PAUSED
+                                        queuePriority = p.getOrNull(11)?.toLongOrNull()?.coerceIn(0L, System.currentTimeMillis() + 60_000L) ?: 0L
                                         probed = false
                                     }
                                 )
@@ -322,6 +328,7 @@ class DownloadManager(private val ctx: Context) {
                     pendingPersist = false
                     persist()
                 }
+                if (items.any { it.status == DlStatus.QUEUED }) pumpQueue()
             }
             if (loaded.isNotEmpty()) {
                 loaded.forEach { labelInBackground(it) }
@@ -395,6 +402,7 @@ class DownloadManager(private val ctx: Context) {
         }
     }
 
+    @Synchronized
     private fun persist() {
         if (!metaLoaded) {
             pendingPersist = true
@@ -404,13 +412,15 @@ class DownloadManager(private val ctx: Context) {
             val keep = items.toList().filter {
                 (it.status == DlStatus.DONE && it.file.exists()) ||
                     ((it.status == DlStatus.PAUSED || it.status == DlStatus.RUNNING) &&
-                        it.kind != DlKind.YTDLP &&
-                        !it.url.startsWith("blob:", true) &&
-                        !it.url.startsWith("data:", true))
+                        it.kind != DlKind.YTDLP && isRegularWebUrl(it.url)) ||
+                    (it.status == DlStatus.QUEUED && it.kind == DlKind.FILE && isRegularWebUrl(it.url))
             }
-            meta.writeText(
-                keep.joinToString("\n") {
-                    val st = if (it.status == DlStatus.DONE) "DONE" else "PAUSED"
+            val snapshot = keep.joinToString("\n") {
+                    val st = when (it.status) {
+                        DlStatus.DONE -> "DONE"
+                        DlStatus.QUEUED -> "QUEUED"
+                        else -> "PAUSED"
+                    }
                     listOf(
                         it.url,
                         it.file.name,
@@ -422,10 +432,18 @@ class DownloadManager(private val ctx: Context) {
                         it.referer ?: "",
                         it.publicUri ?: "",
                         it.verifiedSha256 ?: "",
-                        when (it.shaVerified) { true -> "1"; false -> "0"; null -> "" }
+                        when (it.shaVerified) { true -> "1"; false -> "0"; null -> "" },
+                        it.queuePriority.toString()
                     ).joinToString("\t")
-                }
-            )
+            }
+            val stream = atomicMeta.startWrite()
+            try {
+                stream.write(snapshot.toByteArray(Charsets.UTF_8))
+                atomicMeta.finishWrite(stream)
+            } catch (error: Exception) {
+                atomicMeta.failWrite(stream)
+                throw error
+            }
         }
     }
 
@@ -1633,7 +1651,7 @@ class DownloadManager(private val ctx: Context) {
     }
 
     private fun scheduleHoldNote(d: DlItem): String? {
-        if (DlPrefs.wifiOnly(ctx) && !DownloadTools.isWifiOrUnmetered(ctx)) return "Waiting for Wi-Fi…"
+        if (DlPrefs.wifiOnly(ctx) && !DownloadTools.isWifiConnected(ctx)) return "Waiting for Wi-Fi…"
         if (d.bypassSchedule) return null
         return when (DlPrefs.scheduleMode(ctx)) {
             DlPrefs.SCHED_NIGHT -> if (!DownloadTools.isInNightWindow()) "Scheduled · 12:00 AM" else null
@@ -1722,16 +1740,15 @@ class DownloadManager(private val ctx: Context) {
     }
 
     private fun onNetworkChanged() {
-        val holdAllWifi = DlPrefs.wifiOnly(ctx) && !DownloadTools.isWifiOrUnmetered(ctx)
+        val holdAllWifi = DlPrefs.wifiOnly(ctx) && !DownloadTools.isWifiConnected(ctx)
         val holdAllPower = DlPrefs.scheduleMode(ctx) == DlPrefs.SCHED_CHARGING && !DownloadTools.isCharging(ctx)
         if (holdAllWifi || holdAllPower) {
             var deferred = 0
             items.toList().forEach { d ->
-                if (d.status == DlStatus.RUNNING && (holdAllWifi || !d.bypassSchedule)) {
+                if (d.status == DlStatus.RUNNING && d.job != null && (holdAllWifi || !d.bypassSchedule)) {
+                    d.status = DlStatus.QUEUED
                     if (d.kind == DlKind.YTDLP) YtDlpEngine.cancel(d.id)
                     d.job?.cancel()
-                    d.job = null
-                    d.status = DlStatus.QUEUED
                     d.statusNote = if (holdAllWifi) "Waiting for Wi-Fi…" else "Waiting for charger…"
                     d.speed = 0
                     d.eta = -1
@@ -1749,17 +1766,25 @@ class DownloadManager(private val ctx: Context) {
         }
     }
 
+    fun moveToFront(d: DlItem) {
+        if (d.status != DlStatus.QUEUED || d !in items) return
+        d.queuePriority = maxOf(System.currentTimeMillis(), (items.maxOfOrNull { it.queuePriority } ?: 0L) + 1)
+        persist()
+        pumpQueue()
+    }
+
     @Synchronized
     fun pumpQueue() {
         val wifiOnly = DlPrefs.wifiOnly(ctx)
         val schedMode = DlPrefs.scheduleMode(ctx)
         val limit = DlPrefs.maxConcurrent(ctx)
-        var running = items.count { it.status == DlStatus.RUNNING }
+        var running = items.count { it.status == DlStatus.RUNNING || it.job?.isCompleted == false }
         var waitingWifi = false
         var waitingPower = false
         var waitingNight = false
-        // FIFO: oldest queued items sit at the tail of `items` (newest inserted at index 0)
-        val queued = items.asReversed().filter { it.status == DlStatus.QUEUED && it.job?.isActive != true }
+        // Prioritized items run first. Equal priorities preserve oldest-first order.
+        val queued = items.asReversed().filter { it.status == DlStatus.QUEUED && it.job?.isCompleted != false }
+            .sortedByDescending { it.queuePriority }
         for (d in queued) {
             val hold = scheduleHoldNote(d)
             if (hold != null) {
@@ -1787,9 +1812,8 @@ class DownloadManager(private val ctx: Context) {
     fun pause(d: DlItem) {
         if (d.status == DlStatus.RUNNING || d.status == DlStatus.QUEUED) {
             if (d.kind == DlKind.YTDLP && d.status == DlStatus.RUNNING) YtDlpEngine.cancel(d.id)
-            d.job?.cancel()
-            d.job = null
             d.status = DlStatus.PAUSED
+            d.job?.cancel()
             d.statusNote = null
             d.speed = 0
             d.eta = -1
@@ -1816,7 +1840,7 @@ class DownloadManager(private val ctx: Context) {
             if (d.status == DlStatus.PAUSED || d.status == DlStatus.FAILED) {
                 d.status = DlStatus.QUEUED
                 d.error = null
-                d.statusNote = if (DlPrefs.wifiOnly(ctx) && !DownloadTools.isWifiOrUnmetered(ctx)) "Waiting for Wi-Fi…" else "Queued…"
+                d.statusNote = if (DlPrefs.wifiOnly(ctx) && !DownloadTools.isWifiConnected(ctx)) "Waiting for Wi-Fi…" else "Queued…"
                 changed = true
             }
         }
@@ -1994,7 +2018,7 @@ class DownloadManager(private val ctx: Context) {
         d.speed = 0
         d.eta = -1
         startService()
-        d.job = scope.launch {
+        val worker = scope.launch(start = CoroutineStart.LAZY) {
             val ticker = launch { tickerLoop(d) }
             try {
                 // A video item that was paused (or left over) while "Video download" was off must not
@@ -2079,6 +2103,7 @@ class DownloadManager(private val ctx: Context) {
                 d.eta = -1
                 if (d.status == DlStatus.RUNNING) d.status = DlStatus.PAUSED
             } catch (e: Exception) {
+                if (!isActive || d.status != DlStatus.RUNNING) return@launch
                 d.speed = 0
                 d.eta = -1
                 d.status = DlStatus.FAILED
@@ -2115,14 +2140,18 @@ class DownloadManager(private val ctx: Context) {
                 // so a retry can continue instead of starting a huge file again.
             } finally {
                 ticker.cancel()
-                d.job = null
-                updateNotification()
-                scope.launch(Dispatchers.Main.immediate) {
-                    pumpQueue()
-                    stopServiceIfIdle()
-                }
             }
         }
+        d.job = worker
+        worker.invokeOnCompletion {
+            scope.launch(Dispatchers.Main.immediate) {
+                if (d.job === worker) d.job = null
+                updateNotification()
+                pumpQueue()
+                stopServiceIfIdle()
+            }
+        }
+        worker.start()
     }
 
     /** yt-dlp download: one process, progress parsed from its output, file renamed when done. */

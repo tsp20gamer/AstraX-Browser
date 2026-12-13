@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import android.webkit.WebView
 import androidx.compose.runtime.mutableStateListOf
 import org.json.JSONObject
+import org.json.JSONArray
 import java.io.IOException
 import java.net.URI
 import java.nio.ByteBuffer
@@ -18,7 +19,7 @@ internal data class ImportedUserscript(val name: String, val source: String)
 internal data class Userscript(
     val id: String,
     val name: String,
-    val origin: String,
+    val origins: List<String>,
     val source: String,
     val enabled: Boolean
 )
@@ -29,21 +30,52 @@ internal class BrowserExtensions(context: Context) {
     val scripts: List<Userscript> get() = entries
 
     init {
-        prefs.all.mapNotNull { (id, value) ->
+        entries.addAll(prefs.all.mapNotNull { (id, value) ->
             runCatching {
                 val json = JSONObject(value as String)
-                Userscript(id, json.getString("name"), json.getString("origin"), json.getString("source"), json.optBoolean("enabled"))
+                val origins = readOrigins(json)
+                if (origins.isEmpty()) null else Userscript(
+                    id, json.getString("name"), origins, json.getString("source"), json.optBoolean("enabled")
+                )
             }.getOrNull()
-        }.sortedBy { it.name.lowercase(Locale.ROOT) }.let(entries::addAll)
+        }.sortedBy { it.name.lowercase(Locale.ROOT) })
     }
 
-    fun install(script: ImportedUserscript, origin: String): Boolean {
-        if (entries.any { it.origin == origin && it.source == script.source }) return false
-        val entry = Userscript(UUID.randomUUID().toString(), script.name, origin, script.source, enabled = false)
+    fun install(script: ImportedUserscript, origins: List<String>): Boolean {
+        if (origins.isEmpty() || entries.any { it.origins.toSet() == origins.toSet() && it.source == script.source }) return false
+        val entry = Userscript(UUID.randomUUID().toString(), script.name, origins, script.source, enabled = false)
         persist(entry)
         entries.add(entry)
         return true
     }
+
+    fun updateOrigins(id: String, origins: List<String>) {
+        val index = entries.indexOfFirst { it.id == id }
+        if (index < 0 || origins.isEmpty()) return
+        val updated = entries[index].copy(origins = origins)
+        persist(updated)
+        entries[index] = updated
+    }
+
+    fun exportBackup(): JSONArray = JSONArray(entries.map(::encode))
+
+    fun restoreBackup(data: JSONArray): Int {
+        var imported = 0
+        data.objects().forEach { obj ->
+            val source = obj.optString("source")
+            val origins = readOrigins(obj)
+            val name = obj.optString("name").trim().take(100).ifEmpty { "Userscript" }
+            if (source.isNotBlank() && source.toByteArray(Charsets.UTF_8).size <= MAX_USERSCRIPT_BYTES &&
+                '\u0000' !in source && install(ImportedUserscript(name, source), origins)) {
+                imported++
+            }
+        }
+        return imported
+    }
+
+    private fun readOrigins(json: JSONObject): List<String> =
+        (json.optJSONArray("origins")?.strings() ?: listOf(json.optString("origin")))
+            .mapNotNull(::userscriptSite).distinct().take(MAX_USERSCRIPT_SITES)
 
     fun setEnabled(id: String, enabled: Boolean) {
         val index = entries.indexOfFirst { it.id == id }
@@ -58,20 +90,21 @@ internal class BrowserExtensions(context: Context) {
         entries.removeAll { it.id == id }
     }
 
+    private fun encode(script: Userscript): JSONObject = JSONObject()
+        .put("name", script.name)
+        .put("origins", JSONArray(script.origins))
+        .put("source", script.source)
+        .put("enabled", script.enabled)
+
     private fun persist(script: Userscript) {
-        val json = JSONObject()
-            .put("name", script.name)
-            .put("origin", script.origin)
-            .put("source", script.source)
-            .put("enabled", script.enabled)
-        prefs.edit().putString(script.id, json.toString()).apply()
+        prefs.edit().putString(script.id, encode(script).toString()).apply()
     }
 
     fun runOnPage(view: WebView, url: String) {
         if (entries.none { it.enabled }) return
         val origin = httpsOrigin(url) ?: return
         for (script in entries) {
-            if (!script.enabled || script.origin != origin) continue
+            if (!script.enabled || origin !in script.origins) continue
             val marker = JSONObject.quote("__astrax_script_${script.id}")
             val allowedOrigin = JSONObject.quote(origin)
             // Check again in the renderer in case navigation started after onPageFinished.
@@ -85,6 +118,18 @@ internal class BrowserExtensions(context: Context) {
             view.evaluateJavascript(guardedSource, null)
         }
     }
+}
+
+internal const val MAX_USERSCRIPT_SITES = 20
+internal val BUILT_IN_USERSCRIPTS = listOf(
+    ImportedUserscript("Underline links", "document.querySelectorAll('a[href]').forEach(a => { a.style.textDecoration = 'underline'; });"),
+    ImportedUserscript("Highlight headings", "document.querySelectorAll('article h1, article h2, main h1, main h2').forEach(h => { h.style.borderInlineStart = '0.2em solid currentColor'; h.style.paddingInlineStart = '0.45em'; });")
+)
+
+internal fun userscriptSites(input: String): List<String>? {
+    val entries = input.split(',', '\n').map(String::trim).filter(String::isNotEmpty)
+    if (entries.isEmpty() || entries.size > MAX_USERSCRIPT_SITES) return null
+    return entries.map { userscriptSite(it) ?: return null }.distinct()
 }
 
 private const val MAX_USERSCRIPT_BYTES = 256 * 1024
