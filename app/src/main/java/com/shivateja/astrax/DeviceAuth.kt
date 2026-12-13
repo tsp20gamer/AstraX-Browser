@@ -12,7 +12,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * Asks the person to prove it is them with the PHONE's own lock: fingerprint / face when the phone has one,
- * with the phone PIN, pattern or password as the fallback. Nothing is stored by Aurex, so there is no separate
+ * with the phone PIN, pattern or password as the fallback. Nothing is stored by AstraX, so there is no separate
  * app password to forget, and the system itself rate-limits wrong attempts.
  *
  *  - Android 11+  : system prompt, biometric or screen lock.
@@ -76,7 +76,7 @@ object DeviceAuth {
                     finish(false)
                     return
                 }
-                val key = "aurex_device_auth_" + (counter++)
+                val key = "astrax_device_auth_" + (counter++)
                 var launcher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>? = null
                 launcher = comp.activityResultRegistry.register(key, ActivityResultContracts.StartActivityForResult()) { r ->
                     launcher?.unregister()

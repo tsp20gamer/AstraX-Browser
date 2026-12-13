@@ -1,6 +1,6 @@
 If-Modified-Since
 EEE, dd MMM yyyy HH:mm:ss 'GMT'
-Mozilla/5.0 AurexBrowser
+Mozilla/5.0 AstraXBrowser
 MM-dd HH:mm:ss.SSS
 App
 Device
@@ -52,7 +52,7 @@ Code
 Book
 Accept-Encoding
 Media Playback
-Shown while Aurex Browser is playing media in the background
+Shown while AstraX Browser is playing media in the background
  - YouTube Music
 Playing
 Paused
@@ -107,7 +107,7 @@ Mobile site on
 Reader mode applied
 Open a webpage first to capture a screenshot
 Webpage
-Saved to Pictures/AurexBrowser
+Saved to Pictures/AstraXBrowser
 Save failed
 Unable to share screenshot
 Share Screenshot
@@ -376,7 +376,7 @@ Dark
 Adblock on
 Adblock off
 Video off
-Aurex · Built by  
+MADE BY TSP
 Auto · 
 Device language: 
 Your device language () isn't available yet, English is used
@@ -387,7 +387,7 @@ Version 
 Updates
 Check for updates
 Checking…
-Aurex is up to date
+AstraX is up to date
 Couldn't check for updates
 Check automatically
 Developer
@@ -445,7 +445,7 @@ Problem
 Repair engine
 Repairing…
 Video engine repaired
-Couldn't repair · close and reopen Aurex, then try again
+Couldn't repair · close and reopen AstraX, then try again
 Update now
 Video engine updated
 Video engine is up to date
@@ -554,12 +554,12 @@ Couldn't save the update
 No connection. Check your network and try again.
 Up to date
 Couldn't check
-Allow Aurex to install updates in the screen that just opened, come back, and tap Install.
+Allow AstraX to install updates in the screen that just opened, come back, and tap Install.
 Couldn't open the installer. Try again.
 Update required
 Update available
-Aurex  is out. Your version is  releases behind, so it needs an update before you continue.
-Aurex  is ready to install.
+AstraX  is out. Your version is  releases behind, so it needs an update before you continue.
+AstraX  is ready to install.
 Later
 Open release page
 Downloading %
@@ -580,7 +580,7 @@ update failed
 OK · yt-dlp 
 FAILED · 
 cannot link executable
-Engine files were reset. Close Aurex completely, open it again and retry.
+Engine files were reset. Close AstraX completely, open it again and retry.
 link error, repairing (try ): 
 repair did not finish
 download cancelled
@@ -604,8 +604,8 @@ ERROR:
 not a bot
 The site asked for a sign-in check. Sign in to it in the browser, then retry.
 log in
-Instagram needs a login for this post. Aurex never uses your Instagram account for downloads, so only public posts can be saved.
-Facebook needs a login for this video. Aurex never uses your Facebook account for downloads, so only public videos can be saved.
+Instagram needs a login for this post. AstraX never uses your Instagram account for downloads, so only public posts can be saved.
+Facebook needs a login for this video. AstraX never uses your Facebook account for downloads, so only public videos can be saved.
 login required
 rate-limit reached
 This media needs a login. Sign in to the site in the browser, then retry.
@@ -668,13 +668,13 @@ Opened in background tab
 Default browser
 Set default
 Default
-Aurex is now your default browser
-Choose Aurex Browser as your default browser
+AstraX is now your default browser
+Choose AstraX Browser as your default browser
 Downloads ~30 MB once per language for offline use.
 Reload a page to apply.
 Telegram
 Drag or tap a control to customize.
-Visible in Downloads/AurexBrowser.
+Visible in Downloads/AstraXBrowser.
 Hidden from Gallery & File Manager.
 Swipe address bar
 Switch tabs
@@ -1104,7 +1104,7 @@ Allow rewinding back into skipped segments
 Apply
 Apply SponsorBlock on /shorts/ videos
 Audio track
-Aurex Audio Player
+AstraX Audio Player
 BEST
 Best selects the highest resolution available (up to 4K). Per-website rules override default.
 Blocked suspicious download from 
@@ -1201,13 +1201,13 @@ Notify when a segment is skipped
 OK
 On
 Open Android Settings → Passwords & Autofill
-Open Files → Downloads/AurexBrowser
+Open Files → Downloads/AstraXBrowser
 Open a webpage first
 Open an article first
 Open in new tab
 Pages stay docked cleanly next to the toolbar with zero overlap.
 Passwords exported (.csv)
-Paste Aurex, ReVanced or official SponsorBlock JSON.
+Paste AstraX, ReVanced or official SponsorBlock JSON.
 Paste image URL (https://…)
 Permanently wipe the local encrypted vault
 Permissions reset
@@ -1231,7 +1231,7 @@ Restore default categories, behavior & server
 Restored "" ( tabs)
 SHA-256 hash prefix lookup (private)
 SITES ()
-Save aurex-sponsorblock.json backup
+Save astrax-sponsorblock.json backup
 Saves unencrypted CSV — keep file private
 Scan
 Search Bookmarks
@@ -1240,7 +1240,7 @@ Search History
 Select a photo from your Gallery or load an image URL above, then crop it like your Gallery app.
 Select all
 Select quality
-Set Aurex as your default Video or Music player in Android Settings, or share any video/audio to play in Aurex.
+Set AstraX as your default Video or Music player in Android Settings, or share any video/audio to play in AstraX.
 Show
 Sign in on any website or tap + Add login to store credentials encrypted locally.
 Skip 
@@ -1249,7 +1249,7 @@ Slow connection, switched to 
 Speed
 Start
 Subtitles
-Supports Aurex, ReVanced & SponsorBlock JSON
+Supports AstraX, ReVanced & SponsorBlock JSON
 Supports EasyList, uBlock Origin & Hosts formats.
 Tab
 Tab tools
@@ -1258,7 +1258,7 @@ Undo 
 Unpinned tabs will close (pinned tabs stay safe and closed tabs can be reopened).
 Updating
 Use %s where the search query goes (e.g. https://kagi.com/search?q=%s).
-Use Aurex Vault across Android apps & Passkeys
+Use AstraX Vault across Android apps & Passkeys
 Using default (%)
 Wallpaper applied
 Wants to use 
@@ -1275,7 +1275,7 @@ Permission needed to scan device folders
 File deleted
 Could not delete file
 Access local videos & music
-Allow permission to browse videos and songs stored on your device. Aurex Downloads work even without it.
+Allow permission to browse videos and songs stored on your device. AstraX Downloads work even without it.
 Access local music & audio
 Allow permission to organize local MP3, M4A, FLAC & OGG files into folders and playlists.
 Allow local media
@@ -1364,24 +1364,24 @@ No archives
 No APKs
 No other files
 Try a different search or category.
-Aurex Player
+AstraX Player
 Videos, music & playlists
-Aurex Player app icon
-Aurex Player icon added to launcher
-Aurex Player icon hidden
-Aurex Player icon is active
-Add Aurex Player app icon?
-Adds a native full-bleed Aurex Player icon to your launcher — opens in its own window with no white border on any Android OS.
-Allow All files access once so Aurex Player can delete videos and songs instantly without Android asking every time.
-Applies to Start page, Downloads, Bookmarks, History & Aurex Player rows.
+AstraX Player app icon
+AstraX Player icon added to launcher
+AstraX Player icon hidden
+AstraX Player icon is active
+Add AstraX Player app icon?
+Adds a native full-bleed AstraX Player icon to your launcher — opens in its own window with no white border on any Android OS.
+Allow All files access once so AstraX Player can delete videos and songs instantly without Android asking every time.
+Applies to Start page, Downloads, Bookmarks, History & AstraX Player rows.
 Default video player
 Default audio player
 System default apps
 Not set
 Another app
-Aurex Player set as default video player
-Aurex Player set as default audio player
-Check Remember my choice / Always, then pick Aurex Player
+AstraX Player set as default video player
+AstraX Player set as default audio player
+Check Remember my choice / Always, then pick AstraX Player
 Tap Clear defaults in , then come back & tap again
 Set both Default video & Default audio player right here — works simultaneously on HyperOS & all Android phones.
 Player settings
@@ -1418,13 +1418,13 @@ Incorrect PIN
 Keep pulling for hidden videos
 Release to unlock hidden videos
 No hidden videos yet
-Restored to Movies/Aurex
+Restored to Movies/AstraX
 Could not hide video
 Could not restore video
 Could not share video
 Hiding video…
 Video hidden · Long-pull to unlock
-Video hidden · Long-pull in Aurex Player to unlock
+Video hidden · Long-pull in AstraX Player to unlock
 Background glow
 Clock
 See All

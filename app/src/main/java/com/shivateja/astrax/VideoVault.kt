@@ -459,7 +459,7 @@ internal object VideoVault {
         bumpVersion()
     }
 
-    /** Restores hidden video(s) back to public `Movies/Aurex` so they reappear in AstraX Player & Gallery. */
+    /** Restores hidden video(s) back to public `Movies/AstraX` so they reappear in AstraX Player & Gallery. */
     suspend fun unhideItems(ctx: Context, items: List<VaultVideoItem>): Int = withContext(Dispatchers.IO) {
         val app = ctx.applicationContext
         var restored = 0
@@ -495,7 +495,7 @@ internal object VideoVault {
             val cv = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, fileName)
                 put(MediaStore.Video.Media.MIME_TYPE, mime)
-                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Aurex")
+                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/AstraX")
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
             val uri = ctx.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv)

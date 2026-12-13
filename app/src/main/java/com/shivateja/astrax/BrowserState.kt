@@ -361,12 +361,14 @@ enum class MenuAction(val id: String, val label: String) {
     ADD_HOME("add_home", "Add to home screen"),
     HIDE_ITEMS("hide_items", "Hide distracting items"),
     SCREENSHOT("screenshot", "Long screenshot"),
+    AD_BLOCKER("ad_blocker", "Ad blocker"),
+    EXTENSIONS("extensions", "Extensions"),
     SETTINGS("settings", "Settings");
 
     companion object {
         fun byId(id: String): MenuAction? = values().firstOrNull { it.id == id }
         val defaultPinned = listOf(
-            "newtab", "private", "history",
+            "newtab", "private", "history", "ad_blocker", "extensions",
             "bookmark", "downloads", "find", "desktop", "darksite",
             "hide_items", "share", "reader", "split", "screenshot", "add_home", "passwords", "settings"
         )
@@ -376,7 +378,7 @@ enum class MenuAction(val id: String, val label: String) {
 const val DEFAULT_TOOLBAR_ITEMS = "newtab,tabs,download"
 
 /**
- * Sites Aurex leaves completely alone: no injected scripts (document-start or later), no ad /
+ * Sites AstraX leaves completely alone: no injected scripts (document-start or later), no ad /
  * tracker request filtering, no background look-ups with the account's cookies. Instagram (Meta)
  * checks patched page natives (fetch / XHR / media / visibility APIs) and blocked telemetry, and
  * flags the logged-in account when it sees them.
@@ -395,7 +397,7 @@ internal fun isMetaCdnHost(urlOrHost: String?): Boolean = hostMatches(urlOrHost,
  * site is left alone as a PAGE: no scripts, no bridges, no cookies replayed, real user agent, real visibility.
  */
 /**
- * Strict hands-off social accounts: zero JS injection, zero exposed Aurex bridges, zero telemetry/ad blocking,
+ * Strict hands-off social accounts: zero JS injection, zero exposed AstraX bridges, zero telemetry/ad blocking,
  * zero synthetic headers, real visibility/focus, and zero external cookie replay.
  * Prevents anti-bot / integrity / automation flags and account bans across Meta, TikTok, Snapchat, LinkedIn,
  * Discord, WhatsApp Web, and Telegram Web.
@@ -509,7 +511,7 @@ val ENGINES = listOf(
 )
 
 private const val MEDIA_JS = """(function(){
-if(window.__aurexMedia)return;window.__aurexMedia=1;
+if(window.__astraxMedia)return;window.__astraxMedia=1;
 var seen={};
 var JUNK_MEDIA_RE=/(tenor\.com|giphy\.com|gfycat\.com|twimg\.com\/tweet_video|doubleclick\.net|googlesyndication\.com|imasdk\.googleapis\.com|\/(ads|adserver|vast|sfx|ui[-_]?sounds?)\/|[-_\/](sfx|sound[-_]?effect|ui[-_]?sound|click[-_]?sound|notification[-_]?sound|chime|ding|beep|whoosh|sprite|storyboard|hover[-_]?preview|preroll|pre[-_]?roll|midroll|ad[-_]?video|ad[-_]?break|hero[-_]?bg|bg[-_]?video|background[-_]?video|banner[-_]?vid|lottie|sticker|emoji)[-_.\/?])/i;
 function isMedia(u){
@@ -532,7 +534,7 @@ key='gv:'+((u.match(/[?&]id=([^&]+)/)||[])[1]||'')+':'+((u.match(/[?&]itag=(\d+)
 if(seen[key])return;
 seen[key]=1;
 if(Object.keys(seen).length>200)seen={};
-window.AurexMedia.found(u);
+window.AstraXMedia.found(u);
 }catch(e){}
 }
 function isDecorativeMedia(v){
@@ -614,11 +616,11 @@ if(isFinite(v.duration)&&v.duration>0)dur=Math.round(v.duration);
 try{var b=v.getBoundingClientRect(),iw=window.innerWidth||1,ih=window.innerHeight||1;
 r=[b.left/iw,b.top/ih,b.right/iw,b.bottom/ih];}catch(e){}
 }
-window.AurexMedia.playing(src,t||document.title||'',w||0,h||0,
+window.AstraXMedia.playing(src,t||document.title||'',w||0,h||0,
 r?r[0]:0,r?r[1]:0,r?r[2]:0,r?r[3]:0,!!aud,dur);
 }catch(e){}
 }
-function notPlaying(){try{window.AurexMedia.stopped();}catch(e){}}
+function notPlaying(){try{window.AstraXMedia.stopped();}catch(e){}}
 var resIdx=0,hasPO=false;
 try{
 new PerformanceObserver(function(l){
@@ -788,7 +790,7 @@ try{
   window.__lqPtrGuard=1;
   document.addEventListener('touchstart',function(ev){
    try{
-    var b=window.AurexMedia;
+    var b=window.AstraXMedia;
     if(!b||!b.ptrGuard)return;
     var blk=false;
     var locP=(location.pathname||'').toLowerCase(),locH=(location.hostname||'').toLowerCase();
@@ -906,7 +908,7 @@ private const val HANDS_OFF_FRAME_JS = """(function(){
  * lists media ran in the top frame only, and a link with no file extension never passed the address test.
  */
 private const val SRC_JS = """(function(){
-if(window.__aurexSrc)return;window.__aurexSrc=1;
+if(window.__astraxSrc)return;window.__astraxSrc=1;
 var seen={},hlsSeen={};
 var FONT_SKIP_RE=/\.(?:woff2?|ttf|otf|eot|wasm)(?:[?#]|${'$'})/i;
 function abs(u){try{return new URL(u,document.baseURI).href;}catch(e){return String(u);}}
@@ -967,7 +969,7 @@ function send(u){
   if(!u)return;u=abs(u);
   if(u.indexOf('http')!==0||isSeg(u)||seen[u])return;
   seen[u]=1;
-  var M=window.AurexMedia;
+  var M=window.AstraXMedia;
   if(M&&M.src)M.src(u,frameUrl());
  }catch(e){}
 }
@@ -981,7 +983,7 @@ function sendHls(u,master,dur,rawText){
   var k=u+'|'+(master?'1':'0')+'|'+(d>0?1:0)+'|'+(rawText?1:0);
   if(hlsSeen[k])return;
   hlsSeen[k]=1;
-  var M=window.AurexMedia;
+  var M=window.AstraXMedia;
   if(rawText&&rawText.length<=450000&&M&&M.hlsText)M.hlsText(u,frameUrl(),!!master,d,rawText);
   else if(!isBlob&&M&&M.hls)M.hls(u,frameUrl(),!!master,d);
   else if(!isBlob&&M&&M.src)M.src(u,frameUrl());
@@ -999,7 +1001,7 @@ function captureYtSub(u,txt){
   var k=(lang.replace('_','-').split('-')[0]||'und')+'|'+isA;
   window.__axYtSubCache=window.__axYtSubCache||{};
   window.__axYtSubCache[k]=txt;
-  var M=window.AurexMedia;
+  var M=window.AstraXMedia;
   if(M&&M.ytSub)M.ytSub(u,txt);
  }catch(e){}
 }
@@ -1236,7 +1238,7 @@ try{
   return '';
  };
  function streamBlobToNative(blob,url,suggestedName,fallbackMime,pageUrl){
-  var B=window.AurexMedia;
+  var B=window.AstraXMedia;
   if(!B||typeof B.blobBegin!=='function'||!blob)return false;
   var bMime=String(blob.type||fallbackMime||'').trim();
   var size=Number(blob.size)||0;
@@ -1301,13 +1303,13 @@ try{
      for(var i=0;i<ifs.length;i++){
       try{ifs[i].contentWindow.postMessage({__axBlobDl:1,url:u,cdName:fname,mime:mime||'',pageUrl:pageUrl||location.href||''},'*');forwarded=true;}catch(ef){}
      }
-     if(!forwarded&&window.AurexMedia&&typeof window.AurexMedia.blobError==='function'){
-      window.AurexMedia.blobError(String(err||'Blob expired'));
+     if(!forwarded&&window.AstraXMedia&&typeof window.AstraXMedia.blobError==='function'){
+      window.AstraXMedia.blobError(String(err||'Blob expired'));
      }
     }
    });
   }catch(e){
-   try{if(window===window.top&&window.AurexMedia&&typeof window.AurexMedia.blobError==='function')window.AurexMedia.blobError(String(e));}catch(e2){}
+   try{if(window===window.top&&window.AstraXMedia&&typeof window.AstraXMedia.blobError==='function')window.AstraXMedia.blobError(String(e));}catch(e2){}
   }
  };
  window.addEventListener('message',function(ev){
@@ -1419,7 +1421,7 @@ function scanPlayers(){
  document.addEventListener(t,function(e){var v=e.target;if(v&&v.tagName==='VIDEO'){scan(v);scanPlayers();}},true);
 });
 function scanAll(){try{var vs=document.getElementsByTagName('video');for(var i=0;i<vs.length;i++)scan(vs[i]);scanPlayers();}catch(e){}}
-window.__aurexScanMedia=scanAll;
+window.__astraxScanMedia=scanAll;
 window.addEventListener('message',function(e){try{if(e.data&&e.data.ax==='scanMedia'){scanAll();var ifs=document.getElementsByTagName('iframe');for(var k=0;k<ifs.length;k++){try{ifs[k].contentWindow.postMessage({ax:'scanMedia'},'*');}catch(ex){}}}}catch(ex){}});
 setTimeout(hookHlsProto,500);setTimeout(scanAll,1500);setTimeout(scanAll,4500);
 })();"""
@@ -1533,7 +1535,7 @@ try{
 
 /**
  * Scroll-clearance helper for Floating Bottom Toolbar mode ONLY:
- * ensures the very bottom of scrollable articles/pages can always scroll cleanly above Aurex's
+ * ensures the very bottom of scrollable articles/pages can always scroll cleanly above AstraX's
  * translucent bottom navigation bar, while staying completely inert in fullscreen / PiP / docked mode.
  */
 private const val FLOATING_BAR_INSET_JS = """(function(){try{
@@ -1840,7 +1842,7 @@ try{kidRoute.postMessage({lq:1,t:'cmd',f:f,a:a||[]},'*');}catch(e){}
 return true;
 }
 function emit(s,w,h,a,d){
-if(isTop){window.AurexMedia.vstate(s,w,h,!!a,d||0);}
+if(isTop){window.AstraXMedia.vstate(s,w,h,!!a,d||0);}
 else{try{window.parent.postMessage({lq:1,t:'st',s:s,w:w,h:h,a:!!a,d:d||0,pip:pipOn?1:0},'*');}catch(e){}}
 }
 window.addEventListener('message',function(e){
@@ -1863,7 +1865,7 @@ if(!isTop)window.parent.postMessage(d,'*');
 kidCaps=d.v;kidCapsAt=Date.now();
 if(!isTop)window.parent.postMessage(d,'*');
 }else if(d.t==='subdata'){
-if(isTop){try{window.AurexMedia&&window.AurexMedia.subData&&window.AurexMedia.subData(String(d.id||''),String(d.v||''));}catch(x2){}}
+if(isTop){try{window.AstraXMedia&&window.AstraXMedia.subData&&window.AstraXMedia.subData(String(d.id||''),String(d.v||''));}catch(x2){}}
 else window.parent.postMessage(d,'*');
 }else if(d.t==='ast'){
 kidAst=d;kidAstAt=Date.now();
@@ -1874,7 +1876,7 @@ if(isTop){
   if(window.__axResumeGen===d.gen&&!window.__axResumeEntered){
    window.__axResumeEntered=true;
    var okR=enter(true);
-   var doneR=function(){try{if(window.AurexMedia&&window.AurexMedia.resumeReady)window.AurexMedia.resumeReady(!!okR,d.gen);}catch(x5){}};
+   var doneR=function(){try{if(window.AstraXMedia&&window.AstraXMedia.resumeReady)window.AstraXMedia.resumeReady(!!okR,d.gen);}catch(x5){}};
    try{requestAnimationFrame(function(){requestAnimationFrame(doneR);});}catch(x6){setTimeout(doneR,40);}
   }
  }catch(x3){}
@@ -2461,13 +2463,13 @@ XMLHttpRequest.prototype.__lqSp=true;
 try{
 var MP=HTMLMediaElement.prototype,oPause=MP.pause,oPlay=MP.play;
 MP.pause=function(){
-var userTapNow=(Date.now()-(window.__aurexLastTapAt||0))<1500;
+var userTapNow=(Date.now()-(window.__astraxLastTapAt||0))<1500;
 if(!userTapNow){
 if(pipOn&&this===vid&&!allow)return;
 if(audioPipOn&&(this===lastAudio||this.tagName==='AUDIO')&&!allow&&!audioUserPaused)return;
 if(retUntil&&this===retVid&&Date.now()<retUntil&&!allow)return;
 }else{
-retUntil=0;retPlay=false;pipTransUntil=0;window.__aurexBgTransitionUntil=0;
+retUntil=0;retPlay=false;pipTransUntil=0;window.__astraxBgTransitionUntil=0;
 if(syncIv){clearInterval(syncIv);syncIv=0;}
 }
 return oPause.apply(this,arguments);
@@ -2487,10 +2489,10 @@ var o=proto[n];if(typeof o!=='function')return;
 proto[n]=function(){
 if(pipOn){try{return Promise.resolve();}catch(e){return undefined;}}
 try{
-if(isTop&&!hold&&window.AurexMedia&&window.AurexMedia.fullscreen){
+if(isTop&&!hold&&window.AstraXMedia&&window.AstraXMedia.fullscreen){
 var pv=playingVideo();
 if(pv&&(this===pv||(this.contains&&this.contains(pv))||(pv.contains&&pv.contains(this)))&&enter(true)){
-window.AurexMedia.fullscreen();
+window.AstraXMedia.fullscreen();
 return Promise.resolve();
 }
 }
@@ -2503,7 +2505,7 @@ blockFs(Element.prototype,['requestFullscreen','webkitRequestFullscreen','webkit
 blockFs(HTMLVideoElement.prototype,['webkitEnterFullscreen','webkitEnterFullScreen']);
 }catch(e){}
 document.addEventListener('timeupdate',function(e){var t=e.target;if(t&&t.tagName==='VIDEO'&&!t.paused)lastPlayAt=Date.now();},true);
-function endRetGuard(){window.__aurexLastTapAt=Date.now();retUntil=0;retPlay=false;pipTransUntil=0;window.__aurexBgTransitionUntil=0;if(syncIv){clearInterval(syncIv);syncIv=0;}}
+function endRetGuard(){window.__astraxLastTapAt=Date.now();retUntil=0;retPlay=false;pipTransUntil=0;window.__astraxBgTransitionUntil=0;if(syncIv){clearInterval(syncIv);syncIv=0;}}
 ['pointerdown','touchstart','click','keydown'].forEach(function(ev){document.addEventListener(ev,endRetGuard,true);});
 document.addEventListener('touchstart',function(){hold=false;holdVid=null;},true);
 function doPlay(v){allow=true;try{var p=oPlayCall(v);if(p&&p.catch)p.catch(function(){});}catch(e){}allow=false;}
@@ -2514,20 +2516,20 @@ if(fwd('armTransition',[ms]))return;
 var d=ms||4800;
 pipTransUntil=Math.max(pipTransUntil,Date.now()+d);
 userPaused=false;
-window.__aurexExplicitUserPause=false;
-window.__aurexBgWasPlaying=true;
-window.__aurexBgTransitionStart=Date.now();
-window.__aurexBgTransitionUntil=Math.max(window.__aurexBgTransitionUntil||0,Date.now()+d);
+window.__astraxExplicitUserPause=false;
+window.__astraxBgWasPlaying=true;
+window.__astraxBgTransitionStart=Date.now();
+window.__astraxBgTransitionUntil=Math.max(window.__astraxBgTransitionUntil||0,Date.now()+d);
 }
 function onNativePause(){
 if(!pipOn||allow)return;
-if(pipTransUntil&&Date.now()<pipTransUntil&&vid&&vid.paused&&!vid.ended&&!window.__aurexExplicitUserPause){
+if(pipTransUntil&&Date.now()<pipTransUntil&&vid&&vid.paused&&!vid.ended&&!window.__astraxExplicitUserPause){
 userPaused=false;
 var mp=ytp();
 allow=true;try{if(mp&&mp.playVideo)mp.playVideo();}catch(e){}allow=false;
 doPlay(vid);
 setTimeout(function(){
-if(pipOn&&vid&&vid.paused&&!vid.ended&&!userPaused&&!window.__aurexExplicitUserPause){
+if(pipOn&&vid&&vid.paused&&!vid.ended&&!userPaused&&!window.__astraxExplicitUserPause){
 var mp2=ytp();
 allow=true;try{if(mp2&&mp2.playVideo)mp2.playVideo();}catch(e){}allow=false;
 doPlay(vid);
@@ -2742,7 +2744,7 @@ if(!v)return false;
 frameMode=!!kf;kidRoute=kf?kf.k.win:null;
 var loading=!frameMode&&v.readyState<3&&!v.ended;
 var hiccup=!frameMode&&v.paused&&!v.ended&&(autoPlay||loading||(lastPlayAt>0&&Date.now()-lastPlayAt<1500));
-vid=v;pipOn=true;window.__lqPipOn=true;try{if(window.__aurexDark&&window.__aurexDark.syncPip)window.__aurexDark.syncPip(true);}catch(ed){}userPaused=(frameMode||hiccup||autoPlay)?false:(v.paused&&!v.ended);offX=0;offY=0;
+vid=v;pipOn=true;window.__lqPipOn=true;try{if(window.__astraxDark&&window.__astraxDark.syncPip)window.__astraxDark.syncPip(true);}catch(ed){}userPaused=(frameMode||hiccup||autoPlay)?false:(v.paused&&!v.ended);offX=0;offY=0;
 try{
 Object.defineProperty(document,'hidden',{configurable:true,get:function(){return false;}});
 Object.defineProperty(document,'visibilityState',{configurable:true,get:function(){return 'visible';}});
@@ -2787,12 +2789,12 @@ retPlay=!!(activeV&&activeV.isConnected&&!userPaused&&(!activeV.paused||recently
 retStart=now;
 retUntil=retPlay?now+4500:0;
 if(retPlay){
-window.__aurexBgWasPlaying=true;
-window.__aurexExplicitUserPause=false;
-window.__aurexBgTransitionStart=now;
-window.__aurexBgTransitionUntil=Math.max(window.__aurexBgTransitionUntil||0,now+4200);
+window.__astraxBgWasPlaying=true;
+window.__astraxExplicitUserPause=false;
+window.__astraxBgTransitionStart=now;
+window.__astraxBgTransitionUntil=Math.max(window.__astraxBgTransitionUntil||0,now+4200);
 }
-pipOn=false;window.__lqPipOn=false;try{if(window.__aurexDark&&window.__aurexDark.syncPip)window.__aurexDark.syncPip(false);}catch(ed){}offX=0;offY=0;
+pipOn=false;window.__lqPipOn=false;try{if(window.__astraxDark&&window.__astraxDark.syncPip)window.__astraxDark.syncPip(false);}catch(ed){}offX=0;offY=0;
 try{if(vid){vid.removeEventListener('pause',onNativePause);vid.removeEventListener('play',onNativePlay);}}catch(e){}
 stopWatchdog();
 try{
@@ -2864,7 +2866,7 @@ return true;
 }catch(e){return true;}
 }
 function ytBtn(){return document.querySelector('.ytp-play-button,button.player-control-play-pause-icon,.ytmCustomControlsPlayPauseButton');}
-function sync_(){report();try{window.__aurexReport&&window.__aurexReport();}catch(e){}}
+function sync_(){report();try{window.__astraxReport&&window.__astraxReport();}catch(e){}}
 function toggle(){
 if(fwd('toggle'))return;
 var v=cur();if(!v)return;
@@ -2885,7 +2887,7 @@ sync_();
 setTimeout(sync_,1200);
 }
 function pause(){if(fwd('pause'))return;swEnd(false);pipTransUntil=0;skipLoadUntil=0;userPaused=true;var v=cur();if(v)doPause(v);setTimeout(report,120);}
-function resume(){if(fwd('resume'))return;var v=cur();if(pipTransUntil&&Date.now()<pipTransUntil&&!window.__aurexExplicitUserPause)userPaused=false;if(v&&v.paused&&!v.ended&&!userPaused&&!window.__aurexExplicitUserPause){var mp=ytp();allow=true;try{if(mp&&mp.playVideo)mp.playVideo();}catch(e){}allow=false;doPlay(v);}setTimeout(report,120);}
+function resume(){if(fwd('resume'))return;var v=cur();if(pipTransUntil&&Date.now()<pipTransUntil&&!window.__astraxExplicitUserPause)userPaused=false;if(v&&v.paused&&!v.ended&&!userPaused&&!window.__astraxExplicitUserPause){var mp=ytp();allow=true;try{if(mp&&mp.playVideo)mp.playVideo();}catch(e){}allow=false;doPlay(v);}setTimeout(report,120);}
 function frames(v){try{var q=v.getVideoPlaybackQuality&&v.getVideoPlaybackQuality();return q?q.totalVideoFrames:-1;}catch(e){return -1;}}
 var reviveBusy=0;
 function revive(force){
@@ -2893,7 +2895,7 @@ if(!pipOn)return;
 if(fwd('revive',[!!force]))return;
 offX=0;offY=0;applyLayout();
 var v=cur();if(!v||v.ended)return;
-if(v.paused&&!userPaused&&!window.__aurexExplicitUserPause)doPlay(v);
+if(v.paused&&!userPaused&&!window.__astraxExplicitUserPause)doPlay(v);
 try{
 var baseT=zoomV===1?'translateZ(0.01px)':'scale('+zoomV+') translateZ(0.01px)';
 imp(v,'transform',baseT);
@@ -2926,7 +2928,7 @@ if(v3.readyState<3||v3.currentTime-t1<0.25)return;
 try{
 allow=true;v3.pause();
 setTimeout(function(){
-if(!pipOn||vid!==v3||userPaused||window.__aurexExplicitUserPause){allow=false;return;}
+if(!pipOn||vid!==v3||userPaused||window.__astraxExplicitUserPause){allow=false;return;}
 doPlay(v3);
 },40);
 }catch(e2){allow=false;}
@@ -3015,10 +3017,10 @@ if(play){
 var nowS=Date.now();
 userPaused=false;
 retVid=v;retPlay=true;retStart=nowS;retUntil=nowS+4500;
-window.__aurexBgWasPlaying=true;
-window.__aurexExplicitUserPause=false;
-window.__aurexBgTransitionStart=nowS;
-window.__aurexBgTransitionUntil=Math.max(window.__aurexBgTransitionUntil||0,nowS+4500);
+window.__astraxBgWasPlaying=true;
+window.__astraxExplicitUserPause=false;
+window.__astraxBgTransitionStart=nowS;
+window.__astraxBgTransitionUntil=Math.max(window.__astraxBgTransitionUntil||0,nowS+4500);
 allow=true;try{if(ytOk&&p.playVideo)p.playVideo();}catch(e){}allow=false;
 doPlay(v);
 var n=0,iv=setInterval(function(){
@@ -3069,7 +3071,7 @@ var v=cur();if(!v)return;var p=ytp();
 try{if(r<=2&&p&&p.setPlaybackRate&&!isAd(p))p.setPlaybackRate(r);}catch(e){}
 try{v.playbackRate=Math.min(Math.max(r,0.25),16);}catch(e){}
 }
-function setPlay(b){if(fwd('setPlay',[b]))return;var v=cur();if(!v)return;swEnd(false);var p=ytp();var jw=null;try{if(typeof window.jwplayer==='function'){var j0=window.jwplayer();if(j0&&j0.play&&j0.pause)jw=j0;}}catch(ej){}if(!b){pipTransUntil=0;skipLoadUntil=0;retUntil=0;retPlay=false;window.__aurexBgTransitionUntil=0;window.__aurexExplicitUserPause=true;if(syncIv){clearInterval(syncIv);syncIv=0;}userPaused=true;allow=true;try{if(p&&p.pauseVideo&&!isAd(p))p.pauseVideo();}catch(e1){}try{if(jw)jw.pause(true);}catch(e2){}allow=false;doPause(v);}else{window.__aurexExplicitUserPause=false;userPaused=false;try{if(v.muted&&v.volume>0)v.muted=false;}catch(e0){}allow=true;try{if(p&&p.playVideo&&!isAd(p))p.playVideo();}catch(e3){}try{if(jw)jw.play(true);}catch(e4){}allow=false;doPlay(v);}pushKidInfo();setTimeout(function(){report();pushKidInfo();},100);}
+function setPlay(b){if(fwd('setPlay',[b]))return;var v=cur();if(!v)return;swEnd(false);var p=ytp();var jw=null;try{if(typeof window.jwplayer==='function'){var j0=window.jwplayer();if(j0&&j0.play&&j0.pause)jw=j0;}}catch(ej){}if(!b){pipTransUntil=0;skipLoadUntil=0;retUntil=0;retPlay=false;window.__astraxBgTransitionUntil=0;window.__astraxExplicitUserPause=true;if(syncIv){clearInterval(syncIv);syncIv=0;}userPaused=true;allow=true;try{if(p&&p.pauseVideo&&!isAd(p))p.pauseVideo();}catch(e1){}try{if(jw)jw.pause(true);}catch(e2){}allow=false;doPause(v);}else{window.__astraxExplicitUserPause=false;userPaused=false;try{if(v.muted&&v.volume>0)v.muted=false;}catch(e0){}allow=true;try{if(p&&p.playVideo&&!isAd(p))p.playVideo();}catch(e3){}try{if(jw)jw.play(true);}catch(e4){}allow=false;doPlay(v);}pushKidInfo();setTimeout(function(){report();pushKidInfo();},100);}
 function mute(m){if(fwd('mute',[m]))return;try{window.__axYtUserMutedKey=m?((location.pathname||'')+(location.search||'')):'';}catch(em){}var v=cur();if(v)try{v.muted=!!m;}catch(e){}}
 var fitMode='contain',zoomV=1;
 function fit(m,z){
@@ -3982,8 +3984,8 @@ o={s:kidAst.s,n:!!kidAst.n,t:kidAst.title||o.t,ar:kidAst.ar||o.ar,art:kidAst.art
 var k=o.s+'|'+(o.n?1:0)+'|'+o.t+'|'+o.ar+'|'+o.art+'|'+(o.d>0?(o.d<4?1:2):0);
 if(force||k!==asig){
 asig=k;
-if(window.AurexMedia&&window.AurexMedia.astate){
-window.AurexMedia.astate(o.s,!!o.n,o.t||'',o.ar||'',o.art||'',o.d||0);
+if(window.AstraXMedia&&window.AstraXMedia.astate){
+window.AstraXMedia.astate(o.s,!!o.n,o.t||'',o.ar||'',o.art||'',o.d||0);
 }
 }
 }catch(e){}
@@ -4088,7 +4090,7 @@ enforce();
 var nv=playingVideo();
 if(nv&&nv!==vid)retarget(nv);
 }
-if(!userPaused&&!window.__aurexExplicitUserPause){
+if(!userPaused&&!window.__astraxExplicitUserPause){
 var v=cur();
 if(v&&v.paused&&!v.ended&&v.readyState>=2){
 var mp=ytp();
@@ -4101,7 +4103,7 @@ if(a&&a.paused&&!a.ended&&a.readyState>=2&&!audioUserPaused){doPlay(a);}
 if(pipOn&&ms===850)revive();
 report();
 reportAudio(true);
-window.__aurexReport&&window.__aurexReport();
+window.__astraxReport&&window.__astraxReport();
 }catch(e){}
 },ms);
 });
@@ -4185,7 +4187,7 @@ if(isSpotifyHost()){spotifyPlayNextRow();}
 else if(!usedLink){var l2=findNextLink();if(l2){fireClick(l2);}}
 }
 report();reportAudio(true);
-try{window.__aurexReport&&window.__aurexReport();}catch(e){}
+try{window.__astraxReport&&window.__astraxReport();}catch(e){}
 },220);
 },160);
 settleAfterSkip(seq);
@@ -4331,7 +4333,7 @@ function setAudioTrack(idx){
   if(wasPlaying){
    pipTransUntil=Math.max(pipTransUntil,Date.now()+3500);
    userPaused=false;
-   window.__aurexExplicitUserPause=false;
+   window.__astraxExplicitUserPause=false;
   }
   y.setAudioTrack(t);
   // Seamless position + playback continuity guard: if YouTube's MSE swap resets to 0:00 or pauses, snap back immediately!
@@ -4351,7 +4353,7 @@ function setAudioTrack(idx){
       else v2.currentTime=savedT;
      }catch(e){try{v2.currentTime=savedT;}catch(e2){}}
     }
-    if(wasPlaying&&v2.paused&&!v2.ended&&!window.__aurexExplicitUserPause){
+    if(wasPlaying&&v2.paused&&!v2.ended&&!window.__astraxExplicitUserPause){
      allow=true;try{if(y2&&y2.playVideo&&!isAd(y2))y2.playVideo();}catch(e){}allow=false;
      doPlay(v2);
     }
@@ -4674,7 +4676,7 @@ function captions(){
 }
 function ensureCueHideStyle(hide){
  try{
-  var hid='__aurexCueHide';
+  var hid='__astraxCueHide';
   var el=document.getElementById(hid);
   if(hide&&!el){
    el=document.createElement('style');el.id=hid;
@@ -4791,7 +4793,7 @@ function fetchCaption(reqId,url){
   if(fwd('fetchCaption',[reqId,url]))return;
   var id=String(reqId||''),u=String(url||'');
   function reply(txt){
-   if(isTop){try{window.AurexMedia&&window.AurexMedia.subData&&window.AurexMedia.subData(id,String(txt||''));}catch(e){}}
+   if(isTop){try{window.AstraXMedia&&window.AstraXMedia.subData&&window.AstraXMedia.subData(id,String(txt||''));}catch(e){}}
    else{try{window.parent.postMessage({lq:1,t:'subdata',id:id,v:String(txt||'')},'*');}catch(e){}}
   }
   if(!u){reply('');return;}
@@ -4819,7 +4821,7 @@ private const val YT_BACKGROUND_JS = """(function(){
 if(window.__lqBg)return;window.__lqBg=1;
 function keep(){
   try{
-    if(window.__aurexBgOff||window.__lqNoBg||window.__aurexExplicitUserPause)return;
+    if(window.__astraxBgOff||window.__lqNoBg||window.__astraxExplicitUserPause)return;
     var v=document.querySelector('video.html5-main-video,video');
     if(!v)return;
     if(document.hidden&&v.paused){v.play().catch(function(){});}
@@ -4831,7 +4833,7 @@ var bgT=0;try{new MutationObserver(function(){if(!document.hidden||bgT)return;bg
 })()"""
 
 /**
- * Fix 3: Full YouTube visibility-spoofing + AurexMediaBridge video-state reporter.
+ * Fix 3: Full YouTube visibility-spoofing + AstraXMediaBridge video-state reporter.
  *
  * What this does:
  *  1. Overrides document.hidden / visibilityState so YouTube always sees the page as
@@ -4845,42 +4847,42 @@ var bgT=0;try{new MutationObserver(function(){if(!document.hidden||bgT)return;bg
  *     idle-detection from showing the "Still watching?" popup.
  *  5. Uses a MutationObserver to attach play/pause/ended/loadedmetadata listeners to
  *     every <video> element in the page and reports the playing state back to Kotlin
- *     via AurexMediaBridge.onVideoStateChange(isPlaying, videoWidth, videoHeight).
+ *     via AstraXMediaBridge.onVideoStateChange(isPlaying, videoWidth, videoHeight).
  *
  * Injected on YouTube pages in onPageStarted (early, before page scripts run) AND
  * onPageFinished (re-applied in case the SPA re-mounts its player).
  */
-private const val AUREX_YT_VISIBILITY_JS = """(function(){
-if(window.__aurexVis)return;window.__aurexVis=1;
+private const val ASTRAX_YT_VISIBILITY_JS = """(function(){
+if(window.__astraxVis)return;window.__astraxVis=1;
 var origH=Object.getOwnPropertyDescriptor(Document.prototype,'hidden');
 var origWH=Object.getOwnPropertyDescriptor(Document.prototype,'webkitHidden');
 var origVS=Object.getOwnPropertyDescriptor(Document.prototype,'visibilityState');
 var origWVS=Object.getOwnPropertyDescriptor(Document.prototype,'webkitVisibilityState');
 try{
 Object.defineProperty(Document.prototype,'hidden',
-{get:function(){return window.__aurexBgOff?(origH&&origH.get?origH.get.call(this):false):false;},configurable:true,enumerable:true});
+{get:function(){return window.__astraxBgOff?(origH&&origH.get?origH.get.call(this):false):false;},configurable:true,enumerable:true});
 Object.defineProperty(Document.prototype,'webkitHidden',
-{get:function(){return window.__aurexBgOff?(origWH&&origWH.get?origWH.get.call(this):false):false;},configurable:true,enumerable:true});
+{get:function(){return window.__astraxBgOff?(origWH&&origWH.get?origWH.get.call(this):false):false;},configurable:true,enumerable:true});
 Object.defineProperty(Document.prototype,'visibilityState',
-{get:function(){return window.__aurexBgOff?(origVS&&origVS.get?origVS.get.call(this):'visible'):'visible';},configurable:true,enumerable:true});
+{get:function(){return window.__astraxBgOff?(origVS&&origVS.get?origVS.get.call(this):'visible'):'visible';},configurable:true,enumerable:true});
 Object.defineProperty(Document.prototype,'webkitVisibilityState',
-{get:function(){return window.__aurexBgOff?(origWVS&&origWVS.get?origWVS.get.call(this):'visible'):'visible';},configurable:true,enumerable:true});
+{get:function(){return window.__astraxBgOff?(origWVS&&origWVS.get?origWVS.get.call(this):'visible'):'visible';},configurable:true,enumerable:true});
 }catch(e){}
 var BLOCKED=['visibilitychange','webkitvisibilitychange','mozvisibilitychange','blur','pagehide'];
 function wrapAddListener(proto){
 var orig=proto.addEventListener;
-if(!orig||orig.__aurexWrapped)return;
+if(!orig||orig.__astraxWrapped)return;
 var wrapped=function(type,fn,opts){
-if(!window.__aurexBgOff&&BLOCKED.indexOf(type)>=0)return;
+if(!window.__astraxBgOff&&BLOCKED.indexOf(type)>=0)return;
 return orig.call(this,type,fn,opts);
 };
-wrapped.__aurexWrapped=true;
+wrapped.__astraxWrapped=true;
 proto.addEventListener=wrapped;
 }
 try{wrapAddListener(Document.prototype);}catch(e){}
 try{wrapAddListener(Window.prototype);}catch(e){}
 function captureBlock(e){
-if(window.__aurexBgOff)return;
+if(window.__astraxBgOff)return;
 try{e.stopImmediatePropagation();e.preventDefault();}catch(ex){}
 }
 var origDA=EventTarget.prototype.addEventListener;
@@ -4911,7 +4913,7 @@ return false;
 }
 function reportVideoState(video){
 try{
-if(!window.AurexMediaBridge)return;
+if(!window.AstraXMediaBridge)return;
 if((location.hostname||'').toLowerCase()==='music.youtube.com')return;
 if(video&&isDecoVideo(video))return;
 var w=video?video.videoWidth:0;
@@ -4919,12 +4921,12 @@ var h=video?video.videoHeight:0;
 if(w<=0||h<=0)return;
 var playing=video&&!video.paused&&!video.ended&&video.readyState>2;
 var aud=!!(video&&!video.muted&&video.volume>=0.01);
-window.AurexMediaBridge.onVideoStateChange(!!playing,w,h,aud);
+window.AstraXMediaBridge.onVideoStateChange(!!playing,w,h,aud);
 }catch(e){}
 }
 function attachVideoListeners(video){
-if(!video||video.__aurexAttached)return;
-video.__aurexAttached=true;
+if(!video||video.__astraxAttached)return;
+video.__astraxAttached=true;
 var onPlay=function(){setTimeout(function(){reportVideoState(video);},100);};
 var onStop=function(){reportVideoState(video);};
 ['play','playing','loadedmetadata','volumechange'].forEach(function(ev){video.addEventListener(ev,onPlay,{passive:true});});
@@ -5026,17 +5028,18 @@ class BrowserState(private val act: Activity) {
 
     internal val tts = PageTts(act.applicationContext)
     val downloads: DownloadManager =
-        (act.application as? AurexApp)?.downloads ?: DownloadManager(act)
+        (act.application as? AstraXApp)?.downloads ?: DownloadManager(act)
 
     /** Quality sheet shown while a download is being prepared (null = hidden). */
     var qualityPrompt by mutableStateOf<QualityPrompt?>(null)
     private var lastPrefetch = ""
     private val cacheFallbackTried = HashMap<Int, String>()
     private val lastProtectedUrl = HashMap<Int, String>()
-    private var spareWebView: AurexWebView? = null
+    private var spareWebView: AstraXWebView? = null
     private var webEngineWarmed = false
     private val sessionSaveRun = Runnable { saveSessionNow() }
     val blocker = AdBlocker.shared(act)
+    internal val browserExtensions = BrowserExtensions(act)
 
     /** Smart popup / redirect guard (PopupGuard.kt). Declared before the first tab is created. */
     val guard = PopupGuard()
@@ -5103,7 +5106,7 @@ class BrowserState(private val act: Activity) {
         earlyHandles.clear()
         earlyScriptSigs.clear()
         tabs.forEach { t ->
-            (t.web as? AurexWebView)?.onBackdropDirty = null
+            (t.web as? AstraXWebView)?.onBackdropDirty = null
         }
         if (live === this) live = null
     }
@@ -5397,7 +5400,7 @@ class BrowserState(private val act: Activity) {
         val w = wakeWeb(targetTab)
         runCatching {
             w.settings.mediaPlaybackRequiresUserGesture = false
-            (w as? AurexWebView)?.armBackgroundTransition(4_500L, forcePlaying = true)
+            (w as? AstraXWebView)?.armBackgroundTransition(4_500L, forcePlaying = true)
             w.onResume()
             w.resumeTimers()
         }
@@ -5413,7 +5416,7 @@ class BrowserState(private val act: Activity) {
                             act.window.decorView.postDelayed({
                                 if (targetTab.pendingResumeGen == gen && inlinePlayer) {
                                     inlineVideoReady = true
-                                    (w as? AurexWebView)?.reattachVideoSurface(forceVisibilityBounce = true)
+                                    (w as? AstraXWebView)?.reattachVideoSurface(forceVisibilityBounce = true)
                                 }
                             }, revealDelay)
                         }
@@ -5549,7 +5552,7 @@ class BrowserState(private val act: Activity) {
                         var ok=false;
                         try{if(p&&p.enter)ok=!!p.enter(true);}catch(e){}
                         var notifyReady=function(){
-                            try{if(window.AurexMedia&&window.AurexMedia.resumeReady)window.AurexMedia.resumeReady(ok,$gen);}catch(e){}
+                            try{if(window.AstraXMedia&&window.AstraXMedia.resumeReady)window.AstraXMedia.resumeReady(ok,$gen);}catch(e){}
                         };
                         try{requestAnimationFrame(function(){requestAnimationFrame(notifyReady);});}catch(e){setTimeout(notifyReady,32);}
                     }
@@ -5612,7 +5615,7 @@ class BrowserState(private val act: Activity) {
                     tries++;
                     if(tries>=5&&!challengeSent&&hasHumanChallenge()){
                         challengeSent=true;stopMo();
-                        try{if(window.AurexMedia&&window.AurexMedia.resumeChallenge)window.AurexMedia.resumeChallenge($gen);}catch(ec){}
+                        try{if(window.AstraXMedia&&window.AstraXMedia.resumeChallenge)window.AstraXMedia.resumeChallenge($gen);}catch(ec){}
                         return;
                     }
                     var p=window.__lqPip;
@@ -5715,7 +5718,7 @@ class BrowserState(private val act: Activity) {
         tab.audioPlayingStableSince = 0L
         tab.audioStoppedAt = 0L
         tab.activeMedia = null
-        (tab.web as? AurexWebView)?.resetMediaState()
+        (tab.web as? AstraXWebView)?.resetMediaState()
     }
 
     fun snapshotInlineBrowserWatch(tab: Tab?, fromPlayerOpen: Boolean = false) {
@@ -5805,9 +5808,9 @@ class BrowserState(private val act: Activity) {
         claimMediaFocus(tab)
         val w = tab.web
         if (w == null || inlinePlayer) { launchPlayer(ctx, tab, url, accent, audio); return }
-        val wasPlaying = tab.videoPlaying || (w as? AurexWebView)?.isMediaPlaying == true
+        val wasPlaying = tab.videoPlaying || (w as? AstraXWebView)?.isMediaPlaying == true
         allowMediaResume()
-        (w as? AurexWebView)?.armBackgroundTransition(2_500L, forcePlaying = wasPlaying)
+        (w as? AstraXWebView)?.armBackgroundTransition(2_500L, forcePlaying = wasPlaying)
         w.evaluateJavascript(
             "(function(){try{var p=window.__lqPip;if(!p||!p.enter||!p.enter(true))return '';var raw=p.info?p.info():'';if(raw){var o=JSON.parse(raw);if(o&&o.w>0&&o.h>0)return o.w+'x'+o.h;}return 'ok';}catch(e){return '';}})()"
         ) { raw ->
@@ -5860,7 +5863,7 @@ class BrowserState(private val act: Activity) {
         if (shouldReturnHub) {
             val exitGen = resumeWatchGen
             snapshotInlineBrowserWatch(curTab)
-            val awNow = curTab?.web as? AurexWebView
+            val awNow = curTab?.web as? AstraXWebView
             val explicitlyPaused = curTab != null && curTab.videoPaused && !curTab.videoPlaying && awNow?.isMediaPlaying != true
             val isPlayingNow = curTab != null && !explicitlyPaused &&
                 (curTab.videoPlaying || awNow?.isMediaPlaying == true || curTab.videoActive || OnlineVideoPip.lastReclaimedWantPlay)
@@ -5897,8 +5900,8 @@ class BrowserState(private val act: Activity) {
                 )
             }
             val isLandNow = act.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            val closeEnter = if (isLandNow) R.anim.aurex_player_land_close_enter else R.anim.aurex_player_port_close_enter
-            val closeExit = if (isLandNow) R.anim.aurex_player_land_close_exit else R.anim.aurex_player_port_close_exit
+            val closeEnter = if (isLandNow) R.anim.astrax_player_land_close_enter else R.anim.astrax_player_port_close_enter
+            val closeExit = if (isLandNow) R.anim.astrax_player_land_close_exit else R.anim.astrax_player_port_close_exit
             // Release MainActivity's landscape lock right BEFORE returning to MediaHubActivity so it never slides sideways!
             if (isLandNow) {
                 act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -5939,7 +5942,7 @@ class BrowserState(private val act: Activity) {
             return
         }
         snapshotInlineBrowserWatch(curTab)
-        val aw = curTab?.web as? AurexWebView
+        val aw = curTab?.web as? AstraXWebView
         val wasPlaying = curTab?.videoPlaying == true || aw?.isMediaPlaying == true
         allowMediaResume()
         if (wasPlaying) {
@@ -5988,7 +5991,7 @@ class BrowserState(private val act: Activity) {
         val videoTab = tabs.getOrNull(current) ?: miniPipTab
         val savedReturn = tabs.firstOrNull { it.id == browserReturnTabId }
         val videoUrl = videoTab?.url.orEmpty()
-        val aw = videoTab?.web as? AurexWebView
+        val aw = videoTab?.web as? AstraXWebView
         val isVideoLive = videoTab != null && !videoTab.isHome && (
             videoTab.videoPlaying ||
                 aw?.isMediaPlaying == true ||
@@ -6050,7 +6053,7 @@ class BrowserState(private val act: Activity) {
                 if (isVideoLive) {
                     allowMediaResume()
                     pipTrustUntil = System.currentTimeMillis() + 4_500L
-                    (showTab.web as? AurexWebView)?.let { w ->
+                    (showTab.web as? AstraXWebView)?.let { w ->
                         w.pipLowPower = false
                         w.armBackgroundTransition(4_200L, forcePlaying = true)
                         w.prepareForPip()
@@ -6141,7 +6144,7 @@ class BrowserState(private val act: Activity) {
         }
         allowMediaResume()
         pipTrustUntil = System.currentTimeMillis() + 4_800L
-        (t.web as? AurexWebView)?.let { w ->
+        (t.web as? AstraXWebView)?.let { w ->
             w.armSeamlessReparent(4_000L)
             w.ensureSeamlessPlayAfterAttach(wasPlaying = wantPlay)
         }
@@ -6169,7 +6172,7 @@ class BrowserState(private val act: Activity) {
 
     /** Separate engine (quality list, subtitles, download) - picks up exactly where the video is. */
     fun openAdvancedPlayer(ctx: android.content.Context, tab: Tab, height: Int = 0) {
-        val url = playableMedia(tab) ?: "blob:aurex-page"
+        val url = playableMedia(tab) ?: "blob:astrax-page"
         // The in-app player stays on screen while the full player looks the stream up (4K can take a few
         // seconds); it only closes once the full player has really started, so the page never flashes in between.
         launchPlayer(ctx, tab, url, effectiveAccent, playableAudio(tab, url), height, keepLandscape = true,
@@ -6186,7 +6189,7 @@ class BrowserState(private val act: Activity) {
     var swipeTabClose by mutableStateOf(true)
     /** Skip the quality sheet and always download the highest quality. */
     var alwaysBestQuality by mutableStateOf(prefs.getBoolean("dlAlwaysBest", false))
-    /** When true, deleting a download from Aurex also deletes the saved file from local device storage. */
+    /** When true, deleting a download from AstraX also deletes the saved file from local device storage. */
     var deleteLocalFiles by mutableStateOf(prefs.getBoolean("dlDeleteLocalFile", false))
     var swipeLinkTabSwitch by mutableStateOf(prefs.getBoolean("swipeLinkTabSwitch", true))
     /** Downloads list: swipe a download to the right to delete it (and its file), no confirmation. */
@@ -6341,7 +6344,7 @@ class BrowserState(private val act: Activity) {
         loadMenu()
         loadLibrary()
         loadTabMeta()
-        AurexDns.configure(dohMode, dohCustomUrl)
+        AstraXDns.configure(dohMode, dohCustomUrl)
         sitePrivacy.pruneUnusedPermissions(permAutoResetDays)
         restoreSessionOnBoot()
         pruneInactiveTabs(force = true)
@@ -6521,6 +6524,14 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             menuPinned.add(at, "hide_items")
             prefs.edit().putString("menuPinned", menuPinned.joinToString(",")).apply()
         }
+        if (!userEdited) {
+            val additions = listOf(MenuAction.AD_BLOCKER, MenuAction.EXTENSIONS)
+                .map { it.id }.filterNot { it in menuPinned }
+            if (additions.isNotEmpty()) {
+                menuPinned.addAll(menuPinned.size.coerceAtMost(3), additions)
+                prefs.edit().putString("menuPinned", menuPinned.joinToString(",")).apply()
+            }
+        }
         menuLoaded = true
         if (raw == null || (parsed != null && parsed.isEmpty() && !userEdited)) {
             prefs.edit().putString("menuPinned", menuPinned.joinToString(",")).apply()
@@ -6659,7 +6670,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 libraryLoaded = true
                 if (bookmarksDirty || privateBookmarksDirty || historyDirty) save()
             }
-        }, "aurex-library-load").apply { isDaemon = true; start() }
+        }, "astrax-library-load").apply { isDaemon = true; start() }
     }
 
     private var libraryLoaded = false
@@ -7523,7 +7534,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
 
     // ── Tabs & Instant WebView Engine Pre-Warm ───────────────────────────────
     /**
-     * Pre-warms Chromium's WebView process + CookieManager + 1 spare AurexWebView right after Frame 1
+     * Pre-warms Chromium's WebView process + CookieManager + 1 spare AstraXWebView right after Frame 1
      * so the very first webpage opens with 0ms Chromium cold-start latency!
      */
     fun prewarmWebViewEngine() {
@@ -7535,7 +7546,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
         if (!PerfTier.low && spareWebView == null && tabs.none { it.web != null }) {
             runCatching {
-                spareWebView = AurexWebView(act).apply {
+                spareWebView = AstraXWebView(act).apply {
                     backgroundMediaActive = false
                     sniffEnabled = false
                 }
@@ -7570,13 +7581,13 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
         tabs.forEach { t ->
             val w = t.web ?: return@forEach
-            val aw = w as? AurexWebView
+            val aw = w as? AstraXWebView
             val inVisiblePip = pipMode && t === cur
             val visibleNow = (t === cur) || (t === splitSec) || inVisiblePip
             runCatching {
                 w.evaluateJavascript(
-                    "(function(){try{window.__aurexBgOff=$bgOffFlag;" +
-                        (if (!enabled) "window.__aurexBgTransitionUntil=0;" else "window.__lqNoBg=false;") +
+                    "(function(){try{window.__astraxBgOff=$bgOffFlag;" +
+                        (if (!enabled) "window.__astraxBgTransitionUntil=0;" else "window.__lqNoBg=false;") +
                         "}catch(e){}})()",
                     null
                 )
@@ -7592,7 +7603,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 if (u.contains("youtube.com") || u.contains("youtu.be") || u.contains("youtube-nocookie.com")) {
                     runCatching {
                         w.evaluateJavascript(YT_BACKGROUND_JS, null)
-                        w.evaluateJavascript(AUREX_YT_VISIBILITY_JS, null)
+                        w.evaluateJavascript(ASTRAX_YT_VISIBILITY_JS, null)
                     }
                 }
             }
@@ -7607,7 +7618,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     fun onAppForegrounded() {
         appInBackground = false
         tabs.getOrNull(current)?.web?.evaluateJavascript(
-            "(function(){try{window.__lqNoBg=false;window.__aurexBgOff=${!backgroundPlay};}catch(e){}})()",
+            "(function(){try{window.__lqNoBg=false;window.__astraxBgOff=${!backgroundPlay};}catch(e){}})()",
             null
         )
         syncTabActivity()
@@ -7618,7 +7629,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         if (backgroundPlay || pipMode || pipEntering) return
         tabs.forEach { t ->
             if (OnlineVideoPip.ownsTab(t.id)) return@forEach
-            val aw = t.web as? AurexWebView
+            val aw = t.web as? AstraXWebView
             if (t.videoPlaying || t.audioPlaying || aw?.backgroundMediaActive == true || aw?.isMediaPlaying == true) {
                 pauseTabMedia(t)
             }
@@ -7640,7 +7651,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             val miniPip = miniPipTab
             val bgMediaKept = backgroundPlay && (
                 t.videoPlaying || t.videoPaused || t.audioPlaying || t.audioPaused ||
-                (t === mediaTab) || ((w as? AurexWebView)?.backgroundMediaActive == true)
+                (t === mediaTab) || ((w as? AstraXWebView)?.backgroundMediaActive == true)
             )
             val keepAwake = (t === active) || (t === splitSec) || (t === miniPip) || OnlineVideoPip.ownsTab(t.id) || bgMediaKept
             runCatching {
@@ -7671,7 +7682,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
         tabs.forEach { t ->
             val w = t.web ?: return@forEach
-            val aw = w as? AurexWebView
+            val aw = w as? AstraXWebView
             val isSysPipOwner = (pipMode || pipEntering) && t === tabs.getOrNull(current)
             val isOnlineHubPip = OnlineVideoPip.ownsTab(t.id)
             val activeMedia = isOnlineHubPip || (keepMedia && (
@@ -7737,7 +7748,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 !t.videoPaused &&
                 !t.audioPlaying &&
                 !t.audioPaused &&
-                (w as? AurexWebView)?.backgroundMediaActive != true &&
+                (w as? AstraXWebView)?.backgroundMediaActive != true &&
                 shotSession?.owns(w) != true &&
                 distractionSession?.tabId != t.id
         }.sortedBy { it.lastUsedMs }
@@ -7756,7 +7767,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             synchronized(t.subUrls) { t.subUrls.clear() }; synchronized(t.ytSubPayloads) { t.ytSubPayloads.clear() }
             t.web = null
             runCatching {
-                (w as? AurexWebView)?.onBackdropDirty = null
+                (w as? AstraXWebView)?.onBackdropDirty = null
                 (w.parent as? ViewGroup)?.removeView(w)
                 w.stopLoading()
                 w.onPause()
@@ -7947,7 +7958,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         val w = t.web ?: return
         t.web = null
         runCatching {
-            (w as? AurexWebView)?.onBackdropDirty = null
+            (w as? AstraXWebView)?.onBackdropDirty = null
             (w.parent as? ViewGroup)?.removeView(w)
             w.stopLoading()
             w.onPause()
@@ -8441,7 +8452,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     /**
      * Strict single source of truth (identical to app-close System PiP in MainActivity):
      * True ONLY when [t] has a real, visible `<video>` actively playing (`vstate == 1`, not paused, not ended).
-     * Never trusts stale `AurexWebView.isMediaPlaying` flags from audio tags, paused players, or previous pages.
+     * Never trusts stale `AstraXWebView.isMediaPlaying` flags from audio tags, paused players, or previous pages.
      */
     fun isVideoPlayingTab(t: Tab?): Boolean {
         if (t == null || t.isHome || t.web == null) return false
@@ -8508,7 +8519,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         if (canAutoMiniPip(fromTab)) {
             enterMiniPip(fromTab)
         } else if (!backgroundPlay) {
-            val aw = fromTab.web as? AurexWebView
+            val aw = fromTab.web as? AstraXWebView
             if (fromTab.videoPlaying || fromTab.audioPlaying || aw?.backgroundMediaActive == true || aw?.isMediaPlaying == true) {
                 pauseTabMedia(fromTab)
                 if (mediaTab === fromTab) BrowserMediaService.live?.dismissNow()
@@ -8543,7 +8554,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         if (miniPipTabId >= 0 && miniPipTabId != tab.id) {
             exitMiniPip(returnToTab = false, pauseVideo = true)
         }
-        val aw = w as? AurexWebView
+        val aw = w as? AstraXWebView
         val now = System.currentTimeMillis()
         miniPipTabId = tab.id
         miniPipHasVideo = hasVid
@@ -8565,7 +8576,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             if (hasVid) {
                 aw?.prepareForPip()
                 w.evaluateJavascript(
-                    "(function(){try{var p=window.__lqPip;if(p){p.armTransition&&p.armTransition(4800);p.enter&&p.enter(true);p.resume&&p.resume();}window.__aurexReport&&window.__aurexReport();}catch(e){}})()",
+                    "(function(){try{var p=window.__lqPip;if(p){p.armTransition&&p.armTransition(4800);p.enter&&p.enter(true);p.resume&&p.resume();}window.__astraxReport&&window.__astraxReport();}catch(e){}})()",
                     null
                 )
                 for (delayMs in longArrayOf(600L, 1_800L)) {
@@ -8611,7 +8622,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     /** Cleanly pauses all video & audio playback inside [t] without touching its navigation state. */
     private fun pauseTabMedia(t: Tab) {
         val w = t.web
-        val aw = w as? AurexWebView
+        val aw = w as? AstraXWebView
         val nowP = System.currentTimeMillis()
         aw?.backgroundMediaActive = false
         t.videoActive = false
@@ -8627,7 +8638,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
         runCatching {
             w?.evaluateJavascript(
-                "(function(){try{window.__aurexBgTransitionUntil=0;window.__aurexExplicitUserPause=true;window.__lqNoBg=true;var p=window.__lqPip;if(p){p.pause&&p.pause();p.exitAudio&&p.exitAudio(true);}var mp=document.getElementById('movie_player');if(mp&&typeof mp.pauseVideo==='function'){try{mp.pauseVideo();}catch(e){}}var ms=document.querySelectorAll('video,audio');for(var i=0;i<ms.length;i++){try{if(!ms[i].paused)ms[i].pause();}catch(e){}}}catch(e){}})()",
+                "(function(){try{window.__astraxBgTransitionUntil=0;window.__astraxExplicitUserPause=true;window.__lqNoBg=true;var p=window.__lqPip;if(p){p.pause&&p.pause();p.exitAudio&&p.exitAudio(true);}var mp=document.getElementById('movie_player');if(mp&&typeof mp.pauseVideo==='function'){try{mp.pauseVideo();}catch(e){}}var ms=document.querySelectorAll('video,audio');for(var i=0;i<ms.length;i++){try{if(!ms[i].paused)ms[i].pause();}catch(e){}}}catch(e){}})()",
                 null
             )
         }
@@ -8637,7 +8648,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     private fun pauseOtherMediaTabs(exceptTabId: Int) {
         val cur = tabs.getOrNull(current)
         tabs.forEach { other ->
-            val aw = other.web as? AurexWebView
+            val aw = other.web as? AstraXWebView
             val activeInTab = other.videoPlaying || other.audioPlaying || other.videoActive ||
                 aw?.backgroundMediaActive == true || aw?.isMediaPlaying == true ||
                 (exceptTabId == -1 && other === cur && (pipMode || inlinePlayer))
@@ -8740,7 +8751,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             return
         }
         val w = t.web
-        val aw = w as? AurexWebView
+        val aw = w as? AstraXWebView
         val wasHasVideo = miniPipHasVideo
         val wasPlaying = !pauseVideo && (t.videoPlaying || t.audioPlaying || miniPipPlaying)
         miniPipTabId = -1
@@ -8761,7 +8772,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             t.audioStoppedAt = nowP
             runCatching {
                 w?.evaluateJavascript(
-                    "(function(){try{window.__aurexBgTransitionUntil=0;window.__aurexExplicitUserPause=true;window.__lqNoBg=true;setTimeout(function(){window.__lqNoBg=false},6000);var p=window.__lqPip;if(p){p.pause&&p.pause();p.exit&&p.exit();p.exitAudio&&p.exitAudio(true);}var ms=document.querySelectorAll('video,audio');for(var i=0;i<ms.length;i++){try{if(!ms[i].paused)ms[i].pause();}catch(e){}}}catch(e){}})()",
+                    "(function(){try{window.__astraxBgTransitionUntil=0;window.__astraxExplicitUserPause=true;window.__lqNoBg=true;setTimeout(function(){window.__lqNoBg=false},6000);var p=window.__lqPip;if(p){p.pause&&p.pause();p.exit&&p.exit();p.exitAudio&&p.exitAudio(true);}var ms=document.querySelectorAll('video,audio');for(var i=0;i<ms.length;i++){try{if(!ms[i].paused)ms[i].pause();}catch(e){}}}catch(e){}})()",
                     null
                 )
             }
@@ -8816,7 +8827,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     fun miniPipTogglePlay(): Boolean {
         val t = miniPipTab ?: return miniPipPlaying
         val w = t.web ?: return miniPipPlaying
-        val aw = w as? AurexWebView
+        val aw = w as? AstraXWebView
         val want = !miniPipPlaying
         if (want) {
             claimMediaFocus(t)
@@ -8831,16 +8842,16 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         val isPureAudio = !miniPipHasVideo
         val js = if (isPureAudio) {
             "(function(){try{" +
-                "window.__aurexBgTransitionUntil=0;" +
-                "window.__aurexExplicitUserPause=" + (!want) + ";" +
+                "window.__astraxBgTransitionUntil=0;" +
+                "window.__astraxExplicitUserPause=" + (!want) + ";" +
                 "var p=window.__lqPip;" +
                 "if(p&&p.setAudioPlay){p.setAudioPlay($want);}" +
                 "if(p&&p.reportAudio){p.reportAudio();}" +
                 "}catch(e){}})()"
         } else {
             "(function(){try{" +
-                "window.__aurexBgTransitionUntil=0;" +
-                "window.__aurexExplicitUserPause=" + (!want) + ";" +
+                "window.__astraxBgTransitionUntil=0;" +
+                "window.__astraxExplicitUserPause=" + (!want) + ";" +
                 "var p=window.__lqPip;" +
                 "if(p&&p.setPlay){p.setPlay($want);}" +
                 "else{" +
@@ -8849,7 +8860,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     "if($want){if(mp&&mp.playVideo)mp.playVideo();if(v){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}}" +
                     "else{if(mp&&mp.pauseVideo)mp.pauseVideo();if(v)v.pause();}" +
                 "}" +
-                "window.__aurexReport&&window.__aurexReport();" +
+                "window.__astraxReport&&window.__astraxReport();" +
                 "}catch(e){}})()"
         }
         runCatching {
@@ -8862,7 +8873,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         w.postDelayed({
             if (t.id != miniPipTabId) return@postDelayed
             runCatching {
-                w.evaluateJavascript("window.__aurexReport&&window.__aurexReport()", null)
+                w.evaluateJavascript("window.__astraxReport&&window.__astraxReport()", null)
                 if (android.os.SystemClock.uptimeMillis() >= miniPipLockUntil) {
                     miniPipPlaying = if (miniPipHasVideo) (t.videoPlaying || aw?.isMediaPlaying == true) else t.audioPlaying
                 }
@@ -8876,7 +8887,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     fun miniPipPlayNext() {
         val t = miniPipTab ?: return
         val w = t.web ?: return
-        val aw = w as? AurexWebView
+        val aw = w as? AstraXWebView
         val now = System.currentTimeMillis()
         val upNow = android.os.SystemClock.uptimeMillis()
         val gen = ++miniPipNextGen
@@ -8908,7 +8919,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 if (t.id != miniPipTabId || gen != miniPipNextGen) return@postDelayed
                 runCatching {
                     w.evaluateJavascript(
-                        "(function(){try{var p=window.__lqPip;if(p){p.report&&p.report();p.reportAudio&&p.reportAudio(true);}window.__aurexReport&&window.__aurexReport();}catch(e){}})()",
+                        "(function(){try{var p=window.__lqPip;if(p){p.report&&p.report();p.reportAudio&&p.reportAudio(true);}window.__astraxReport&&window.__astraxReport();}catch(e){}})()",
                         null
                     )
                     miniPipHasNext = t.mediaHasNext || aw?.hasNextMedia == true || YtDlpEngine.isYoutubeUrl(t.url) || isPureAudioSite(t.url)
@@ -8928,7 +8939,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         if (!backgroundPlay) return
         val t = miniPipTab ?: return
         val w = t.web ?: return
-        val aw = w as? AurexWebView
+        val aw = w as? AstraXWebView
         miniPipAudioOnly = true
         runCatching {
             w.settings.mediaPlaybackRequiresUserGesture = false
@@ -8958,7 +8969,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         val t = miniPipTab ?: return
         if (!miniPipHasVideo) return
         val w = t.web ?: return
-        val aw = w as? AurexWebView
+        val aw = w as? AstraXWebView
         val wasPlaying = miniPipPlaying || t.videoPlaying || aw?.isMediaPlaying == true
         miniPipAudioOnly = false
         runCatching {
@@ -9007,7 +9018,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             promotedFromMiniPip = true
         }
         val w = t.web
-        val aw = w as? AurexWebView
+        val aw = w as? AstraXWebView
         val wasPlaying = miniPipPlaying || t.videoPlaying || aw?.isMediaPlaying == true
         val now = System.currentTimeMillis()
         if (wasPlaying) {
@@ -9061,7 +9072,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             if (!inlinePlayer && !pipMode && tab.id != miniPipTabId) {
                 runCatching {
                     tab.web?.evaluateJavascript(
-                        "(function(){try{window.__aurexBgTransitionUntil=0;if(window.__lqPip&&window.__lqPipOn&&window.__lqPip.exit)window.__lqPip.exit();}catch(e){}})()",
+                        "(function(){try{window.__astraxBgTransitionUntil=0;if(window.__lqPip&&window.__lqPipOn&&window.__lqPip.exit)window.__lqPip.exit();}catch(e){}})()",
                         null
                     )
                 }
@@ -9117,7 +9128,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             val fullHost = hostOf(url)
             val hostKey = fullHost.lowercase().removePrefix("www.")
             if (hostKey.isNotEmpty()) {
-                AurexDns.prewarm(fullHost)
+                AstraXDns.prewarm(fullHost)
             }
             if (adblock && hostKey.isNotEmpty() && blocker.isBadwareHost(hostKey) && hostKey !in badwareBypassHosts) {
                 showBadwareWarning(tab, url, hostKey)
@@ -9136,7 +9147,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 AppLang.webHeader()?.let { hdr["Accept-Language"] = it }
             }
             val w = wakeWeb(tab)
-            (w as? AurexWebView)?.sniffEnabled = videoDownload && !slowLink && !isNoCookieReplayHost(url) && tab.pendingResumeVideoMs < 0L
+            (w as? AstraXWebView)?.sniffEnabled = videoDownload && !slowLink && !isNoCookieReplayHost(url) && tab.pendingResumeVideoMs < 0L
             runCatching {
                 w.settings.cacheMode = when {
                     tab.incognito -> WebSettings.LOAD_NO_CACHE
@@ -9156,7 +9167,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             if (url.startsWith("http", true) && !isHandsOffHost(url)) {
                 val wantDesk = tab.pendingResumeDesktop ?: desktopOnFor(url, tab)
                 tab.pendingResumeDesktop = null
-                (w as? AurexWebView)?.setPreferredUaForUrl(if (wantDesk) DESKTOP_UA else null, url)
+                (w as? AstraXWebView)?.setPreferredUaForUrl(if (wantDesk) DESKTOP_UA else null, url)
                 installEarlyScript(tab)
             }
             // Start Chromium navigation IMMEDIATELY before any non-critical bookkeeping or session persistence!
@@ -9493,7 +9504,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         val useDesktop = desktopOnFor(liveUrl, tab)
         val targetUrl = rewriteUrlForDesktopMode(liveUrl, useDesktop)
         w.stopLoading()
-        (w as? AurexWebView)?.setPreferredUa(if (useDesktop) DESKTOP_UA else null)
+        (w as? AstraXWebView)?.setPreferredUa(if (useDesktop) DESKTOP_UA else null)
         installEarlyScript(tab)
         if (!useDesktop) {
             runCatching { w.evaluateJavascript(MOBILE_RESET_JS, null) }
@@ -9531,8 +9542,8 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         tabs.forEach { t ->
             val w = t.web ?: return@forEach
             val useDesk = desktopOnFor(t.url, t)
-            // Instagram keeps the phone's own user agent whatever the switch says (see AurexWebView.setPreferredUa).
-            (w as? AurexWebView)?.setPreferredUa(if (useDesk) DESKTOP_UA else null)
+            // Instagram keeps the phone's own user agent whatever the switch says (see AstraXWebView.setPreferredUa).
+            (w as? AstraXWebView)?.setPreferredUa(if (useDesk) DESKTOP_UA else null)
             w.settings.apply {
                 useWideViewPort = true
                 loadWithOverviewMode = true
@@ -9556,7 +9567,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             if (SiteDesktopPrefs.hostKey(t.url) == key && !t.isHome) {
                 val w = t.web ?: return@forEach
                 val useDesk = desktopOnFor(t.url, t)
-                (w as? AurexWebView)?.setPreferredUa(if (useDesk) DESKTOP_UA else null)
+                (w as? AstraXWebView)?.setPreferredUa(if (useDesk) DESKTOP_UA else null)
                 if (!useDesk) runCatching { w.setInitialScale(0) }
                 installEarlyScript(t)
                 if (t === tabs.getOrNull(current) || t === splitSecondaryTab) {
@@ -9587,7 +9598,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             val next = !desktopOnFor(tab.url, tab)
             tab.privateDesktopOverride = next
             tab.web?.let { w ->
-                (w as? AurexWebView)?.setPreferredUa(if (next) DESKTOP_UA else null)
+                (w as? AstraXWebView)?.setPreferredUa(if (next) DESKTOP_UA else null)
                 if (!next) runCatching { w.setInitialScale(0) }
                 installEarlyScript(tab)
                 reloadForDesktopChange(tab)
@@ -9719,7 +9730,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     private fun shotFileName(data: ScreenshotData, asJpg: Boolean): String {
         val safeName = data.title.replace(safeFileRx, "_").take(36).ifBlank { "page" }
         val ext = if (asJpg) "jpg" else "png"
-        return "Aurex_${safeName}_${System.currentTimeMillis()}.$ext"
+        return "AstraX_${safeName}_${System.currentTimeMillis()}.$ext"
     }
 
     private fun pruneShotExportCache(dir: java.io.File, keepNewest: Int = 3) {
@@ -9728,7 +9739,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         for (i in keepNewest until files.size) runCatching { files[i].delete() }
     }
 
-    /** Saves the screenshot (streaming lossless PNG of unlimited length, or compact JPG) atomically to Pictures/AurexBrowser. */
+    /** Saves the screenshot (streaming lossless PNG of unlimited length, or compact JPG) atomically to Pictures/AstraXBrowser. */
     fun saveScreenshot(
         data: ScreenshotData,
         asJpg: Boolean = false,
@@ -9745,7 +9756,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     val values = android.content.ContentValues().apply {
                         put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, fileName)
                         put(android.provider.MediaStore.Images.Media.MIME_TYPE, mime)
-                        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/AurexBrowser")
+                        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/AstraXBrowser")
                         put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
                     }
                     val uri = act.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
@@ -9782,7 +9793,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             }
             act.runOnUiThread {
                 if (ok) Haptics.fire(null, Hx.SUCCESS)
-                notify(if (ok) "Saved to Pictures/AurexBrowser" else "Save failed")
+                notify(if (ok) "Saved to Pictures/AstraXBrowser" else "Save failed")
                 onDone(ok)
             }
         }.start()
@@ -9866,6 +9877,14 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }.start()
     }
 
+    fun setAdBlocking(enabled: Boolean) {
+        if (adblock == enabled) return
+        adblock = enabled
+        applySettings()
+        save()
+        focusedTab?.takeIf { !it.isHome && it.web != null }?.let(::reloadTab)
+    }
+
     fun applySettings() {
         tabs.forEach { t ->
             val w = t.web ?: return@forEach
@@ -9878,7 +9897,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     mediaPlaybackRequiresUserGesture = !autoplay
                     javaScriptCanOpenWindowsAutomatically = !(popupBlock || adblock)
                 }
-                (w as? AurexWebView)?.setPreferredUa(if (desktopOnFor(t.url, t)) DESKTOP_UA else null)
+                (w as? AstraXWebView)?.setPreferredUa(if (desktopOnFor(t.url, t)) DESKTOP_UA else null)
                 CookieManager.getInstance().setAcceptThirdPartyCookies(w, !t.incognito && thirdPartyCookies)
                 val sd = darkOnFor(t.url, t)
                 w.setBackgroundColor(if (sd) 0xFF10141F.toInt() else 0xFFFFFFFF.toInt())
@@ -10156,7 +10175,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             data = Uri.parse(cleanUrl)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
-        val uniqueId = "aurex_web_${cleanUrl.hashCode()}_${(System.currentTimeMillis() and 0xFFFFF).toString(36)}"
+        val uniqueId = "astrax_web_${cleanUrl.hashCode()}_${(System.currentTimeMillis() and 0xFFFFF).toString(36)}"
         val shortcut = androidx.core.content.pm.ShortcutInfoCompat.Builder(act, uniqueId)
             .setShortLabel(label)
             .setLongLabel(label)
@@ -10465,7 +10484,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     }
 
     fun applyDohSettings() {
-        AurexDns.configure(dohMode, dohCustomUrl)
+        AstraXDns.configure(dohMode, dohCustomUrl)
         save()
     }
 
@@ -10604,7 +10623,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         if (on) {
             YtDlpEngine.warmUpAsync(app)
             tabs.forEach { t ->
-                (t.web as? AurexWebView)?.sniffEnabled = true
+                (t.web as? AstraXWebView)?.sniffEnabled = true
                 if (mediaPlayerEnabled && !isHandsOffHost(t.web?.url)) t.web?.evaluateJavascript(MEDIA_JS, null)
             }
             if (!quiet) notify("Video download on")
@@ -10614,7 +10633,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             lastPrefetch = ""
             YtDlpEngine.release()
             tabs.forEach { t ->
-                (t.web as? AurexWebView)?.sniffEnabled = false
+                (t.web as? AstraXWebView)?.sniffEnabled = false
                 t.hasGoogleVideo = false; t.media.clear(); t.videoSrcs.clear(); t.mediaRef.clear(); t.hlsUrls.clear(); t.hlsMasterUrls.clear(); t.hlsDuration.clear(); t.hlsOrder.clear(); synchronized(t.subUrls) { t.subUrls.clear() }; synchronized(t.ytSubPayloads) { t.ytSubPayloads.clear() }
             }
             if (!quiet) {
@@ -10628,7 +10647,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
 
     fun resetSettings() {
         adblock = true; popupBlock = true; httpsOnly = false; fingerprintShield = true; gpcEnabled = true
-        dohMode = 0; dohCustomUrl = ""; AurexDns.configure(0, "")
+        dohMode = 0; dohCustomUrl = ""; AstraXDns.configure(0, "")
         clearOnExitHistory = false; clearOnExitCookies = false; clearOnExitCache = false; permAutoResetDays = 30
         dnt = true; thirdPartyCookies = false; incognitoLock = false
         accent = 0xFF0A84FF.toInt()
@@ -10658,7 +10677,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
 
     // ── Default browser ──────────────────────────────────────────────────────
 
-    /** Refreshes whether Aurex is currently the system default browser. */
+    /** Refreshes whether AstraX is currently the system default browser. */
     fun refreshDefaults() {
         isDefaultBrowser = checkDefaultBrowser()
     }
@@ -10794,7 +10813,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                         .header("Accept", "image/png,image/jpeg,image/webp,image/gif,image/*;q=0.9,*/*;q=0.5")
                     if (!ref.isNullOrBlank()) rb.header("Referer", ref)
                     if (!ck.isNullOrBlank()) rb.header("Cookie", ck)
-                    AurexHttp.shared.newCall(rb.build()).execute().use { resp ->
+                    AstraXHttp.shared.newCall(rb.build()).execute().use { resp ->
                         if (!resp.isSuccessful) return@use null
                         val body = resp.body ?: return@use null
                         if (body.contentLength() > maxBytes.toLong()) return@use null
@@ -10856,7 +10875,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 else Haptics.fire(null, Hx.ERROR)
                 notify(if (ok) "Image copied" else "Could not copy image")
             }
-        }, "aurex-copy-img").apply { isDaemon = true; start() }
+        }, "astrax-copy-img").apply { isDaemon = true; start() }
     }
 
     /** Copies a sensitive password with Android 13+ keyboard hiding and 30-second automatic clipboard wipe. */
@@ -11043,7 +11062,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     // Live on-demand scan across top frame + child embed iframes for JS-player / HLS streams
                     runCatching {
                         w.evaluateJavascript(
-                            "(function(){try{if(window.__aurexScanMedia)window.__aurexScanMedia();" +
+                            "(function(){try{if(window.__astraxScanMedia)window.__astraxScanMedia();" +
                                 "var ifs=document.getElementsByTagName('iframe');" +
                                 "for(var i=0;i<ifs.length;i++){try{ifs[i].contentWindow.postMessage({ax:'scanMedia'},'*');}catch(e){}}" +
                                 "}catch(e){}})()",
@@ -11720,8 +11739,8 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     private fun webBackground(): Int = if (darkWebEnabled()) 0xFF10141F.toInt() else 0xFFFFFFFF.toInt()
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
-    private fun createWeb(tab: Tab): WebView = (spareWebView?.also { spareWebView = null } ?: AurexWebView(act)).apply {
-        // Fix 1: AurexWebView's init already sets LAYER_TYPE_HARDWARE, RENDERER_PRIORITY_IMPORTANT,
+    private fun createWeb(tab: Tab): WebView = (spareWebView?.also { spareWebView = null } ?: AstraXWebView(act)).apply {
+        // Fix 1: AstraXWebView's init already sets LAYER_TYPE_HARDWARE, RENDERER_PRIORITY_IMPORTANT,
         // mediaPlaybackRequiresUserGesture = false, javaScriptEnabled, domStorageEnabled.
         // Only active media playback enables background renderer keep-alive (stops idle tabs from draining CPU/RAM).
         backgroundMediaActive = false
@@ -11757,7 +11776,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             blockNetworkImage = blockImages
             textZoom = this@BrowserState.textZoom
         }
-        // Desktop-site switch; Instagram always keeps the phone's own user agent (see AurexWebView.setPreferredUa).
+        // Desktop-site switch; Instagram always keeps the phone's own user agent (see AstraXWebView.setPreferredUa).
         setPreferredUa(if (desktop) DESKTOP_UA else null)
         // WebView adds "X-Requested-With: <this app's package name>" to every request, which tells a site
         // (Instagram included) exactly which unknown app the account is being used from. Chromium documents
@@ -11770,15 +11789,15 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         // Note: setRendererPriorityPolicy is already called in AstraXWebView.init; skip duplicate.
         disableAlgorithmicDarkening(this)
         runCatching { CookieManager.getInstance().setAcceptThirdPartyCookies(this, !tab.incognito && thirdPartyCookies) }
-        addJavascriptInterface(WebBridge(tab), "AurexMedia")
-        // Fix 3: AurexMediaBridge handles service start/stop from JS video-state callbacks.
-        addJavascriptInterface(AurexMediaBridge(tab), "AurexMediaBridge")
+        addJavascriptInterface(WebBridge(tab), "AstraXMedia")
+        // Fix 3: AstraXMediaBridge handles service start/stop from JS video-state callbacks.
+        addJavascriptInterface(AstraXMediaBridge(tab), "AstraXMediaBridge")
         // Lets the document-start script ask the filter engine before a script sends a request (see AdBlocker.NET_GUARD_JS).
-        addJavascriptInterface(AdGuardBridge(tab), "AurexAdGuard")
-        addJavascriptInterface(AdultBridge(tab), "AurexAdult")
-        addJavascriptInterface(DarkBridge(tab), "AurexDark")
-        addJavascriptInterface(DistractionBridge(tab), "AurexHide")
-        addJavascriptInterface(PassBridge(tab), "AurexPass")
+        addJavascriptInterface(AdGuardBridge(tab), "AstraXAdGuard")
+        addJavascriptInterface(AdultBridge(tab), "AstraXAdult")
+        addJavascriptInterface(DarkBridge(tab), "AstraXDark")
+        addJavascriptInterface(DistractionBridge(tab), "AstraXHide")
+        addJavascriptInterface(PassBridge(tab), "AstraXPass")
         enablePasskeysIfSupported(settings)
         onMediaStateChanged = { playing, _, hasNext ->
             if (tab.id == miniPipTabId) {
@@ -12107,14 +12126,14 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     org.json.JSONObject.quote(tab.url) + ");" +
                     "}else{" +
                     "fetch(" + org.json.JSONObject.quote(url) + ").then(function(r){return r.blob();}).then(function(b){" +
-                    "var B=window.AurexMedia;if(!B||!B.blobBegin)return;" +
+                    "var B=window.AstraXMedia;if(!B||!B.blobBegin)return;" +
                     "var id=B.blobBegin(" + org.json.JSONObject.quote(url) + "," + org.json.JSONObject.quote(suggestedFromCd) + ",b.type||" + org.json.JSONObject.quote(mime.orEmpty()) + ",b.size," + org.json.JSONObject.quote(tab.url) + ");" +
                     "if(!(id>0))return;var off=0,CH=524288;" +
                     "function nxt(){if(off>=b.size){B.blobDone(id);return;}" +
                     "var fr=new FileReader();fr.onload=function(){var s=String(fr.result||'');var i=s.indexOf(',');if(!B.blobChunk(id,i>=0?s.slice(i+1):s))return;off+=CH;setTimeout(nxt,0);};" +
                     "fr.onerror=function(){B.blobFail(id,'Read failed');};fr.readAsDataURL(b.slice(off,Math.min(off+CH,b.size)));}nxt();" +
-                    "}).catch(function(e){try{window.AurexMedia&&window.AurexMedia.blobError(String(e));}catch(x){}});" +
-                    "}}catch(e){try{window.AurexMedia&&window.AurexMedia.blobError(String(e));}catch(x){}}})()"
+                    "}).catch(function(e){try{window.AstraXMedia&&window.AstraXMedia.blobError(String(e));}catch(x){}});" +
+                    "}}catch(e){try{window.AstraXMedia&&window.AstraXMedia.blobError(String(e));}catch(x){}}})()"
                 notify("Saving download…")
                 runCatching { evaluateJavascript(jsCall, null) }.onFailure { notify("This download cannot be saved") }
                 return@setDownloadListener
@@ -12442,7 +12461,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 tab.url = if (url == "about:blank") "" else url
                 if (url.startsWith("http", true)) {
                     val siteDesk = desktopOnFor(url, tab)
-                    (view as? AurexWebView)?.setPreferredUaForUrl(if (siteDesk) DESKTOP_UA else null, url)
+                    (view as? AstraXWebView)?.setPreferredUaForUrl(if (siteDesk) DESKTOP_UA else null, url)
                     val hostLow = hostOf(url).lowercase()
                     val needsCrossSiteCookies = thirdPartyCookies || isSocialOrAuthFpExemptHost(hostLow) ||
                         hostLow.contains("viralmms") || hostLow.contains("hdplay")
@@ -12483,7 +12502,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 tab.webBaseScale = 0f
                 tab.webScale = 0f
                 tab.activeMedia = null
-                (view as? AurexWebView)?.resetMediaState()
+                (view as? AstraXWebView)?.resetMediaState()
                 tab.canBack = view.canGoBack()
                 tab.canForward = view.canGoForward()
                 tab.hasGoogleVideo = false; tab.media.clear(); tab.videoSrcs.clear(); tab.mediaRef.clear(); tab.hlsUrls.clear(); tab.hlsMasterUrls.clear(); tab.hlsDuration.clear(); tab.hlsOrder.clear(); synchronized(tab.hlsText) { tab.hlsText.clear() }; synchronized(tab.subUrls) { tab.subUrls.clear() }; synchronized(tab.ytSubPayloads) { tab.ytSubPayloads.clear() }
@@ -12500,7 +12519,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     view.evaluateJavascript(YT_UX_JS, null)
                 }
                 if (backgroundPlay && isYt) {
-                    view.evaluateJavascript(AUREX_YT_VISIBILITY_JS, null)
+                    view.evaluateJavascript(ASTRAX_YT_VISIBILITY_JS, null)
                 }
                 if (tab.pendingResumeVideoMs >= 0L && url.startsWith("http", true)) {
                     view.postDelayed({
@@ -12582,7 +12601,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 if (tab.pendingResumeVideoMs >= 0L && url.startsWith("http", true)) {
                     injectPendingResumeVideo(tab)
                 }
-                (view as? AurexWebView)?.let { aw ->
+                (view as? AstraXWebView)?.let { aw ->
                     aw.postDelayed({ if (runCatching { aw.url }.getOrNull() == url) aw.notifyBackdropDirty() }, 110L)
                 }
             }
@@ -12603,7 +12622,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 tab.progress = 1f
                 tab.canBack = view.canGoBack()
                 tab.canForward = view.canGoForward()
-                (view as? AurexWebView)?.let { aw ->
+                (view as? AstraXWebView)?.let { aw ->
                     aw.notifyBackdropDirty()
                     aw.postDelayed({ aw.notifyBackdropDirty() }, 320L)
                 }
@@ -12626,12 +12645,15 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 prefetchPage(tab, url)
                 val alreadyProtected = lastProtectedUrl[tab.id] == url
                 if (!alreadyProtected) injectProtection(view, url, tab)
+                if (!tab.incognito && jsEnabled && tab.error == null && view.url == url && !isHandsOffHost(url)) {
+                    browserExtensions.runOnPage(view, url)
+                }
                 val isSlowNow = networkAware && NetworkAdvisor.isSlowOrDataSaver(act)
                 val isYt = url.contains("youtube.com") || url.contains("youtu.be") ||
                     url.contains("youtube-nocookie.com")
                 if (backgroundPlay && isYt) {
                     view.evaluateJavascript(YT_BACKGROUND_JS, null)
-                    view.evaluateJavascript(AUREX_YT_VISIBILITY_JS, null)
+                    view.evaluateJavascript(ASTRAX_YT_VISIBILITY_JS, null)
                 }
                 if (isYt) attachSponsorBlock(view, url)
                 applySiteVideoQuality(view, url)
@@ -12677,7 +12699,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     pushHiddenItemsCss(view, url, tab)
                 } else {
                     // External stylesheets have finished loading now: re-verify dark detection once (zero 25KB re-inject!)
-                    runCatching { view.evaluateJavascript("(function(){if(window.__aurexDark&&window.__aurexDark.detect)window.__aurexDark.detect();})()", null) }
+                    runCatching { view.evaluateJavascript("(function(){if(window.__astraxDark&&window.__astraxDark.detect)window.__astraxDark.detect();})()", null) }
                 }
                 if (!tab.incognito) saveSession()
             }
@@ -12807,7 +12829,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     earlyScriptSigs.remove(tab.id); earlyHandles.remove(tab.id)?.let { runCatching { it.remove() } }
                     if (tab.web === view) tab.web = null
                     runCatching {
-                        (view as? AurexWebView)?.onBackdropDirty = null
+                        (view as? AstraXWebView)?.onBackdropDirty = null
                         (view.parent as? ViewGroup)?.removeView(view)
                         view.destroy()
                     }
@@ -12833,7 +12855,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             override fun onProgressChanged(view: WebView, newProgress: Int) {
                 tab.progress = newProgress / 100f
                 if (newProgress >= 40 && newProgress % 20 == 0) {
-                    (view as? AurexWebView)?.notifyBackdropDirty()
+                    (view as? AstraXWebView)?.notifyBackdropDirty()
                 }
             }
 
@@ -12899,7 +12921,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 val childWeb = wakeWeb(nt)
                 val tappedHref = guard.lastClickUrl(tab.id)
                 if (isHandsOffHost(nt.openerHost) || isHandsOffHost(tappedHref)) {
-                    (childWeb as? AurexWebView)?.hideBridgesBeforeLoad()
+                    (childWeb as? AstraXWebView)?.hideBridgesBeforeLoad()
                 }
                 transport.webView = childWeb
                 resultMsg.sendToTarget()
@@ -13063,7 +13085,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 }
                 if (web == null) { fullscreen = view; fullscreenCb = callback; return }
                 allowMediaResume()
-                (web as? AurexWebView)?.armBackgroundTransition(2_500L, forcePlaying = tab.videoPlaying || (web as? AurexWebView)?.isMediaPlaying == true)
+                (web as? AstraXWebView)?.armBackgroundTransition(2_500L, forcePlaying = tab.videoPlaying || (web as? AstraXWebView)?.isMediaPlaying == true)
                 web.evaluateJavascript(
                     "(function(){try{var p=window.__lqPip;return !!(p&&p.enter&&p.enter(true));}catch(e){return false;}})()"
                 ) { r ->
@@ -13771,7 +13793,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         @JavascriptInterface
         fun prewarmHost(host: String?) {
             if (!host.isNullOrBlank() && host.length <= 253) {
-                AurexDns.prewarm(host)
+                AstraXDns.prewarm(host)
             }
         }
 
@@ -13800,14 +13822,14 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     tab.pendingResumeUntilMs = 0L
                 }
                 val slowNow = networkAware && NetworkAdvisor.isSlowOrDataSaver(act)
-                (tab.web as? AurexWebView)?.sniffEnabled = videoDownload && !slowNow && !isNoCookieReplayHost(tab.url)
+                (tab.web as? AstraXWebView)?.sniffEnabled = videoDownload && !slowNow && !isNoCookieReplayHost(tab.url)
                 if (enteredPip) {
                     allowMediaResume()
                     if (fullscreen != null) exitFullscreen()
                     inlineVideoReady = true
                     act.window.decorView.postDelayed({
                         if (inlinePlayer && !pipMode && !pipEntering) {
-                            (tab.web as? AurexWebView)?.reattachVideoSurface(forceVisibilityBounce = true)
+                            (tab.web as? AstraXWebView)?.reattachVideoSurface(forceVisibilityBounce = true)
                         }
                     }, 60L)
                     if (!pipMode && !inlinePlayer) {
@@ -13938,8 +13960,8 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                         }
                     }
 
-                    // Fix 5: keep the AurexWebView renderer alive and start the foreground service.
-                    (tab.web as? AurexWebView)?.backgroundMediaActive = backgroundPlay
+                    // Fix 5: keep the AstraXWebView renderer alive and start the foreground service.
+                    (tab.web as? AstraXWebView)?.backgroundMediaActive = backgroundPlay
                     if (!wasPlaying || mediaTab !== tab || !MediaCoordinator.isOwner(MediaOwner.BROWSER, tab.id)) startMediaService(tab)
                     if (!wasPlaying && !tab.incognito && saveOnlineVideoHistory) {
                         val snapUrl = tab.url
@@ -13966,7 +13988,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                         snapshotInlineBrowserWatch(tab)
                     }
                     if (wasPlaying && !inAnyPip) {
-                        (tab.web as? AurexWebView)?.backgroundMediaActive = false
+                        (tab.web as? AstraXWebView)?.backgroundMediaActive = false
                         // A paused video keeps its player card (play button, progress); only a vanished one removes it.
                         if (state == 2) pauseMediaService(tab) else stopMediaService(tab)
                     } else if (state == 0 && !inAnyPip && now >= pipTrustUntil && mediaTab === tab) {
@@ -14052,13 +14074,13 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                             else -> now
                         }
                     }
-                    (tab.web as? AurexWebView)?.backgroundMediaActive = backgroundPlay
+                    (tab.web as? AstraXWebView)?.backgroundMediaActive = backgroundPlay
                     if (!wasAudio || metaChanged || mediaTab !== tab || !MediaCoordinator.isOwner(MediaOwner.BROWSER, tab.id)) startMediaService(tab)
                 } else {
                     if (wasAudio) tab.audioStoppedAt = now
                     if (state == 0) tab.audioPlayingStableSince = 0L
                     if (wasAudio && !inAnyPip) {
-                        (tab.web as? AurexWebView)?.backgroundMediaActive = false
+                        (tab.web as? AstraXWebView)?.backgroundMediaActive = false
                         if (state == 2) pauseMediaService(tab) else stopMediaService(tab)
                     } else if (state == 0 && !inAnyPip && now >= pipTrustUntil && mediaTab === tab) {
                         stopMediaService(tab)
@@ -14068,19 +14090,19 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
     }
 
-    // ── Fix 3 + Fix 5: AurexMediaBridge ─────────────────────────────────────
+    // ── Fix 3 + Fix 5: AstraXMediaBridge ─────────────────────────────────────
     /**
-     * JavaScript interface exposed as [window.AurexMediaBridge].
+     * JavaScript interface exposed as [window.AstraXMediaBridge].
      *
-     * Called from [AUREX_YT_VISIBILITY_JS] whenever a <video> element's play/pause
+     * Called from [ASTRAX_YT_VISIBILITY_JS] whenever a <video> element's play/pause
      * state changes. Bridges video-state events back to Kotlin for:
      *  - Starting / stopping [BrowserMediaService] (Fix 5).
-     *  - Keeping [AurexWebView.backgroundMediaActive] in sync (Fix 1).
+     *  - Keeping [AstraXWebView.backgroundMediaActive] in sync (Fix 1).
      *
      * Tab-level state (videoPlaying, videoWidth, videoHeight) continues to be
      * managed by [WebBridge.vstate] via PIP_JS, so there is no duplication.
      */
-    private inner class AurexMediaBridge(private val tab: Tab) {
+    private inner class AstraXMediaBridge(private val tab: Tab) {
         /**
          * Called from JS with the current playing state and intrinsic video dimensions.
          *
@@ -14117,14 +14139,14 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                         tab.videoWidth  = videoWidth
                         tab.videoHeight = videoHeight
                     }
-                    (tab.web as? AurexWebView)?.backgroundMediaActive = backgroundPlay
+                    (tab.web as? AstraXWebView)?.backgroundMediaActive = backgroundPlay
                     if (!wasActive || mediaTab !== tab || !MediaCoordinator.isOwner(MediaOwner.BROWSER, tab.id)) startMediaService(tab)
                 } else {
                     if (wasActive) {
                         if (System.currentTimeMillis() < pipTrustUntil) return@runOnUiThread
                         tab.videoPlaying           = false
                         tab.videoStoppedAt         = System.currentTimeMillis()
-                        (tab.web as? AurexWebView)?.backgroundMediaActive = false
+                        (tab.web as? AstraXWebView)?.backgroundMediaActive = false
                         pauseMediaService(tab)
                     }
                 }
@@ -14164,8 +14186,8 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     }
 
     /** The page the notification's buttons talk to. */
-    fun mediaWeb(): AurexWebView? =
-        ((mediaTab?.takeIf { it in tabs } ?: tabs.getOrNull(current))?.web) as? AurexWebView
+    fun mediaWeb(): AstraXWebView? =
+        ((mediaTab?.takeIf { it in tabs } ?: tabs.getOrNull(current))?.web) as? AstraXWebView
 
     /** Video paused: keep the card ONLY if [tab] is still the active media owner (prevents old paused tabs overwriting Dynamic Island!). */
     fun pauseMediaService(tab: Tab? = null) {
@@ -14211,7 +14233,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     fun releaseMediaIfIdle() {
         val tab = tabs.getOrNull(current) ?: return
         if (tab.videoPlaying || tab.audioPlaying) return
-        (tab.web as? AurexWebView)?.backgroundMediaActive = false
+        (tab.web as? AstraXWebView)?.backgroundMediaActive = false
         stopMediaService(tab)
     }
 
@@ -14256,7 +14278,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         // page still carries it, so nothing can fight the helper for the player's size.
         if (!isInPipMode) {
             w.evaluateJavascript(
-                "(function(){var s=document.getElementById('__aurexPipCss');if(s)s.remove();})()",
+                "(function(){var s=document.getElementById('__astraxPipCss');if(s)s.remove();})()",
                 null
             )
         }

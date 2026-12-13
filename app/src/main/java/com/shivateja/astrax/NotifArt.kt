@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
  *
  *  - YouTube link  -> official i.ytimg.com thumbnail.
  *  - any other page -> the page's og:image / twitter:image (what every site shows when its link is shared).
- *  - nothing found (yet) -> a calm dark card with the Aurex glyph.
+ *  - nothing found (yet) -> a calm dark card with the AstraX glyph.
  *
  * [card] never blocks: it returns what is cached right now and, when a picture is still missing,
  * loads it in the background and calls [onReady] so the caller can refresh its notification.
@@ -339,7 +339,7 @@ object NotifArt {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.shader = LinearGradient(0f, 0f, 0f, H.toFloat(), 0xFF3A3A3C.toInt(), 0xFF1C1C1E.toInt(), Shader.TileMode.CLAMP)
         c.drawRoundRect(RectF(0f, 0f, W.toFloat(), H.toFloat()), RADIUS, RADIUS, p)
-        ContextCompat.getDrawable(ctx, R.drawable.ic_stat_aurex)?.mutate()?.let { d ->
+        ContextCompat.getDrawable(ctx, R.drawable.ic_stat_astrax)?.mutate()?.let { d ->
             val s = (H * 0.42f).toInt()
             val l = (W - s) / 2
             val t = (H - s) / 2
@@ -378,7 +378,7 @@ object NotifArt {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.shader = LinearGradient(0f, 0f, 512f, 512f, 0xFF14223D.toInt(), 0xFF0A0D18.toInt(), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, 512f, 512f, p)
-        ContextCompat.getDrawable(ctx, R.drawable.ic_stat_aurex)?.mutate()?.let { d ->
+        ContextCompat.getDrawable(ctx, R.drawable.ic_stat_astrax)?.mutate()?.let { d ->
             val s = 216
             val l = (512 - s) / 2
             d.setBounds(l, l, l + s, l + s)

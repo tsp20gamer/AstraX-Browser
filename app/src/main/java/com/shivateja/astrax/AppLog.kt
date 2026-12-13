@@ -22,14 +22,14 @@ object AppLog {
     private val lock = Any()
     private val fmt = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
     private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-        Thread(r, "aurex-log").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+        Thread(r, "astrax-log").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
     }
     @Volatile private var file: File? = null
 
     fun init(ctx: Context) {
         synchronized(lock) {
             if (file != null) return
-            file = File(ctx.applicationContext.filesDir, "aurex_log.txt")
+            file = File(ctx.applicationContext.filesDir, "astrax_log.txt")
         }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         val appCtx = ctx.applicationContext
@@ -68,14 +68,14 @@ object AppLog {
 
     private fun add(level: String, tag: String, msg: String) {
         val clipped = msg.take(MAX_MSG)
-        if (level == "E") runCatching { android.util.Log.e("Aurex/$tag", clipped) }
+        if (level == "E") runCatching { android.util.Log.e("AstraX/$tag", clipped) }
         val f = file ?: return
         runCatching { writer.execute { writeLine(f, level, tag, clipped) } }
     }
 
     private fun addSync(level: String, tag: String, msg: String) {
         val clipped = msg.take(MAX_MSG)
-        runCatching { android.util.Log.e("Aurex/$tag", clipped) }
+        runCatching { android.util.Log.e("AstraX/$tag", clipped) }
         val f = file ?: return
         writeLine(f, level, tag, clipped)
     }
@@ -205,13 +205,13 @@ object AppLog {
                 box[0] = "skipped (video download is off)"
             }
             val text = StringBuilder()
-                .append("=== Aurex log · ").append(Date()).append(" ===\n")
+                .append("=== AstraX log · ").append(Date()).append(" ===\n")
                 .append(header(app))
                 .append("\n--- Engine test ---\n").append(box[0]).append('\n')
                 .append("\n--- Events (newest last) ---\n").append(tail())
                 .toString()
             main.post { onReady(text) }
-        }.apply { name = "aurex-log"; isDaemon = true }.start()
+        }.apply { name = "astrax-log"; isDaemon = true }.start()
     }
 
     fun copy(ctx: Context, text: String): Boolean = try {

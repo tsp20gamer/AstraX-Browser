@@ -19,7 +19,7 @@ object VideoDl {
     @Volatile
     var enabled: Boolean = true
 
-    /** Reads the saved choice. Called once from [AurexApp.onCreate], before anything else starts. */
+    /** Reads the saved choice. Called once from [AstraXApp.onCreate], before anything else starts. */
     fun load(ctx: Context) {
         enabled = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, true)
     }

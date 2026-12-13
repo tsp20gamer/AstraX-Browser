@@ -147,7 +147,7 @@ object MediaTools {
             .putExtra("local", true)
         if (!sourceUrl.isNullOrBlank()) intent.putExtra("sourceUrl", sourceUrl)
         if (accent != null) intent.putExtra("accent", accent)
-        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit).toBundle()
+        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit).toBundle()
         runCatching { ctx.startActivity(intent, opts) }
             .onFailure { runCatching { ctx.startActivity(intent) } }
     }
@@ -174,7 +174,7 @@ object MediaTools {
                 if (!referer.isNullOrBlank()) putExtra("referer", referer)
             }
         if (ctx !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit).toBundle()
+        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit).toBundle()
         runCatching { ctx.startActivity(intent, opts) }.onFailure { runCatching { ctx.startActivity(intent) } }
     }
 }
@@ -349,7 +349,7 @@ object YtThumb {
                 )
                 .get()
                 .build()
-            AurexHttp.shared.newCall(req).execute().use { r ->
+            AstraXHttp.shared.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) null else r.body?.bytes()
             }
         } catch (_: Throwable) {
@@ -622,7 +622,7 @@ object Remux {
 
 /**
  * Remembers the user's preferred video resolution globally AND per website (e.g. youtube.com -> 1080p,
- * twitch.tv -> 720p) inside Aurex's shared preferences so PlayerActivity, InlinePlayer and Settings stay synced.
+ * twitch.tv -> 720p) inside AstraX's shared preferences so PlayerActivity, InlinePlayer and Settings stay synced.
  */
 internal object SiteQualityPrefs {
     /** Sentinel height (< MediaTools.HDR_FLAG) meaning "always pick the highest available resolution". */

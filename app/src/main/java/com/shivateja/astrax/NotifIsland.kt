@@ -260,7 +260,7 @@ object NotifIsland {
             }
             val paramV2 = JSONObject().apply {
                 put("protocol", 1)
-                put("business", "aurex_download")
+                put("business", "astrax_download")
                 put("ticker", chipText)
                 put("tickerPic", "miui.focus.pic_app")
                 put("enableFloat", false)

@@ -13,7 +13,7 @@ private val WS_RUN_RE = Regex("\\s+")
  * Finds out WHICH video a tab is showing right now.
  *
  * YouTube (m.youtube.com) is a single-page app: opening a video, or playing one in the mini-player,
- * changes the address with history.pushState and fires no page-load callback. The address Aurex
+ * changes the address with history.pushState and fires no page-load callback. The address AstraX
  * stored for the tab could therefore still be the home page while a video plays, and handing that
  * address to the downloader / built-in player gave "Unsupported URL" / "not a playable video file".
  *

@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
                         return
                     }
                     val wasPlaying = state.tabs.getOrNull(state.current)?.videoPlaying == true
-                    aurexWeb()?.togglePlayPauseFromPip()
+                    astraxWeb()?.togglePlayPauseFromPip()
                     pushPipState(playing = !wasPlaying)
                     schedulePipReconcile(420L)
                 }
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                     Haptics.fireDetached(Hx.TAP)
                     state.pipTrustUntil = maxOf(state.pipTrustUntil, System.currentTimeMillis() + 6_500L)
                     state.allowMediaResume()
-                    aurexWeb()?.let { w ->
+                    astraxWeb()?.let { w ->
                         w.backgroundMediaActive = true
                         w.armBackgroundTransition(6_000L, forcePlaying = true)
                         w.playNextFromPip()
@@ -131,8 +131,8 @@ class MainActivity : ComponentActivity() {
         return cur
     }
 
-    private fun aurexWeb(): AurexWebView? =
-        pipTargetTab()?.web as? AurexWebView
+    private fun astraxWeb(): AstraXWebView? =
+        pipTargetTab()?.web as? AstraXWebView
 
     /** Called by [PipSupport.updatePipState] on video events: updates full PiP params without wiping autoEnterEnabled. */
     internal fun syncPipFromBridge(playing: Boolean, muted: Boolean, hasNext: Boolean) {
@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity() {
         val token = ++reconcileToken
         window?.decorView?.postDelayed({
             if (token != reconcileToken || !isInPictureInPictureMode) return@postDelayed
-            aurexWeb()?.let { w -> w.evaluateJavascript("window.__aurexReport&&window.__aurexReport()", null) }
+            astraxWeb()?.let { w -> w.evaluateJavascript("window.__astraxReport&&window.__astraxReport()", null) }
             lastPipKey = ""
             PipSupport.resetSent()
             updatePipParams()
@@ -178,7 +178,7 @@ class MainActivity : ComponentActivity() {
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         audioMode = true
         state.allowMediaResume()
-        aurexWeb()?.let { it.backgroundMediaActive = true; it.pipLowPower = true; it.armBackgroundTransition() }
+        astraxWeb()?.let { it.backgroundMediaActive = true; it.pipLowPower = true; it.armBackgroundTransition() }
         state.startMediaService(force = true)
         moveTaskToBack(true)
         val dv = window?.decorView
@@ -205,9 +205,9 @@ class MainActivity : ComponentActivity() {
         cancelPendingPipOrientRuns()
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         val cur = state.tabs.getOrNull(state.current)
-        (cur?.web as? AurexWebView)?.backgroundMediaActive = false
+        (cur?.web as? AstraXWebView)?.backgroundMediaActive = false
         cur?.web?.evaluateJavascript(
-            "window.__aurexBgTransitionUntil=0;window.__aurexExplicitUserPause=true;window.__lqNoBg=true;setTimeout(function(){window.__lqNoBg=false},6000)", null
+            "window.__astraxBgTransitionUntil=0;window.__astraxExplicitUserPause=true;window.__lqNoBg=true;setTimeout(function(){window.__lqNoBg=false},6000)", null
         )
         state.pipCommand("pause()")
         state.restoreBrowserTabAfterPipClose()
@@ -276,7 +276,7 @@ class MainActivity : ComponentActivity() {
             state.inlinePlayer = false
             state.togglePipVideoFullscreenCss(false)
             state.pipCommand("pause();exit()")
-            aurexWeb()?.let { w ->
+            astraxWeb()?.let { w ->
                 w.backgroundMediaActive = false
                 w.pipLowPower = false
             }
@@ -463,7 +463,7 @@ class MainActivity : ComponentActivity() {
             // A moving accent re-themes the whole tree on every frame, which is what made tab
             // switches and page loads stutter. Land on the colour in a single frame instead.
             val accent = targetAccent
-            AurexTheme(
+            AstraXTheme(
                 accent = accent,
                 glass = state.glass,
                 haptics = state.haptics,
@@ -609,7 +609,7 @@ class MainActivity : ComponentActivity() {
             if (fullBounds && wantLand == nowLand) {
                 cancelPendingPipOrientRuns()
                 state.inlinePipExpandSettling = false
-                aurexWeb()?.reattachVideoSurface(forceVisibilityBounce = true)
+                astraxWeb()?.reattachVideoSurface(forceVisibilityBounce = true)
                 state.pipCommand("revive(false)")
             }
         }
@@ -650,7 +650,7 @@ class MainActivity : ComponentActivity() {
                     pipExpandOrientRun = null
                     if (requestedOrientation != targetOrient) requestedOrientation = targetOrient
                     state.inlinePipExpandSettling = false
-                    aurexWeb()?.reattachVideoSurface(forceVisibilityBounce = true)
+                    astraxWeb()?.reattachVideoSurface(forceVisibilityBounce = true)
                     state.pipCommand("revive(false)")
                     return
                 }
@@ -670,7 +670,7 @@ class MainActivity : ComponentActivity() {
                 val clearRun = Runnable {
                     pipExpandClearVeilRun = null
                     state.inlinePipExpandSettling = false
-                    aurexWeb()?.reattachVideoSurface(forceVisibilityBounce = true)
+                    astraxWeb()?.reattachVideoSurface(forceVisibilityBounce = true)
                     state.pipCommand("revive(false)")
                 }
                 pipExpandClearVeilRun = clearRun
@@ -759,8 +759,8 @@ class MainActivity : ComponentActivity() {
 
     private fun applyPlayerOpenTransition(orientChanges: Boolean = true) {
         if (PerfTier.low) return
-        val enterRes = if (orientChanges) R.anim.aurex_player_land_enter else R.anim.aurex_player_port_enter
-        val exitRes = if (orientChanges) R.anim.aurex_player_land_exit else R.anim.aurex_player_port_exit
+        val enterRes = if (orientChanges) R.anim.astrax_player_land_enter else R.anim.astrax_player_port_enter
+        val exitRes = if (orientChanges) R.anim.astrax_player_land_exit else R.anim.astrax_player_port_exit
         if (Build.VERSION.SDK_INT >= 34) {
             runCatching {
                 overrideActivityTransition(
@@ -959,12 +959,12 @@ class MainActivity : ComponentActivity() {
             return b.build()
         }
         val current  = pipTargetTab()
-        val isPlaying = current?.videoPlaying == true || (current?.web as? AurexWebView)?.isMediaPlaying == true
+        val isPlaying = current?.videoPlaying == true || (current?.web as? AstraXWebView)?.isMediaPlaying == true
         val builder  = PictureInPictureParams.Builder()
             .setAspectRatio(PipSupport.aspect(current?.videoWidth ?: 0, current?.videoHeight ?: 0))
             .setActions(pipActions(isPlaying))
         // Smooth Android 12+ zoom-into-PiP source rect for BOTH InlinePlayer AND normal web videos!
-        val srcRect = if (state.inlinePlayer) inlineVideoRect(current) else aurexWeb()?.videoRectInWindow
+        val srcRect = if (state.inlinePlayer) inlineVideoRect(current) else astraxWeb()?.videoRectInWindow
         srcRect?.let { builder.setSourceRectHint(it) }
         PipSupport.applyMeta(builder, current?.title, current?.url?.let { hostOf(it) })
 
@@ -1050,7 +1050,7 @@ class MainActivity : ComponentActivity() {
         if (isInPictureInPictureMode) return true
         suppressPip = false
         state.allowMediaResume()
-        aurexWeb()?.armBackgroundTransition(5_200L, forcePlaying = true)
+        astraxWeb()?.armBackgroundTransition(5_200L, forcePlaying = true)
         if (inline) state.pipCommand("armTransition(5200)")
         else state.pipCommand("armTransition(5200);p.enter&&p.enter(true);p.resume&&p.resume()")
         // Hide controls immediately so Compose renders a pure video frame BEFORE entering PiP!
@@ -1115,7 +1115,7 @@ class MainActivity : ComponentActivity() {
             // Arm media + reduce page to video BEFORE the Home-swipe PiP animation begins (zero pause / zero chrome flash!)
             state.pipEntering = true
             state.allowMediaResume()
-            aurexWeb()?.armBackgroundTransition(5_200L, forcePlaying = true)
+            astraxWeb()?.armBackgroundTransition(5_200L, forcePlaying = true)
             if (!state.inlinePlayer) state.pipCommand("armTransition(5200);p.enter&&p.enter(true);p.resume&&p.resume()")
             window?.decorView?.postDelayed({
                 if (!isDestroyed && !isInPictureInPictureMode) {
@@ -1140,7 +1140,7 @@ class MainActivity : ComponentActivity() {
         if (MediaCoordinator.activeOwner == MediaOwner.PLAYER_VIDEO || MediaCoordinator.activeOwner == MediaOwner.AUDIO_ENGINE) {
             return false
         }
-        val webPlaying = (tab.web as? AurexWebView)?.isMediaPlaying == true
+        val webPlaying = (tab.web as? AstraXWebView)?.isMediaPlaying == true
         if (state.inlinePlayer) return tab.videoPlaying || webPlaying
         if (isPureAudioSite(tab.url)) return false
         val playing = tab.videoPlaying || (tab.videoActive && webPlaying)
@@ -1174,12 +1174,12 @@ class MainActivity : ComponentActivity() {
         val tab = pipTargetTab() ?: return false
         val autoEnter = autoPipReady(tab)
         if (autoEnter) {
-            aurexWeb()?.armBackgroundTransition(5_200L, forcePlaying = true)
+            astraxWeb()?.armBackgroundTransition(5_200L, forcePlaying = true)
             return enterBrowserPip()
         }
         if (!fromPause) {
             if (state.backgroundPlay) {
-                if (tab.videoPlaying || tab.audioPlaying) aurexWeb()?.armBackgroundTransition(5_200L, forcePlaying = true)
+                if (tab.videoPlaying || tab.audioPlaying) astraxWeb()?.armBackgroundTransition(5_200L, forcePlaying = true)
             } else {
                 state.pauseActiveMediaForBackground()
             }
@@ -1260,15 +1260,15 @@ class MainActivity : ComponentActivity() {
         /** A video must play this long before leaving the app auto-enters PiP (skips ads / previews). */
         const val AUTO_PIP_STABLE_MS = 600L
         /** String extra of a notification tap: "downloads" (download card) or "media" (player card). */
-        const val EXTRA_OPEN = "aurex_open"
-        const val EXTRA_RESUME_VIDEO_URL = "aurex_resume_video_url"
-        const val EXTRA_RESUME_VIDEO_MS = "aurex_resume_video_ms"
-        const val EXTRA_RESUME_VIDEO_DESKTOP = "aurex_resume_video_desktop"
-        const val EXTRA_RESUME_VIDEO_SPEED = "aurex_resume_video_speed"
-        const val EXTRA_RESUME_VIDEO_FULLSCREEN = "aurex_resume_video_fullscreen"
-        const val EXTRA_RESUME_RETURN_TO_HUB = "aurex_resume_return_hub"
-        const val EXTRA_RESUME_PREFER_LANDSCAPE = "aurex_resume_prefer_landscape"
-        const val EXTRA_PLAYER_TRANSITION = "aurex_player_transition"
+        const val EXTRA_OPEN = "astrax_open"
+        const val EXTRA_RESUME_VIDEO_URL = "astrax_resume_video_url"
+        const val EXTRA_RESUME_VIDEO_MS = "astrax_resume_video_ms"
+        const val EXTRA_RESUME_VIDEO_DESKTOP = "astrax_resume_video_desktop"
+        const val EXTRA_RESUME_VIDEO_SPEED = "astrax_resume_video_speed"
+        const val EXTRA_RESUME_VIDEO_FULLSCREEN = "astrax_resume_video_fullscreen"
+        const val EXTRA_RESUME_RETURN_TO_HUB = "astrax_resume_return_hub"
+        const val EXTRA_RESUME_PREFER_LANDSCAPE = "astrax_resume_prefer_landscape"
+        const val EXTRA_PLAYER_TRANSITION = "astrax_player_transition"
 
         /**
          * Synchronously prepares MainActivity when switching from one video in System PiP to a DIFFERENT video:
@@ -1378,7 +1378,7 @@ class MainActivity : ComponentActivity() {
                 state.promoteMiniPipForSystemPip()
             }
             state.allowMediaResume()
-            aurexWeb()?.let { w ->
+            astraxWeb()?.let { w ->
                 w.backgroundMediaActive = true
                 w.pipLowPower = true
                 w.armBackgroundTransition(5_200L, forcePlaying = true)
@@ -1396,7 +1396,7 @@ class MainActivity : ComponentActivity() {
             for (delayMs in longArrayOf(180L, 480L, 1_050L)) {
                 window?.decorView?.postDelayed({
                     if (this@MainActivity.isInPictureInPictureMode) {
-                        aurexWeb()?.let { w -> w.onResume(); w.resumeTimers() }
+                        astraxWeb()?.let { w -> w.onResume(); w.resumeTimers() }
                         state.pipCommand("resume()")
                     }
                 }, delayMs)
@@ -1417,7 +1417,7 @@ class MainActivity : ComponentActivity() {
                 state.inlinePlayer = false
                 state.togglePipVideoFullscreenCss(false)
                 state.pipCommand("pause();exit()")
-                aurexWeb()?.let { w ->
+                astraxWeb()?.let { w ->
                     w.backgroundMediaActive = false
                     w.pipLowPower = false
                 }
@@ -1470,14 +1470,14 @@ class MainActivity : ComponentActivity() {
             // for 4 s a transient "no video" from the page's re-layout is ignored and the stable-play
             // clock is pre-filled, so Home / the PiP button / auto-enter work again at once.
             val retTab = state.tabs.getOrNull(state.current)
-            val wasPlaying = retTab?.videoPlaying == true || aurexWeb()?.isMediaPlaying == true
+            val wasPlaying = retTab?.videoPlaying == true || astraxWeb()?.isMediaPlaying == true
             if (wasPlaying) {
                 state.allowMediaResume()
                 state.pipTrustUntil = System.currentTimeMillis() + 4_500L
                 retTab?.videoPlayingStableSince = System.currentTimeMillis() - AUTO_PIP_STABLE_MS
-                aurexWeb()?.armBackgroundTransition(4_200L, forcePlaying = true)
+                astraxWeb()?.armBackgroundTransition(4_200L, forcePlaying = true)
             }
-            aurexWeb()?.let { w ->
+            astraxWeb()?.let { w ->
                 w.pipLowPower = false
                 w.onReturnFromPip(keepTransition = wasPlaying)
             }
@@ -1521,7 +1521,7 @@ class MainActivity : ComponentActivity() {
                     // Real fullscreen bounds ALREADY match target orientation (direct PiP -> Landscape succeeded)!
                     state.inlinePipExpandSettling = false
                     if (requestedOrientation != targetOrient) requestedOrientation = targetOrient
-                    aurexWeb()?.reattachVideoSurface(forceVisibilityBounce = true)
+                    astraxWeb()?.reattachVideoSurface(forceVisibilityBounce = true)
                 } else {
                     // Never trust a 16:9 PiP window's stale newConfig.orientation! Verify actual post-EXIT_PIP bounds!
                     state.inlinePipExpandSettling = true
@@ -1606,7 +1606,7 @@ class MainActivity : ComponentActivity() {
         if (audioMode && ::state.isInitialized) {
             audioMode = false
             if (!LocalVideoPip.active) {
-                aurexWeb()?.pipLowPower = false
+                astraxWeb()?.pipLowPower = false
                 state.pipCommand("exit()")
             }
         }
@@ -1617,7 +1617,7 @@ class MainActivity : ComponentActivity() {
             state.onAppForegrounded()
             PlayerSync.onHostResumed()
             if (state.inlinePlayer && !isInPictureInPictureMode) {
-                aurexWeb()?.let { w ->
+                astraxWeb()?.let { w ->
                     w.visibility = android.view.View.VISIBLE
                     w.reattachVideoSurface()
                 }
@@ -1721,11 +1721,11 @@ class MainActivity : ComponentActivity() {
         if (LocalVideoPip.expandingFromSystemPip) {
             LocalVideoPip.markExpandingFromSystemPip(false)
         }
-        // When leaving Aurex with no PiP / background media active, pause idle WebViews so background
+        // When leaving AstraX with no PiP / background media active, pause idle WebViews so background
         // webpages never burn CPU/battery or heat the phone while minimized or screen-off.
         if (::state.isInitialized) {
             val inPip = Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode
-            val keepBgMedia = inPip || audioMode || OnlineVideoPip.active || (state.backgroundPlay && state.tabs.any { it.videoPlaying || it.audioPlaying || (it.web as? AurexWebView)?.backgroundMediaActive == true })
+            val keepBgMedia = inPip || audioMode || OnlineVideoPip.active || (state.backgroundPlay && state.tabs.any { it.videoPlaying || it.audioPlaying || (it.web as? AstraXWebView)?.backgroundMediaActive == true })
             state.onAppBackgrounded(keepMedia = keepBgMedia)
         }
     }

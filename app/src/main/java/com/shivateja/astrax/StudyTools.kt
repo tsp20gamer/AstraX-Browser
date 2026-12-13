@@ -66,7 +66,7 @@ var FONTS={
  mono:'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 };
 
-document.head&&document.head.querySelectorAll('style[id="aurex-dark"],style[id="aurex-light"]').forEach(function(e){e.remove();});
+document.head&&document.head.querySelectorAll('style[id="astrax-dark"],style[id="astrax-light"]').forEach(function(e){e.remove();});
 document.body.innerHTML='';
 var st=document.createElement('style');
 st.id='__axReaderStyle';
@@ -393,7 +393,7 @@ internal object BookmarkCodec {
         val sb = StringBuilder()
         sb.append("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n")
         sb.append("<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n")
-        sb.append("<TITLE>Aurex Bookmarks</TITLE>\n<H1>Aurex Bookmarks</H1>\n<DL><p>\n")
+        sb.append("<TITLE>AstraX Bookmarks</TITLE>\n<H1>AstraX Bookmarks</H1>\n<DL><p>\n")
         val grouped = LinkedHashMap<String, MutableList<Bookmark>>()
         bookmarks.forEach { b -> grouped.getOrPut(b.folder.trim()) { ArrayList() }.add(b) }
         grouped[""]?.forEach { b ->

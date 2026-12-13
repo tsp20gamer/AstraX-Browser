@@ -1,4 +1,4 @@
-# Aurex Browser bundled blocklist — one domain per line (0.0.0.0 or 127.0.0.1 prefix allowed)
+# AstraX Browser bundled blocklist — one domain per line (0.0.0.0 or 127.0.0.1 prefix allowed)
 0.0.0.0 doubleclick.net
 0.0.0.0 googlesyndication.com
 0.0.0.0 googleadservices.com

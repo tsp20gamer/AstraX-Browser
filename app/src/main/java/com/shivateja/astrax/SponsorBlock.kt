@@ -97,7 +97,7 @@ internal data class SbConfig(
  *  - Uses SHA-256 4-hex-char prefix endpoint (`/api/skipSegments/{prefix}`) so full video IDs stay private.
  *  - Supports all 8 official categories with per-category actions (Auto-skip, Manual skip, Seekbar only, Off).
  *  - Supports Channel Whitelist, Minimum Duration, Skip Once, Shorts toggle, Custom API Server, Stats,
- *    Seekbar Markers, Undo Skip pill, and full JSON Import/Export (Aurex & ReVanced/official formats).
+ *    Seekbar Markers, Undo Skip pill, and full JSON Import/Export (AstraX & ReVanced/official formats).
  *  - Always delivers [fetch] results on the main thread for 100% Compose & WebView thread safety.
  */
 internal object SponsorBlock {
@@ -139,7 +139,7 @@ internal object SponsorBlock {
     private val cache = LruCache<String, List<Segment>>(64)
     private val failedAt = ConcurrentHashMap<String, Long>()
     private val inFlight = ConcurrentHashMap<String, MutableList<(List<Segment>) -> Unit>>()
-    private val io = Executors.newFixedThreadPool(2) { r -> Thread(r, "aurex-sb").apply { isDaemon = true } }
+    private val io = Executors.newFixedThreadPool(2) { r -> Thread(r, "astrax-sb").apply { isDaemon = true } }
     private var cachedConfig: SbConfig? = null
 
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("liquid", Context.MODE_PRIVATE)
@@ -262,7 +262,7 @@ internal object SponsorBlock {
             .put("skippedCount", cfg.skippedCount)
             .put("timeSavedSec", Math.round(cfg.timeSavedSec * 10.0) / 10.0)
         return JSONObject()
-            .put("format", "aurex-sponsorblock")
+            .put("format", "astrax-sponsorblock")
             .put("version", 1)
             .put("enabled", cfg.enabled)
             .put("showToast", cfg.showToast)
@@ -292,8 +292,9 @@ internal object SponsorBlock {
         val trimmed = raw.removePrefix("\uFEFF").trim()
         if (!trimmed.startsWith("{")) return null
         val obj = runCatching { JSONObject(trimmed) }.getOrNull() ?: return null
-        // Must look like either Aurex SponsorBlock JSON or official/ReVanced SponsorBlock JSON
+        // Must look like either AstraX SponsorBlock JSON or official/ReVanced SponsorBlock JSON
         val looksValid = obj.has("categories") || obj.has("categorySelections") ||
+            obj.optString("format").equals("astrax-sponsorblock", true) ||
             obj.optString("format").equals("aurex-sponsorblock", true) ||
             obj.has("enabled") || obj.has("apiServer") || obj.has("whitelist")
         if (!looksValid) return null
@@ -301,7 +302,7 @@ internal object SponsorBlock {
         val base = fallback ?: SbConfig()
         val acts = LinkedHashMap<String, SbAction>(base.actions)
 
-        // 1. Aurex native `categories` object: { "sponsor": "skip", ... }
+        // 1. AstraX native `categories` object: { "sponsor": "skip", ... }
         obj.optJSONObject("categories")?.let { cats ->
             SbCategory.values().forEach { cat ->
                 if (cats.has(cat.id)) {
@@ -451,7 +452,7 @@ internal object SponsorBlock {
         val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             connectTimeout = 4_500
             readTimeout = 5_000
-            setRequestProperty("User-Agent", "AurexBrowser/4.2.0")
+            setRequestProperty("User-Agent", "AstraXBrowser/4.2.2")
             setRequestProperty("Accept", "application/json")
         }
         return try {
@@ -665,7 +666,7 @@ function tick(){
      window.__axSbDone[k]=1;
      var backTo=seg.s;
      seekTo(v,seg.e);
-     try{if(window.AurexMedia&&window.AurexMedia.sbSkipped)window.AurexMedia.sbSkipped(seg.l||'Sponsor',Math.max(0,seg.e-t),!!o.toast,backTo);}catch(e){}
+     try{if(window.AstraXMedia&&window.AstraXMedia.sbSkipped)window.AstraXMedia.sbSkipped(seg.l||'Sponsor',Math.max(0,seg.e-t),!!o.toast,backTo);}catch(e){}
      window.__axSbUndo={t:backTo,k:k,until:now+4500};
      window.__axSbManIdx=-1;
      showPill('Undo '+(seg.l||'Skip'),seg.c,function(){
@@ -686,7 +687,7 @@ function tick(){
         window.__axSbManIdx=-1;
         hidePill();
         seekTo(v,segRef.e);
-        try{if(window.AurexMedia&&window.AurexMedia.sbSkipped)window.AurexMedia.sbSkipped(segRef.l||'Sponsor',Math.max(0,segRef.e-v.currentTime),!!o.toast,segRef.s);}catch(e){}
+        try{if(window.AstraXMedia&&window.AstraXMedia.sbSkipped)window.AstraXMedia.sbSkipped(segRef.l||'Sponsor',Math.max(0,segRef.e-v.currentTime),!!o.toast,segRef.s);}catch(e){}
        });
       })(seg,i);
      }

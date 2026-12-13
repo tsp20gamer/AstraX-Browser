@@ -316,8 +316,8 @@ internal fun TabsPanel(s: BrowserState, onClose: () -> Unit, onPrivateChanged: (
                             Box(
                                 Modifier
                                     .animateItem(
-                                        fadeInSpec = if (PerfTier.low) tween(90) else tween(175, easing = AurexMotion.EaseApple),
-                                        fadeOutSpec = if (PerfTier.low) tween(80) else tween(145, easing = AurexMotion.EaseExit),
+                                        fadeInSpec = if (PerfTier.low) tween(90) else tween(175, easing = AstraXMotion.EaseApple),
+                                        fadeOutSpec = if (PerfTier.low) tween(80) else tween(145, easing = AstraXMotion.EaseExit),
                                         placementSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
                                     )
                                     .trackRow(tab.id, dragSel)
@@ -403,8 +403,8 @@ internal fun TabsPanel(s: BrowserState, onClose: () -> Unit, onPrivateChanged: (
                             Box(
                                 Modifier
                                     .animateItem(
-                                        fadeInSpec = if (PerfTier.low) tween(90) else tween(175, easing = AurexMotion.EaseApple),
-                                        fadeOutSpec = if (PerfTier.low) tween(80) else tween(145, easing = AurexMotion.EaseExit),
+                                        fadeInSpec = if (PerfTier.low) tween(90) else tween(175, easing = AstraXMotion.EaseApple),
+                                        fadeOutSpec = if (PerfTier.low) tween(80) else tween(145, easing = AstraXMotion.EaseExit),
                                         placementSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
                                     )
                                     .trackRow(tab.id, dragSel)
@@ -471,7 +471,7 @@ internal fun TabsPanel(s: BrowserState, onClose: () -> Unit, onPrivateChanged: (
                 val memSub = "${modeTabs.size} ${if (modeTabs.size == 1) "tab" else "tabs"} · ${memStats.appRamMb} MB"
                 AnimatedContent(
                     targetState = selecting,
-                    transitionSpec = { fadeIn(tween(165, easing = AurexMotion.EaseApple)) togetherWith fadeOut(tween(105, easing = AurexMotion.EaseExit)) },
+                    transitionSpec = { fadeIn(tween(165, easing = AstraXMotion.EaseApple)) togetherWith fadeOut(tween(105, easing = AstraXMotion.EaseExit)) },
                     label = "tabsHeader"
                 ) { isSel ->
                     if (isSel) {
@@ -1683,8 +1683,8 @@ private fun RecentlyClosedDialog(
                 .fillMaxWidth()
                 .weight(1f, fill = false),
             transitionSpec = {
-                fadeIn(tween(150, easing = AurexMotion.EaseApple)) togetherWith
-                    fadeOut(tween(100, easing = AurexMotion.EaseExit))
+                fadeIn(tween(150, easing = AstraXMotion.EaseApple)) togetherWith
+                    fadeOut(tween(100, easing = AstraXMotion.EaseExit))
             },
             label = "recentlyClosedBody"
         ) { empty ->
@@ -2024,7 +2024,7 @@ internal fun SplitScreenView(
         // Layer 2: Centered Minimal Pill Handle (generous 36dp touch zone for effortless tap & resize drag!)
         val handleScale = animateFloatAsState(
             if (dividerDragging) 1.18f else 1f,
-            AurexMotion.SpringSnappy,
+            AstraXMotion.SpringSnappy,
             label = "splitHandleScale"
         )
         val handleHitW = if (horizontal) 36.dp else 112.dp
@@ -2109,10 +2109,10 @@ internal fun SplitScreenView(
         var pillH by remember { mutableFloatStateOf(0f) }
         AnimatedVisibility(
             visible = pillMenuOpen,
-            enter = fadeIn(tween(130, easing = AurexMotion.EaseApple)) +
-                scaleIn(AurexMotion.SpringBloom, initialScale = 0.84f),
-            exit = fadeOut(tween(110, easing = AurexMotion.EaseExit)) +
-                scaleOut(tween(115, easing = AurexMotion.EaseExit), targetScale = 0.88f),
+            enter = fadeIn(tween(130, easing = AstraXMotion.EaseApple)) +
+                scaleIn(AstraXMotion.SpringBloom, initialScale = 0.84f),
+            exit = fadeOut(tween(110, easing = AstraXMotion.EaseExit)) +
+                scaleOut(tween(115, easing = AstraXMotion.EaseExit), targetScale = 0.88f),
             modifier = Modifier
                 .align(if (horizontal) Alignment.CenterStart else Alignment.TopCenter)
                 .onSizeChanged {
@@ -2305,8 +2305,8 @@ internal fun QuickTabTray(
     // Zero-overhead gate: when closed, QuickTabTray allocates 0 lists and observes 0 tab mutations!
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(if (PerfTier.low) 100 else 170, easing = AurexMotion.EaseApple)),
-        exit = fadeOut(tween(if (PerfTier.low) 90 else 140, easing = AurexMotion.EaseExit))
+        enter = fadeIn(tween(if (PerfTier.low) 100 else 170, easing = AstraXMotion.EaseApple)),
+        exit = fadeOut(tween(if (PerfTier.low) 90 else 140, easing = AstraXMotion.EaseExit))
     ) {
         QuickTabTrayBody(
             visible = visible,
@@ -2394,7 +2394,7 @@ private fun QuickTabTrayBody(
     val modalBlockingTray = showClosedSheet || showBulkGroup || creatingGroup || confirmCloseAll
     val trayScrimAlphaState = animateFloatAsState(
         targetValue = if (modalBlockingTray) 0f else 1f,
-        animationSpec = tween(120, easing = AurexMotion.EaseApple),
+        animationSpec = tween(120, easing = AstraXMotion.EaseApple),
         label = "quickTrayScrimA"
     )
     val trayScrimCol = scrim(if (dark) 0.34f else 0.22f)
@@ -2429,14 +2429,14 @@ private fun QuickTabTrayBody(
                 ) + scaleIn(
                     animationSpec = spring(dampingRatio = 0.80f, stiffness = 450f),
                     initialScale = 0.93f
-                ) + fadeIn(tween(160, easing = AurexMotion.EaseApple)),
+                ) + fadeIn(tween(160, easing = AstraXMotion.EaseApple)),
                 exit = slideOutVertically(
-                    animationSpec = tween(150, easing = AurexMotion.EaseExit),
+                    animationSpec = tween(150, easing = AstraXMotion.EaseExit),
                     targetOffsetY = { if (s.barTop) -it / 3 else it / 3 }
                 ) + scaleOut(
-                    animationSpec = tween(140, easing = AurexMotion.EaseExit),
+                    animationSpec = tween(140, easing = AstraXMotion.EaseExit),
                     targetScale = 0.95f
-                ) + fadeOut(tween(130, easing = AurexMotion.EaseExit))
+                ) + fadeOut(tween(130, easing = AstraXMotion.EaseExit))
             ) {
                 val trayDragState = rememberGlassWindowDragState()
                 val trayHandleMod = Modifier.liquidWindowHandle(
@@ -2494,8 +2494,8 @@ private fun QuickTabTrayBody(
                     AnimatedContent(
                         targetState = selecting,
                         transitionSpec = {
-                            fadeIn(tween(150, easing = AurexMotion.EaseApple)) togetherWith
-                                fadeOut(tween(100, easing = AurexMotion.EaseExit))
+                            fadeIn(tween(150, easing = AstraXMotion.EaseApple)) togetherWith
+                                fadeOut(tween(100, easing = AstraXMotion.EaseExit))
                         },
                         label = "quickTrayHeader"
                     ) { isSel ->
@@ -2649,8 +2649,8 @@ private fun QuickTabTrayBody(
                                 Box(
                                     Modifier
                                         .animateItem(
-                                        fadeInSpec = if (PerfTier.low) tween(90) else tween(175, easing = AurexMotion.EaseApple),
-                                        fadeOutSpec = if (PerfTier.low) tween(80) else tween(145, easing = AurexMotion.EaseExit),
+                                        fadeInSpec = if (PerfTier.low) tween(90) else tween(175, easing = AstraXMotion.EaseApple),
+                                        fadeOutSpec = if (PerfTier.low) tween(80) else tween(145, easing = AstraXMotion.EaseExit),
                                         placementSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
                                     )
                                         .trackRow(t.id, dragSel)
@@ -2709,8 +2709,8 @@ private fun QuickTabTrayBody(
                                 Box(
                                     Modifier
                                         .animateItem(
-                                        fadeInSpec = if (PerfTier.low) tween(90) else tween(175, easing = AurexMotion.EaseApple),
-                                        fadeOutSpec = if (PerfTier.low) tween(80) else tween(145, easing = AurexMotion.EaseExit),
+                                        fadeInSpec = if (PerfTier.low) tween(90) else tween(175, easing = AstraXMotion.EaseApple),
+                                        fadeOutSpec = if (PerfTier.low) tween(80) else tween(145, easing = AstraXMotion.EaseExit),
                                         placementSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
                                     )
                                         .trackRow(t.id, dragSel)
@@ -2743,8 +2743,8 @@ private fun QuickTabTrayBody(
                     AnimatedContent(
                         targetState = selecting,
                         transitionSpec = {
-                            fadeIn(tween(150, easing = AurexMotion.EaseApple)) togetherWith
-                                fadeOut(tween(100, easing = AurexMotion.EaseExit))
+                            fadeIn(tween(150, easing = AstraXMotion.EaseApple)) togetherWith
+                                fadeOut(tween(100, easing = AstraXMotion.EaseExit))
                         },
                         label = "quickTrayBottom"
                     ) { isSel ->

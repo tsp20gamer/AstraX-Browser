@@ -5,7 +5,7 @@ package com.shivateja.astrax
  *
  *  - ZERO `html { filter: invert(1) }` pixel inversion: photos, posters, thumbnails, videos & brand accents stay 100% original RGB.
  *  - TRUE FRAME-0 DARK LOADING (ZERO light-to-dark flash, even on cross-origin CDN stylesheets like Dribbble/Next.js):
- *      1. Scoped Pre-Paint Dark Blanket (`#aurex-dark-pre` using `:not([data-ad-done])`) injected at 0ms document-start:
+ *      1. Scoped Pre-Paint Dark Blanket (`#astrax-dark-pre` using `:not([data-ad-done])`) injected at 0ms document-start:
  *         every structural container, header, nav, search input, card, and button is born dark on Frame 0 while
  *         `<img>`, `<video>`, `<picture>`, `<canvas>`, and `<svg>` stay 100% untouched.
  *      2. Stylesheet-Aware Atomic Handover (`withPreDisabled` + `hasPendingSheets()`):
@@ -46,16 +46,16 @@ internal object DarkEngine {
     fun hostKey(host: String?): String = host.orEmpty().lowercase().removePrefix("www.")
 
     fun fastApplyJs(cfgJson: String): String =
-        "(function(){if(window.__aurexDark){window.__aurexDark.apply($cfgJson);return 1;}return 0;})()"
+        "(function(){if(window.__astraxDark){window.__astraxDark.apply($cfgJson);return 1;}return 0;})()"
 
     fun applyJs(cfgJson: String): String =
-        "(function(){if(!window.__aurexDark){$JS}if(window.__aurexDark){window.__aurexDark.apply($cfgJson);}})();"
+        "(function(){if(!window.__astraxDark){$JS}if(window.__astraxDark){window.__astraxDark.apply($cfgJson);}})();"
 
     val JS = """(function(){
-if(window.__aurexDark)return;
+if(window.__astraxDark)return;
 if(!/^https?:${'$'}/.test(location.protocol))return;
 var IS_TOP=(window===window.top);
-var H=location.hostname||'',ID='aurex-dark',PID='aurex-dark-pre',LID='aurex-light';
+var H=location.hostname||'',ID='astrax-dark',PID='astrax-dark-pre',LID='astrax-light';
 var IS_WIKI=/(^|\.)(wikipedia|wikimedia|wiktionary|wikibooks|wikiquote|wikisource)\./i.test(H);
 var cfg={on:false,light:false,nativeDark:false};
 var pushedCfg=null,hasStarted=false,lastPassAt=0,bootAt=Date.now();
@@ -72,7 +72,7 @@ var touchedEls=[];
 var patchedRules=[],disabledLinks=[],promotedRules=[],promotedLinks=[],mqls=[];
 var origMetaCs=null;
 var mo=null,lmo=null,timers=[],queueSet=new Set(),queueList=[],pumpId=0;
-var OWN_STYLE_IDS={'aurex-dark':1,'aurex-dark-pre':1,'aurex-light':1,'aurex-dc-style':1,'aurex-hide-css':1,'aurex-hide-rev':1,'aurex-shot-css':1,'__axFloatPad':1,'lq-touch':1,'lq-generic':1,'lq-cos':1,'liquid-adblock':1};
+var OWN_STYLE_IDS={'astrax-dark':1,'astrax-dark-pre':1,'astrax-light':1,'astrax-dc-style':1,'astrax-hide-css':1,'astrax-hide-rev':1,'astrax-shot-css':1,'__axFloatPad':1,'lq-touch':1,'lq-generic':1,'lq-cos':1,'liquid-adblock':1};
 var SKIP_TAGS={SCRIPT:1,STYLE:1,NOSCRIPT:1,TEMPLATE:1,META:1,LINK:1,TITLE:1,BASE:1,HEAD:1,BR:1,WBR:1,PICTURE:1,SOURCE:1,VIDEO:1,AUDIO:1,TRACK:1,CANVAS:1,IFRAME:1,EMBED:1,OBJECT:1,PARAM:1,MAP:1,AREA:1};
 var ELEVATED_TAGS={HEADER:1,NAV:1,ASIDE:1,DIALOG:1,PRE:1,CODE:1,TABLE:1,THEAD:1,TH:1,BLOCKQUOTE:1,DETAILS:1,SUMMARY:1,FOOTER:1};
 var INPUT_TAGS={INPUT:1,TEXTAREA:1,SELECT:1,OPTION:1,BUTTON:1};
@@ -87,7 +87,7 @@ var MEDIA_SEL_RE=/^(?:img|video|canvas|picture|iframe|figure)(?:[\s.:#\[]|${'$'}
 function readCfg(){
  if(pushedCfg){cfg=pushedCfg;return cfg;}
  try{
-  var API=window.AurexDark;
+  var API=window.AstraXDark;
   if(API&&typeof API.cfg==='function'){cfg=JSON.parse(API.cfg(H));return cfg;}
  }catch(e){}
  cfg={on:false,light:false,nativeDark:false};
@@ -108,8 +108,8 @@ function evalScheme(q){
  if(PCS_LIGHT.test(q))return ws==='light';
  return null;
 }
-if(origMM&&!window.__aurexMmHook){
- window.__aurexMmHook=1;
+if(origMM&&!window.__astraxMmHook){
+ window.__astraxMmHook=1;
  window.matchMedia=function(query){
   var q=String(query||'');
   var real=origMM(q);
@@ -539,7 +539,7 @@ var PRE_BLANKET_CSS=
  +'header:not([data-ad-done]),nav:not([data-ad-done]),main:not([data-ad-done]),'
  +'article:not([data-ad-done]),section:not([data-ad-done]),aside:not([data-ad-done]),'
  +'footer:not([data-ad-done]),form:not([data-ad-done]),dialog:not([data-ad-done]),'
- +'div:not([data-ad-done]):not(#aurex-dc-root):not(#aurex-dc-doc):not(#ax-dc-box),'
+ +'div:not([data-ad-done]):not(#astrax-dc-root):not(#astrax-dc-doc):not(#ax-dc-box),'
  +'ul:not([data-ad-done]),ol:not([data-ad-done]),li:not([data-ad-done]),'
  +'dl:not([data-ad-done]),dt:not([data-ad-done]),dd:not([data-ad-done]),'
  +'table:not([data-ad-done]),thead:not([data-ad-done]),tbody:not([data-ad-done]),'
@@ -898,7 +898,7 @@ function fixHeaderLogoImg(img,surf){
 /* ---- Core Semantic Per-Element Darkener (Called ONLY inside `withPreDisabled`!) ---- */
 function processEl(el,preCs){
  if(!el||el.nodeType!==1)return;
- if(el.id==='aurex-dc-root'||el.id==='aurex-dc-doc'||(el.closest&&(el.closest('#aurex-dc-root')||el.closest('#aurex-dc-doc'))))return;
+ if(el.id==='astrax-dc-root'||el.id==='astrax-dc-doc'||(el.closest&&(el.closest('#astrax-dc-root')||el.closest('#astrax-dc-doc'))))return;
  var tag=el.tagName;
  if(!tag||SKIP_TAGS[tag])return;
  if(tag==='HTML'||tag==='BODY')return;
@@ -1030,7 +1030,7 @@ function collectVisibleFirst(root,forceMode,visOut,restOut){
   var n=item[0],dep=item[1],off=item[2];
   if(!n||n.nodeType!==1)continue;
   var tg=n.tagName;
-  if(!tg||SKIP_TAGS[tg]||n.id==='aurex-dc-root'||n.id==='aurex-dc-doc')continue;
+  if(!tg||SKIP_TAGS[tg]||n.id==='astrax-dc-root'||n.id==='astrax-dc-doc')continue;
   visited++;
   var cs=null;
   if(tg!=='BODY'&&tg!=='HTML'){
@@ -1123,7 +1123,7 @@ function pumpQueue(){
 
 function runPass(forceMode,syncMs,maxEls,ignorePending){
  if(!cfg.on||!document.body)return;
- // While external CDN stylesheets are still downloading (within first 420ms), keep `#aurex-dark-pre`
+ // While external CDN stylesheets are still downloading (within first 420ms), keep `#astrax-dark-pre`
  // dark shield active and do NOT prematurely stamp `data-ad-done` on unstyled nodes!
  if(!ignorePending&&!cfg.nativeDark&&hasPendingSheets()&&(Date.now()-bootAt)<420){
   installBaseCss(true);
@@ -1197,7 +1197,7 @@ function observe(){
           },{once:true});
          }catch(el){}
         }
-       }else if(!SKIP_TAGS[tg]&&nd.id!=='aurex-dc-root'&&nd.id!=='aurex-dc-doc'){
+       }else if(!SKIP_TAGS[tg]&&nd.id!=='astrax-dc-root'&&nd.id!=='astrax-dc-doc'){
         addedRoots.push(nd);
        }
       }
@@ -1208,7 +1208,7 @@ function observe(){
        if(pageMode===2){withPreDisabled(darkenRoot);if(document.body)attrTargets.push(document.body);}
       }else if(t===document.body){
        if(pageMode===2){withPreDisabled(darkenRoot);attrTargets.push(document.body);}
-      }else if(pageMode===2&&!SKIP_TAGS[t.tagName]&&t.id!=='aurex-dc-root'&&t.id!=='aurex-dc-doc'){
+      }else if(pageMode===2&&!SKIP_TAGS[t.tagName]&&t.id!=='astrax-dc-root'&&t.id!=='astrax-dc-doc'){
        t.removeAttribute('data-ad-done');
        attrTargets.push(t);
       }
@@ -1329,7 +1329,7 @@ function start(){
  }
  begin();
 }
-window.__aurexDark={
+window.__astraxDark={
  refresh:function(){pushedCfg=null;hasStarted=false;pageMode=0;begin();},
  apply:function(c){if(c&&typeof c==='object'){pushedCfg=c;}begin();},
  detect:function(){if(cfg.on&&Date.now()-lastPassAt>120)runPass(1,14,320,true);},

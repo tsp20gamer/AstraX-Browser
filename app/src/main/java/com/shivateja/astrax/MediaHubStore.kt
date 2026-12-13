@@ -49,7 +49,7 @@ internal data class MediaEntry(
     val height: Int,
     val isVideo: Boolean,
     val albumId: Long = 0L,
-    val fromAurexDownloads: Boolean = false
+    val fromAstraXDownloads: Boolean = false
 ) {
     /** Stable Int key used by [DragSelect] for hold-and-drag multi-selection. */
     val selectId: Int get() = uri.hashCode()
@@ -119,7 +119,7 @@ internal object MediaThumbCache {
     private val localThumbDispatcher by lazy {
         val threads = when (PerfTier.tier) { PerfTier.TIER_LOW -> 2; PerfTier.TIER_BALANCED -> 3; else -> 4 }
         java.util.concurrent.Executors.newFixedThreadPool(threads) { r ->
-            Thread(r, "aurex-thumb").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }
+            Thread(r, "astrax-thumb").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }
         }.asCoroutineDispatcher()
     }
 
@@ -141,7 +141,7 @@ internal object MediaThumbCache {
     private val ytThumbExec by lazy {
         val threads = if (PerfTier.low) 1 else 3
         java.util.concurrent.Executors.newFixedThreadPool(threads) { r ->
-            Thread(r, "aurex-yt-thumb").apply { isDaemon = true; priority = Thread.NORM_PRIORITY }
+            Thread(r, "astrax-yt-thumb").apply { isDaemon = true; priority = Thread.NORM_PRIORITY }
         }
     }
     private val inflightYt = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -362,7 +362,7 @@ internal object MediaHubStore {
     private val syncMainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
     private val syncBgExec by lazy {
         java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-            Thread(r, "aurex-media-sync").apply { isDaemon = true; priority = Thread.MIN_PRIORITY + 2 }
+            Thread(r, "astrax-media-sync").apply { isDaemon = true; priority = Thread.MIN_PRIORITY + 2 }
         }
     }
     private val dimCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Int>>()
@@ -507,7 +507,7 @@ internal object MediaHubStore {
 
     /** True when [entry] can be deleted silently without Android's per-file delete popup. */
     fun canDeleteSilently(entry: MediaEntry): Boolean =
-        hasInstantDeleteAccess() || entry.fromAurexDownloads || entry.uri.startsWith("file:", true)
+        hasInstantDeleteAccess() || entry.fromAstraXDownloads || entry.uri.startsWith("file:", true)
 
     fun shouldOfferAllFilesAccess(ctx: Context, targets: List<MediaEntry>): Boolean {
         if (Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()) return false
@@ -531,7 +531,7 @@ internal object MediaHubStore {
         return false
     }
 
-    // ── Scanner (MediaStore + Aurex Downloads fallback) ──────────────────────
+    // ── Scanner (MediaStore + AstraX Downloads fallback) ──────────────────────
 
     suspend fun scan(ctx: Context): MediaScanResult = withContext(Dispatchers.IO) {
         val res = scanBlocking(ctx.applicationContext)
@@ -616,8 +616,9 @@ internal object MediaHubStore {
                                 probeDims(ctx, contentUri, dataPath)?.let { (pw, ph) -> w = pw; h = ph }
                             }
                         }
-                        val isAurex = bName.equals("AurexBrowser", true) || rel.contains("AurexBrowser", true) ||
-                            (dataPath?.contains("AurexBrowser", true) == true)
+                        val isAstraX = MediaVisibility.isBrowserFolder(bName) ||
+                            rel.split('/').any(MediaVisibility::isBrowserFolder) ||
+                            dataPath?.substringBeforeLast('/')?.split('/')?.any(MediaVisibility::isBrowserFolder) == true
                         val entry = MediaEntry(
                             id = id,
                             uri = contentUri,
@@ -632,7 +633,7 @@ internal object MediaHubStore {
                             width = w,
                             height = h,
                             isVideo = true,
-                            fromAurexDownloads = isAurex
+                            fromAstraXDownloads = isAstraX
                         )
                         seenKeys.add(dedupeKey(dataPath, title, size, true))
                         seenKeys.add("vn:${title.lowercase(Locale.US)}|$size")
@@ -703,8 +704,9 @@ internal object MediaHubStore {
                         val bKey = (if (iBId >= 0) c.getString(iBId).orEmpty() else "")
                             .ifBlank { bName.lowercase(Locale.US) }
                         val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString()
-                        val isAurex = bName.equals("AurexBrowser", true) || rel.contains("AurexBrowser", true) ||
-                            (dataPath?.contains("AurexBrowser", true) == true)
+                        val isAstraX = MediaVisibility.isBrowserFolder(bName) ||
+                            rel.split('/').any(MediaVisibility::isBrowserFolder) ||
+                            dataPath?.substringBeforeLast('/')?.split('/')?.any(MediaVisibility::isBrowserFolder) == true
                         val entry = MediaEntry(
                             id = id,
                             uri = contentUri,
@@ -720,7 +722,7 @@ internal object MediaHubStore {
                             height = 0,
                             isVideo = false,
                             albumId = albId,
-                            fromAurexDownloads = isAurex
+                            fromAstraXDownloads = isAstraX
                         )
                         seenKeys.add(dedupeKey(dataPath, title, size, false))
                         seenKeys.add("an:${title.lowercase(Locale.US)}|$size")
@@ -766,7 +768,7 @@ internal object MediaHubStore {
                 path = f.absolutePath,
                 title = title,
                 folderName = "AstraX Downloads",
-                folderKey = if (isVid) "v_aurex_dl" else "a_aurex_dl",
+                folderKey = if (isVid) "v_astrax_dl" else "a_astrax_dl",
                 durationMs = durMs,
                 sizeBytes = size,
                 dateModifiedSec = f.lastModified() / 1000L,
@@ -774,7 +776,7 @@ internal object MediaHubStore {
                 width = probed?.width ?: 0,
                 height = probed?.height ?: 0,
                 isVideo = isVid,
-                fromAurexDownloads = true
+                fromAstraXDownloads = true
             )
             if (isVid) videos.add(entry) else audios.add(entry)
         }
@@ -1541,8 +1543,8 @@ internal object MediaHubStore {
         if (PerfTier.low) return android.app.ActivityOptions.makeCustomAnimation(ctx, 0, 0).toBundle()
         val hostLandscape = ctx.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
         val orientChanges = targetLandscape != hostLandscape
-        val enterAnim = if (orientChanges) R.anim.aurex_player_land_enter else R.anim.aurex_player_port_enter
-        val exitAnim = if (orientChanges) R.anim.aurex_player_land_exit else R.anim.aurex_player_port_exit
+        val enterAnim = if (orientChanges) R.anim.astrax_player_land_enter else R.anim.astrax_player_port_enter
+        val exitAnim = if (orientChanges) R.anim.astrax_player_land_exit else R.anim.astrax_player_port_exit
         return android.app.ActivityOptions.makeCustomAnimation(ctx, enterAnim, exitAnim).toBundle()
     }
 
@@ -1555,12 +1557,12 @@ internal object MediaHubStore {
     fun launchOnlineWatch(ctx: Context, item: OnlineWatchItem) {
         val targetPage = item.pageUrl.ifBlank { item.streamUrl }
         if (targetPage.isBlank()) return
-        runCatching { Uri.parse(targetPage).host?.let { AurexDns.prewarm(it) } }
+        runCatching { Uri.parse(targetPage).host?.let { AstraXDns.prewarm(it) } }
         if (item.referer.startsWith("http", true)) {
-            runCatching { Uri.parse(item.referer).host?.let { AurexDns.prewarm(it) } }
+            runCatching { Uri.parse(item.referer).host?.let { AstraXDns.prewarm(it) } }
         }
         if (item.streamUrl.startsWith("http", true)) {
-            runCatching { Uri.parse(item.streamUrl).host?.let { AurexDns.prewarm(it) } }
+            runCatching { Uri.parse(item.streamUrl).host?.let { AstraXDns.prewarm(it) } }
         }
         // If this exact online video is ALREADY floating in Internal PiP inside AstraX Player, expand it LIVE (0ms reload)!
         if (OnlineVideoPip.active && OnlineVideoPip.matchesUrl(targetPage)) {
@@ -1641,7 +1643,7 @@ internal object MediaHubStore {
             launchOnlineWatch(ctx, item)
             return
         }
-        runCatching { Uri.parse(webTarget).host?.let { AurexDns.prewarm(it) } }
+        runCatching { Uri.parse(webTarget).host?.let { AstraXDns.prewarm(it) } }
         val openIntent = Intent(ctx, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             data = Uri.parse(webTarget)
@@ -1651,7 +1653,7 @@ internal object MediaHubStore {
                     Intent.FLAG_ACTIVITY_CLEAR_TOP
             )
         }
-        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit).toBundle()
+        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit).toBundle()
         runCatching { ctx.startActivity(openIntent, opts) }.onFailure { runCatching { ctx.startActivity(openIntent) } }
     }
 
@@ -1839,7 +1841,7 @@ internal object MediaHubStore {
             putExtra("url", entry.uri)
             putExtra("title", entry.title)
         }
-        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit).toBundle()
+        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit).toBundle()
         runCatching { ctx.startActivity(i, opts) }.onFailure { runCatching { ctx.startActivity(i) } }
     }
 
@@ -1867,7 +1869,7 @@ internal object MediaHubStore {
             putExtra("queueStart", localIdx)
             putExtra("shuffleStart", shuffle)
         }
-        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit).toBundle()
+        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit).toBundle()
         runCatching { ctx.startActivity(i, opts) }.onFailure { runCatching { ctx.startActivity(i) } }
     }
 
@@ -1917,7 +1919,7 @@ internal object MediaHubStore {
      * Deletes files silently with ZERO repeated system permission prompts whenever possible:
      *  1. file:// URIs -> direct File.delete()
      *  2. Android 11+ with All files access (`Environment.isExternalStorageManager()`) -> direct File.delete() + MediaStore purge
-     *  3. Aurex-owned MediaStore items -> direct ContentResolver.delete() (never needs consent!)
+     *  3. AstraX-owned MediaStore items -> direct ContentResolver.delete() (never needs consent!)
      *  4. External-app MediaStore items without All files access -> single batched `MediaStore.createDeleteRequest`
      */
     fun deleteEntries(ctx: Context, entries: List<MediaEntry>): MediaDeleteResult {
@@ -1950,7 +1952,7 @@ internal object MediaHubStore {
                         continue
                     }
                 }
-                // Fast silent path 2: Direct ContentResolver delete (works silently on API <= 29 & Aurex-owned items on API 30+!)
+                // Fast silent path 2: Direct ContentResolver delete (works silently on API <= 29 & AstraX-owned items on API 30+!)
                 val directOk = runCatching { ctx.contentResolver.delete(rawUri, null, null) > 0 }.getOrDefault(false)
                 if (directOk) {
                     deletedDirect++
@@ -2037,8 +2039,8 @@ internal object MediaHubStore {
     // package, wiping Video when you set Music and vice-versa. Using Android's native Open-with
     // ("Remember my choice" / "Always") chooser binds each MIME type independently so BOTH stay active!
 
-    const val PROBE_VIDEO_NAME = "aurex_default_probe.mp4"
-    const val PROBE_AUDIO_NAME = "aurex_default_probe.mp3"
+    const val PROBE_VIDEO_NAME = "astrax_default_probe.mp4"
+    const val PROBE_AUDIO_NAME = "astrax_default_probe.mp3"
 
     fun isDefaultProbeUri(uriOrUrl: String?): Boolean {
         if (uriOrUrl.isNullOrBlank()) return false

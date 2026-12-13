@@ -1,4 +1,4 @@
-! Aurex built-in rules (Adblock-Plus syntax). They work from the very first launch,
+! AstraX built-in rules (Adblock-Plus syntax). They work from the very first launch,
 ! before the downloaded lists (EasyList, EasyPrivacy, uBlock, AdGuard) have arrived.
 ! Adult-site ad / pop-under networks
 ||exosrv.com^

@@ -346,7 +346,7 @@ internal object DownloadTools {
     }
 
     private val githubApiClient: okhttp3.OkHttpClient by lazy {
-        AurexHttp.shared.newBuilder()
+        AstraXHttp.shared.newBuilder()
             .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
             .build()
@@ -491,7 +491,7 @@ internal object DownloadTools {
             val req = okhttp3.Request.Builder()
                 .url(apiUrl)
                 .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "AurexBrowser/4.2.0")
+                .header("User-Agent", "AstraXBrowser/4.2.2")
                 .build()
             githubApiClient.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) return@use null
@@ -675,13 +675,13 @@ return '';
         return if (isDirectFile || isSupportedVideo) t else null
     }
 
-    /** Opens the public Downloads/AurexBrowser folder in Android's Files app (with safe fallback). */
+    /** Opens the public Downloads/AstraXBrowser folder in Android's Files app (with safe fallback). */
     fun openDownloadsFolder(ctx: Context): Boolean {
         val intents = ArrayList<Intent>()
         if (Build.VERSION.SDK_INT >= 26) {
             val docUri = DocumentsContract.buildDocumentUri(
                 "com.android.externalstorage.documents",
-                "primary:Download/AurexBrowser"
+                "primary:Download/AstraXBrowser"
             )
             intents.add(
                 Intent(Intent.ACTION_VIEW)

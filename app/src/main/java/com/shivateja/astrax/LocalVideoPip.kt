@@ -42,7 +42,7 @@ internal data class ReclaimedLocalVideo(
 internal object LocalVideoPip {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val thumbExec = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "aurex-vpip-thumb").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+        Thread(r, "astrax-vpip-thumb").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
     }
 
     var player: ExoPlayer? = null
@@ -337,7 +337,7 @@ internal object LocalVideoPip {
         return v
     }
 
-    /** Marks the next mount as silent in-place reuse (e.g. returning from System PiP or switching Aurex windows). */
+    /** Marks the next mount as silent in-place reuse (e.g. returning from System PiP or switching AstraX windows). */
     fun markSilentReuse() {
         silentAdoptPending = true
     }

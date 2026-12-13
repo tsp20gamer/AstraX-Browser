@@ -81,11 +81,11 @@ internal object AudioEngine {
     const val ACT_TOGGLE = "com.shivateja.astrax.AUDIO_TOGGLE"
     const val ACT_NEXT = "com.shivateja.astrax.AUDIO_NEXT"
     const val ACT_CLOSE = "com.shivateja.astrax.AUDIO_CLOSE"
-    const val EXTRA_EXPECT_FGS = "aurex_audio_expect_fgs"
+    const val EXTRA_EXPECT_FGS = "astrax_audio_expect_fgs"
 
     private val main = Handler(Looper.getMainLooper())
     private val metaExec = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "aurex-audio-meta").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+        Thread(r, "astrax-audio-meta").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
     }
 
     private var appCtx: Context? = null
@@ -171,7 +171,7 @@ internal object AudioEngine {
     private fun ensureMediaSession(ctx: Context): MediaSession? {
         mediaSession?.let { return it }
         return runCatching {
-            val ms = MediaSession(ctx.applicationContext, "AurexAudioPlayer")
+            val ms = MediaSession(ctx.applicationContext, "AstraXAudioPlayer")
             @Suppress("DEPRECATION")
             ms.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
             ms.setSessionActivity(openPlayerPendingIntent(ctx))
@@ -744,7 +744,7 @@ class AudioPlaybackService : Service() {
         ensureChannel()
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, AudioEngine.CH_AUDIO)
         else @Suppress("DEPRECATION") Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
-        return b.setSmallIcon(R.drawable.ic_stat_aurex)
+        return b.setSmallIcon(R.drawable.ic_stat_astrax)
             .setContentTitle("AstraX Player")
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -918,7 +918,7 @@ class AudioPlaybackService : Service() {
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, AudioEngine.CH_AUDIO)
         else @Suppress("DEPRECATION") Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
 
-        b.setSmallIcon(R.drawable.ic_stat_aurex)
+        b.setSmallIcon(R.drawable.ic_stat_astrax)
             .setColor(tintColor)
             .setContentTitle(title)
             .setContentText(artist)

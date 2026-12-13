@@ -68,7 +68,7 @@ object Haptics {
     private var touchAttrs: Any? = null
 
     private val asyncHandler: Handler by lazy {
-        val ht = HandlerThread("aurex-haptics", Process.THREAD_PRIORITY_URGENT_DISPLAY)
+        val ht = HandlerThread("astrax-haptics", Process.THREAD_PRIORITY_URGENT_DISPLAY)
         ht.isDaemon = true
         ht.start()
         Handler(ht.looper)

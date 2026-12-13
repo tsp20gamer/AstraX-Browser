@@ -930,8 +930,8 @@ class PlayerActivity : ComponentActivity() {
             runCatching {
                 overrideActivityTransition(
                     OVERRIDE_TRANSITION_OPEN,
-                    if (crossOrientOpen) R.anim.aurex_player_land_enter else R.anim.aurex_player_port_enter,
-                    if (crossOrientOpen) R.anim.aurex_player_land_exit else R.anim.aurex_player_port_exit,
+                    if (crossOrientOpen) R.anim.astrax_player_land_enter else R.anim.astrax_player_port_enter,
+                    if (crossOrientOpen) R.anim.astrax_player_land_exit else R.anim.astrax_player_port_exit,
                     android.graphics.Color.BLACK
                 )
             }
@@ -1151,8 +1151,8 @@ class PlayerActivity : ComponentActivity() {
         hiResBytes = (heapMb * 0.40).toInt().coerceIn(96, 220) * 1024 * 1024
         // Pre-warm DNS immediately for stream & page hosts so first socket connect has 0ms DNS overhead!
         if (!isLocal) {
-            runCatching { uri.host?.let { AurexDns.prewarm(it) } }
-            pageUrl?.let { pg -> runCatching { Uri.parse(pg).host?.let { AurexDns.prewarm(it) } } }
+            runCatching { uri.host?.let { AstraXDns.prewarm(it) } }
+            pageUrl?.let { pg -> runCatching { Uri.parse(pg).host?.let { AstraXDns.prewarm(it) } } }
         }
         // Realistic initial bitrate estimate so HLS/DASH starts sharp immediately instead of crawling up from 1 Mbps!
         val initBitrate = if (!isLocal && NetworkAdvisor.isSlowOrDataSaver(this)) 3_500_000L else 12_000_000L
@@ -1450,7 +1450,7 @@ class PlayerActivity : ComponentActivity() {
         if (intent.getBooleanExtra("qualitySwitch", false) && !isLocal) beginSwitching()
 
         setContent {
-            AurexTheme(
+            AstraXTheme(
                 accent = Color(accent),
                 glass = prefs.getFloat("glass", 0.86f),
                 haptics = prefs.getBoolean("haptics", true),
@@ -1719,8 +1719,8 @@ class PlayerActivity : ComponentActivity() {
         }.build()
         val isLocalUri = isLocal || videoUrl.startsWith("file:", true) || videoUrl.startsWith("content:", true)
         if (!isLocalUri) {
-            runCatching { Uri.parse(videoUrl).host?.let { AurexDns.prewarm(it) } }
-            audioUrl?.let { au -> runCatching { Uri.parse(au).host?.let { AurexDns.prewarm(it) } } }
+            runCatching { Uri.parse(videoUrl).host?.let { AstraXDns.prewarm(it) } }
+            audioUrl?.let { au -> runCatching { Uri.parse(au).host?.let { AstraXDns.prewarm(it) } } }
         }
         val errPolicy = streamErrorPolicy()
         val vSrc: MediaSource = when {
@@ -2521,7 +2521,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun download() {
-        val app = applicationContext as? AurexApp
+        val app = applicationContext as? AstraXApp
         val manager = app?.downloads
         if (manager == null) {
             Toast.makeText(this, AppLang.translate("Download manager unavailable"), Toast.LENGTH_SHORT).show(); return
@@ -2840,7 +2840,7 @@ class PlayerActivity : ComponentActivity() {
         local -> url + "|" + (if (url.startsWith("content:", true)) externalContentSize else (runCatching { java.io.File(Uri.parse(url).path.orEmpty()).length() }.getOrNull() ?: 0L))
         // YouTube & co: the page address names the video
         resolvable && !page.isNullOrBlank() -> page
-        // blob: links (and our "blob:aurex-page" placeholder) are the same for every video: page + title tell them apart
+        // blob: links (and our "blob:astrax-page" placeholder) are the same for every video: page + title tell them apart
         url.startsWith("blob:", true) -> page.orEmpty() + "|" + title
         // plain stream / file: the link without its changing tokens, on its page
         else -> page.orEmpty() + "|" + url.substringBefore('#').substringBefore('?')
@@ -2899,8 +2899,8 @@ class PlayerActivity : ComponentActivity() {
             if (zeroCut || PerfTier.low) {
                 overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
             } else {
-                val enterRes = if (isLand) R.anim.aurex_player_land_close_enter else R.anim.aurex_player_port_close_enter
-                val exitRes = if (isLand) R.anim.aurex_player_land_close_exit else R.anim.aurex_player_port_close_exit
+                val enterRes = if (isLand) R.anim.astrax_player_land_close_enter else R.anim.astrax_player_port_close_enter
+                val exitRes = if (isLand) R.anim.astrax_player_land_close_exit else R.anim.astrax_player_port_close_exit
                 overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, enterRes, exitRes, android.graphics.Color.BLACK)
             }
         }
@@ -2913,8 +2913,8 @@ class PlayerActivity : ComponentActivity() {
             if (zeroCut || PerfTier.low) {
                 overridePendingTransition(0, 0)
             } else {
-                val enterRes = if (isLand) R.anim.aurex_player_land_close_enter else R.anim.aurex_player_port_close_enter
-                val exitRes = if (isLand) R.anim.aurex_player_land_close_exit else R.anim.aurex_player_port_close_exit
+                val enterRes = if (isLand) R.anim.astrax_player_land_close_enter else R.anim.astrax_player_port_close_enter
+                val exitRes = if (isLand) R.anim.astrax_player_land_close_exit else R.anim.astrax_player_port_close_exit
                 overridePendingTransition(enterRes, exitRes)
             }
         }
@@ -3005,10 +3005,10 @@ class PlayerActivity : ComponentActivity() {
         private const val ACTION_PIP_TOGGLE = "com.shivateja.astrax.PLAYER_PIP_TOGGLE"
         private const val ACTION_PIP_AUDIO = "com.shivateja.astrax.PLAYER_PIP_AUDIO"
         private const val ACTION_PIP_NEXT = "com.shivateja.astrax.PLAYER_PIP_NEXT"
-        const val EXTRA_FROM_NOTIF = "aurex_player_from_notif"
-        const val EXTRA_RECLAIM_PIP = "aurex_player_reclaim_pip"
-        const val EXTRA_SEAMLESS_EXPAND = "aurex_player_seamless_expand"
-        const val EXTRA_VAULT_MODE = "aurex_player_vault"
+        const val EXTRA_FROM_NOTIF = "astrax_player_from_notif"
+        const val EXTRA_RECLAIM_PIP = "astrax_player_reclaim_pip"
+        const val EXTRA_SEAMLESS_EXPAND = "astrax_player_seamless_expand"
+        const val EXTRA_VAULT_MODE = "astrax_player_vault"
         @Volatile private var liveInstance: PlayerActivity? = null
 
         /**
@@ -4153,7 +4153,7 @@ internal fun PlayerScreen(
     val cinemaBloom = remember { Animatable(if (skipInnerBloom) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (!skipInnerBloom) {
-            cinemaBloom.animateTo(1f, tween(175, easing = AurexMotion.EaseApple))
+            cinemaBloom.animateTo(1f, tween(175, easing = AstraXMotion.EaseApple))
         }
     }
     CompositionLocalProvider(LocalGlassBackdrop provides ownedPlayerBackdrop) {
@@ -4413,7 +4413,7 @@ internal fun PlayerScreen(
 
         val bridgeAlphaState = animateFloatAsState(
             targetValue = if (!overlay && bridgeUp && bridgeImage != null) 1f else 0f,
-            animationSpec = tween(durationMillis = if (PerfTier.low) 60 else 140, easing = AurexMotion.EaseEmphasizedStd),
+            animationSpec = tween(durationMillis = if (PerfTier.low) 60 else 140, easing = AstraXMotion.EaseEmphasizedStd),
             label = "playerBridgeFade"
         )
         val showBridge by remember { derivedStateOf { bridgeAlphaState.value > 0.005f } }
@@ -4729,10 +4729,10 @@ internal fun PlayerScreen(
                 AnimatedVisibility(
                     barsVisible,
                     Modifier.align(Alignment.TopCenter),
-                    enter = fadeIn(tween(if (PerfTier.low) 75 else 145, easing = AurexMotion.EaseEmphasizedStd)) +
-                        slideInVertically(tween(if (PerfTier.low) 75 else 145, easing = AurexMotion.EaseEmphasizedStd)) { -it / 6 },
-                    exit = fadeOut(tween(exitDur, easing = AurexMotion.EaseEmphasizedStd)) +
-                        slideOutVertically(tween(exitDur, easing = AurexMotion.EaseEmphasizedStd)) { -it / 6 }
+                    enter = fadeIn(tween(if (PerfTier.low) 75 else 145, easing = AstraXMotion.EaseEmphasizedStd)) +
+                        slideInVertically(tween(if (PerfTier.low) 75 else 145, easing = AstraXMotion.EaseEmphasizedStd)) { -it / 6 },
+                    exit = fadeOut(tween(exitDur, easing = AstraXMotion.EaseEmphasizedStd)) +
+                        slideOutVertically(tween(exitDur, easing = AstraXMotion.EaseEmphasizedStd)) { -it / 6 }
                 ) {
                     Box(
                         Modifier
@@ -4870,10 +4870,10 @@ internal fun PlayerScreen(
                             bottom = effBottomPad
                         )
                         .offset(y = centerOffsetY),
-                    enter = fadeIn(tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 45, easing = AurexMotion.EaseEmphasizedStd)) +
-                        scaleIn(initialScale = 0.90f, animationSpec = tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 45, easing = AurexMotion.EaseEmphasizedStd)),
-                    exit = fadeOut(tween(exitDur, easing = AurexMotion.EaseEmphasizedStd)) +
-                        scaleOut(targetScale = 0.88f, animationSpec = tween(exitDur, easing = AurexMotion.EaseEmphasizedStd))
+                    enter = fadeIn(tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 45, easing = AstraXMotion.EaseEmphasizedStd)) +
+                        scaleIn(initialScale = 0.90f, animationSpec = tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 45, easing = AstraXMotion.EaseEmphasizedStd)),
+                    exit = fadeOut(tween(exitDur, easing = AstraXMotion.EaseEmphasizedStd)) +
+                        scaleOut(targetScale = 0.88f, animationSpec = tween(exitDur, easing = AstraXMotion.EaseEmphasizedStd))
                 ) {
                     val on = playWhenReady && player.playbackState != Player.STATE_ENDED
                     if (showPlaylistBtns) {
@@ -4945,10 +4945,10 @@ internal fun PlayerScreen(
                             bottom = effBottomPad
                         )
                         .offset(y = centerOffsetY),
-                    enter = fadeIn(tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 45, easing = AurexMotion.EaseEmphasizedStd)) +
-                        scaleIn(initialScale = 0.90f, animationSpec = tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 45, easing = AurexMotion.EaseEmphasizedStd)),
-                    exit = fadeOut(tween(exitDur, easing = AurexMotion.EaseEmphasizedStd)) +
-                        scaleOut(targetScale = 0.88f, animationSpec = tween(exitDur, easing = AurexMotion.EaseEmphasizedStd))
+                    enter = fadeIn(tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 45, easing = AstraXMotion.EaseEmphasizedStd)) +
+                        scaleIn(initialScale = 0.90f, animationSpec = tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 45, easing = AstraXMotion.EaseEmphasizedStd)),
+                    exit = fadeOut(tween(exitDur, easing = AstraXMotion.EaseEmphasizedStd)) +
+                        scaleOut(targetScale = 0.88f, animationSpec = tween(exitDur, easing = AstraXMotion.EaseEmphasizedStd))
                 ) {
                     PlayerRoundButton(
                         onClick = { performSmoothRotate() },
@@ -4963,10 +4963,10 @@ internal fun PlayerScreen(
                 AnimatedVisibility(
                     barsVisible,
                     Modifier.align(Alignment.BottomCenter),
-                    enter = fadeIn(tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 25, easing = AurexMotion.EaseEmphasizedStd)) +
-                        slideInVertically(tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 25, easing = AurexMotion.EaseEmphasizedStd)) { it / 6 },
-                    exit = fadeOut(tween(exitDur, easing = AurexMotion.EaseEmphasizedStd)) +
-                        slideOutVertically(tween(exitDur, easing = AurexMotion.EaseEmphasizedStd)) { it / 6 }
+                    enter = fadeIn(tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 25, easing = AstraXMotion.EaseEmphasizedStd)) +
+                        slideInVertically(tween(if (PerfTier.low) 75 else 145, delayMillis = if (PerfTier.low) 0 else 25, easing = AstraXMotion.EaseEmphasizedStd)) { it / 6 },
+                    exit = fadeOut(tween(exitDur, easing = AstraXMotion.EaseEmphasizedStd)) +
+                        slideOutVertically(tween(exitDur, easing = AstraXMotion.EaseEmphasizedStd)) { it / 6 }
                 ) {
                     val sliderSbSegments = remember(sbSegments, duration, sbCfg.showSeekbar) {
                         if (!sbCfg.showSeekbar || sbSegments.isEmpty() || duration <= 0L) emptyList()
@@ -5692,7 +5692,7 @@ private fun PlayPauseDisc(
             if (on && runInitialMorph && !PerfTier.low) {
                 onInitialMorphDone()
                 delay(140L)
-                morph.animateTo(1f, tween(durationMillis = 180, easing = AurexMotion.EaseEmphasizedStd))
+                morph.animateTo(1f, tween(durationMillis = 180, easing = AstraXMotion.EaseEmphasizedStd))
             } else {
                 morph.snapTo(target)
             }
@@ -5707,7 +5707,7 @@ private fun PlayPauseDisc(
         if (morph.targetValue != target && morph.value != target) {
             morph.animateTo(
                 target,
-                tween(durationMillis = if (PerfTier.low) 80 else 180, easing = AurexMotion.EaseEmphasizedStd)
+                tween(durationMillis = if (PerfTier.low) 80 else 180, easing = AstraXMotion.EaseEmphasizedStd)
             )
         }
     }
@@ -5772,7 +5772,7 @@ private fun RotateToggleIcon(tint: Color = Color.White, iconSize: Dp = PlayerSiz
     LaunchedEffect(landscape) {
         if (landscape == prev) { swap.snapTo(1f); return@LaunchedEffect }
         swap.snapTo(0f)
-        swap.animateTo(1f, tween(if (PerfTier.low) 100 else 260, easing = AurexMotion.EaseEmphasizedStd))
+        swap.animateTo(1f, tween(if (PerfTier.low) 100 else 260, easing = AstraXMotion.EaseEmphasizedStd))
         prev = landscape
     }
     val showPrev by remember { derivedStateOf { swap.value < 0.995f } }

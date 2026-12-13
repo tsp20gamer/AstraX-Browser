@@ -54,14 +54,14 @@ object Favicons {
 
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val saveExec = java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
-        Thread(r, "aurex-favicon-io").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }
+        Thread(r, "astrax-favicon-io").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }
     }
     private val memory = LruCache<String, FaviconEntry>(180)
     private val failedAt = ConcurrentHashMap<String, Long>()
     private val inFlight = ConcurrentHashMap<String, CompletableDeferred<FaviconEntry?>>()
 
     private val client by lazy {
-        AurexHttp.shared.newBuilder()
+        AstraXHttp.shared.newBuilder()
             .followRedirects(true)
             .followSslRedirects(true)
             .connectTimeout(6, TimeUnit.SECONDS)

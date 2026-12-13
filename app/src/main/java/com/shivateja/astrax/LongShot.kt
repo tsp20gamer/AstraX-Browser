@@ -68,7 +68,7 @@ data class ShotResult(
 )
 
 /**
- * Aurex Universal Instant Infinite Screenshot Engine (v5):
+ * AstraX Universal Instant Infinite Screenshot Engine (v5):
  *  - Works EVERYWHERE (zero dead-end 1-screen failures!):
  *      1. Temporarily disables `#__axFloatPad` (`body::after` toolbar spacer) during measurement & capture
  *         so SPAs are never misread as 1.03-screen root-scrolling pages and screenshots have no bottom gap.
@@ -115,7 +115,7 @@ class LongShot(
 
     private val ui = Handler(Looper.getMainLooper())
     private val ioExec = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "aurex-shot-io").apply { isDaemon = true }
+        Thread(r, "astrax-shot-io").apply { isDaemon = true }
     }
     private val inFlightTiles = AtomicInteger(0)
     @Volatile private var cancelled = false
@@ -1310,7 +1310,7 @@ class LongShot(
         /** Single combined IPC for Screens 2+: sweeps any newly-stuck fixed/sticky bar AND checks lazy images! */
         const val SWEEP_AND_PENDING_JS =
             "(function(){try{" +
-                "var fx=window.__aurexFx,set=window.__aurexFxSet,se=window.__axShotEl;" +
+                "var fx=window.__astraxFx,set=window.__astraxFxSet,se=window.__axShotEl;" +
                 "var vh=window.innerHeight||800,vw=window.innerWidth||400;" +
                 "if(fx&&set){" +
                 "var cand=document.querySelectorAll('header,nav,aside,[class*=\"sticky\" i],[class*=\"fixed\" i],[class*=\"floating\" i],[style*=\"fixed\" i],[style*=\"sticky\" i]');" +
@@ -1336,11 +1336,11 @@ class LongShot(
         const val PREPARE_PAGE_JS =
             "(function(){try{" +
                 "var fp=document.getElementById('__axFloatPad');if(fp&&!fp.disabled){fp.disabled=true;window.__axShotFp=1;}" +
-                "if(!document.getElementById('aurex-shot-css')){" +
-                "var st=document.createElement('style');st.id='aurex-shot-css';" +
+                "if(!document.getElementById('astrax-shot-css')){" +
+                "var st=document.createElement('style');st.id='astrax-shot-css';" +
                 "st.textContent='html,body,*{scroll-behavior:auto!important;scroll-snap-type:none!important;overscroll-behavior:none!important;}body,section,div,main,article{background-attachment:scroll!important;}';" +
                 "(document.head||document.documentElement).appendChild(st);}" +
-                "window.__aurexFx=window.__aurexFx||[];window.__aurexFxSet=window.__aurexFxSet||new WeakSet();" +
+                "window.__astraxFx=window.__astraxFx||[];window.__astraxFxSet=window.__astraxFxSet||new WeakSet();" +
                 "var se=window.__axShotEl,vh=window.innerHeight||800,vw=window.innerWidth||400,els=document.querySelectorAll('body *');" +
                 "for(var i=0;i<els.length&&i<3500;i++){" +
                 "var el=els[i];if(se&&se!==window&&(el===se||el.contains(se)))continue;" +
@@ -1350,15 +1350,15 @@ class LongShot(
                 "if(r.width<=0||r.height<=0)continue;" +
                 "if(r.height>vh*0.48&&r.width>vw*0.65)continue;" +
                 "if(el.querySelector&&el.querySelector('main,article'))continue;" +
-                "if(!window.__aurexFxSet.has(el)){" +
-                "window.__aurexFxSet.add(el);" +
-                "window.__aurexFx.push([el,el.style.getPropertyValue('visibility'),el.style.getPropertyPriority('visibility')]);}" +
+                "if(!window.__astraxFxSet.has(el)){" +
+                "window.__astraxFxSet.add(el);" +
+                "window.__astraxFx.push([el,el.style.getPropertyValue('visibility'),el.style.getPropertyPriority('visibility')]);}" +
                 "if(p==='fixed'&&r.top>vh*0.62&&r.height<vh*0.30){el.style.setProperty('visibility','hidden','important');}" +
                 "}}catch(x){}})()"
 
         const val FIXED_HIDE_JS =
             "(function(){try{" +
-                "window.__aurexFx=window.__aurexFx||[];window.__aurexFxSet=window.__aurexFxSet||new WeakSet();" +
+                "window.__astraxFx=window.__astraxFx||[];window.__astraxFxSet=window.__astraxFxSet||new WeakSet();" +
                 "var se=window.__axShotEl,vh=window.innerHeight||800,vw=window.innerWidth||400,els=document.querySelectorAll('body *');" +
                 "for(var i=0;i<els.length&&i<3500;i++){" +
                 "var el=els[i];if(se&&se!==window&&(el===se||el.contains(se)))continue;" +
@@ -1368,21 +1368,21 @@ class LongShot(
                 "if(r.width<=0||r.height<=0)continue;" +
                 "if(r.height>vh*0.48&&r.width>vw*0.65)continue;" +
                 "if(el.querySelector&&el.querySelector('main,article'))continue;" +
-                "if(!window.__aurexFxSet.has(el)){" +
-                "window.__aurexFxSet.add(el);" +
-                "window.__aurexFx.push([el,el.style.getPropertyValue('visibility'),el.style.getPropertyPriority('visibility')]);}" +
+                "if(!window.__astraxFxSet.has(el)){" +
+                "window.__astraxFxSet.add(el);" +
+                "window.__astraxFx.push([el,el.style.getPropertyValue('visibility'),el.style.getPropertyPriority('visibility')]);}" +
                 "}" +
-                "(window.__aurexFx||[]).forEach(function(r){r[0].style.setProperty('visibility','hidden','important');});" +
+                "(window.__astraxFx||[]).forEach(function(r){r[0].style.setProperty('visibility','hidden','important');});" +
                 "}catch(x){}})()"
 
         const val FIXED_RESTORE_JS =
             "(function(){try{" +
-                "var st=document.getElementById('aurex-shot-css');if(st)st.remove();" +
+                "var st=document.getElementById('astrax-shot-css');if(st)st.remove();" +
                 "if(window.__axShotFp){var fp=document.getElementById('__axFloatPad');if(fp)fp.disabled=false;window.__axShotFp=0;}" +
-                "(window.__aurexFx||[]).forEach(function(r){" +
+                "(window.__astraxFx||[]).forEach(function(r){" +
                 "r[0].style.removeProperty('visibility');" +
                 "if(r[1])r[0].style.setProperty('visibility',r[1],r[2]);});" +
-                "window.__aurexFx=null;window.__aurexFxSet=null;}catch(x){}})();"
+                "window.__astraxFx=null;window.__astraxFxSet=null;}catch(x){}})();"
     }
 }
 

@@ -28,7 +28,7 @@ internal object OnlineVideoPip {
         private set
     var tab: Tab? = null
         private set
-    var webView: AurexWebView? = null
+    var webView: AstraXWebView? = null
         private set
     @Volatile var tabId: Int = -1
         private set
@@ -103,7 +103,7 @@ internal object OnlineVideoPip {
         silent: Boolean = false
     ): Boolean {
         if (targetTab.incognito) return false
-        val aw = targetTab.web as? AurexWebView ?: return false
+        val aw = targetTab.web as? AstraXWebView ?: return false
         appCtx = ctx.applicationContext
         if (LocalVideoPip.active) LocalVideoPip.close(dismissCard = false)
 
@@ -271,8 +271,8 @@ internal object OnlineVideoPip {
             st?.pauseMediaService(t)
         }
         val js = "(function(){try{" +
-            "window.__aurexBgTransitionUntil=0;" +
-            "window.__aurexExplicitUserPause=" + (!want) + ";" +
+            "window.__astraxBgTransitionUntil=0;" +
+            "window.__astraxExplicitUserPause=" + (!want) + ";" +
             "var p=window.__lqPip;" +
             "if(p&&p.setPlay){p.setPlay($want);}" +
             "else{" +
@@ -281,7 +281,7 @@ internal object OnlineVideoPip {
                 "if($want){if(mp&&mp.playVideo)mp.playVideo();if(v){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}}" +
                 "else{if(mp&&mp.pauseVideo)mp.pauseVideo();if(v)v.pause();}" +
             "}" +
-            "window.__aurexReport&&window.__aurexReport();" +
+            "window.__astraxReport&&window.__astraxReport();" +
             "}catch(e){}})()"
         runCatching {
             w.settings.mediaPlaybackRequiresUserGesture = false
@@ -416,7 +416,7 @@ internal object OnlineVideoPip {
         if (sameTab) {
             // User already has this video's webpage open in Browser -> exit PiP CSS and resume cleanly inside the webpage!
             val keepPlay = lastReclaimedWantPlay
-            (t.web as? AurexWebView)?.let { w ->
+            (t.web as? AstraXWebView)?.let { w ->
                 w.pipLowPower = false
                 w.armSeamlessReparent(3_500L)
                 w.armBackgroundTransition(4_200L, forcePlaying = keepPlay)
@@ -468,7 +468,7 @@ internal object OnlineVideoPip {
                 w.backgroundMediaActive = false
                 runCatching {
                     w.evaluateJavascript(
-                        "(function(){try{window.__aurexBgTransitionUntil=0;window.__aurexExplicitUserPause=true;window.__lqNoBg=true;var p=window.__lqPip;if(p){p.pause&&p.pause();p.exit&&p.exit();}var mp=document.getElementById('movie_player');if(mp&&mp.pauseVideo)mp.pauseVideo();var ms=document.querySelectorAll('video,audio');for(var i=0;i<ms.length;i++){try{if(!ms[i].paused)ms[i].pause();}catch(e){}}}catch(e){}})()",
+                        "(function(){try{window.__astraxBgTransitionUntil=0;window.__astraxExplicitUserPause=true;window.__lqNoBg=true;var p=window.__lqPip;if(p){p.pause&&p.pause();p.exit&&p.exit();}var mp=document.getElementById('movie_player');if(mp&&mp.pauseVideo)mp.pauseVideo();var ms=document.querySelectorAll('video,audio');for(var i=0;i<ms.length;i++){try{if(!ms[i].paused)ms[i].pause();}catch(e){}}}catch(e){}})()",
                         null
                     )
                 }

@@ -315,7 +315,7 @@ class GlassBackdrop(val parent: GlassBackdrop? = null) {
     }
 
     /**
-     * Binds the active [AurexWebView] so floating glass windows refract live webpage pixels.
+     * Binds the active [AstraXWebView] so floating glass windows refract live webpage pixels.
      * Never calls Bitmap.recycle() (eliminates HWUI RenderThread recycled-bitmap crashes!).
      */
     fun attachWebView(web: View?, clearColor: Int = android.graphics.Color.BLACK) {
@@ -1077,7 +1077,7 @@ internal class GlassLensHolder {
 
     @RequiresApi(Build.VERSION_CODES.Q)
     fun ensureNode(): RenderNode =
-        (node as? RenderNode) ?: GlassNodeApi.create("AurexGlassCard").also { node = it }
+        (node as? RenderNode) ?: GlassNodeApi.create("AstraXGlassCard").also { node = it }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun ensureLensShader(): Any? {
@@ -1854,7 +1854,7 @@ fun Modifier.glassPressObserve(touch: GlassTouch, scope: CoroutineScope): Modifi
             touch.y = down.position.y
             touch.launchRipple(scope)
             touch.pressJob?.cancel()
-            touch.pressJob = scope.launch { touch.press.animateTo(1f, AurexMotion.SpringBloom) }
+            touch.pressJob = scope.launch { touch.press.animateTo(1f, AstraXMotion.SpringBloom) }
             while (true) {
                 val ev = awaitPointerEvent(PointerEventPass.Final)
                 val c = ev.changes.firstOrNull { it.id == down.id } ?: break
@@ -1864,7 +1864,7 @@ fun Modifier.glassPressObserve(touch: GlassTouch, scope: CoroutineScope): Modifi
                 touch.y = c.position.y
             }
             touch.pressJob?.cancel()
-            touch.pressJob = scope.launch { touch.press.animateTo(0f, AurexMotion.SpringRelease) }
+            touch.pressJob = scope.launch { touch.press.animateTo(0f, AstraXMotion.SpringRelease) }
         }
     }
 
@@ -1908,7 +1908,7 @@ fun Modifier.glassPressSwell(touch: GlassTouch, scope: CoroutineScope, swell: Fl
             touch.y = down.position.y
             touch.launchRipple(scope)
             touch.pressJob?.cancel()
-            touch.pressJob = scope.launch { touch.press.animateTo(1f, AurexMotion.SpringBloom) }
+            touch.pressJob = scope.launch { touch.press.animateTo(1f, AstraXMotion.SpringBloom) }
             while (true) {
                 val ev = awaitPointerEvent(PointerEventPass.Final)
                 val c = ev.changes.firstOrNull { it.id == down.id } ?: break
@@ -1921,7 +1921,7 @@ fun Modifier.glassPressSwell(touch: GlassTouch, scope: CoroutineScope, swell: Fl
             touch.pressJob?.cancel()
             touch.pressJob = scope.launch {
                 if (held < MIN_SWELL_MS) delay(MIN_SWELL_MS - held)
-                touch.press.animateTo(0f, AurexMotion.SpringBouncy)
+                touch.press.animateTo(0f, AstraXMotion.SpringBouncy)
             }
         }
     }
@@ -1942,7 +1942,7 @@ fun Modifier.liquidEntranceSheen(trigger: Any = Unit): Modifier = composed {
     val sweep = remember(trigger) { Animatable(-0.4f) }
     androidx.compose.runtime.LaunchedEffect(trigger) {
         sweep.snapTo(-0.35f)
-        sweep.animateTo(1.35f, tween(520, easing = AurexMotion.EaseApple))
+        sweep.animateTo(1.35f, tween(520, easing = AstraXMotion.EaseApple))
     }
     val dark = LocalPalette.current.dark
     this.drawWithCache {

@@ -46,7 +46,7 @@ object AdultFilter {
     @Volatile private var bigLoaded = false
 
     private val http by lazy {
-        AurexHttp.shared.newBuilder()
+        AstraXHttp.shared.newBuilder()
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(40, TimeUnit.SECONDS)
             .build()
@@ -134,7 +134,7 @@ object AdultFilter {
         try {
             var ok = false
             for (u in LIST_URLS) {
-                val req = Request.Builder().url(u).header("User-Agent", "Mozilla/5.0 AurexBrowser").build()
+                val req = Request.Builder().url(u).header("User-Agent", "Mozilla/5.0 AstraXBrowser").build()
                 runCatching {
                     http.newCall(req).execute().use { r ->
                         val body = r.body
@@ -526,18 +526,18 @@ object AdultFilter {
      * Health / news hosts and big mixed platforms are exempted on the app side ([skipsPageScan]).
      */
     const val SCAN_JS = """(function(){try{
-if(!window.AurexAdult)return;
+if(!window.AstraXAdult)return;
 var curUrl=location.href.split('#')[0];
-if(window.__aurexAdultUrl===curUrl)return;
-window.__aurexAdultUrl=curUrl;
+if(window.__astraxAdultUrl===curUrl)return;
+window.__astraxAdultUrl=curUrl;
 function meta(a,n){try{var m=document.querySelector('meta['+a+'="'+n+'" i]');return m?String(m.getAttribute('content')||''):'';}catch(e){return '';}}
 var rt=(meta('name','rating')+' '+meta('name','classification')+' '+meta('name','rta')).toLowerCase();
-if(rt.indexOf('rta-5042-1996-1400-1577-rta')>=0||(/\badult\b|\bmature\b|\brestricted\b/.test(rt)&&!/\bnot adult\b|\bgeneral\b|\bsafe\b/.test(rt))){window.AurexAdult.flag('rating');return;}
+if(rt.indexOf('rta-5042-1996-1400-1577-rta')>=0||(/\badult\b|\bmature\b|\brestricted\b/.test(rt)&&!/\bnot adult\b|\bgeneral\b|\bsafe\b/.test(rt))){window.AstraXAdult.flag('rating');return;}
 try{
  var lds=document.querySelectorAll('script[type="application/ld+json"]');
  for(var li=0;li<lds.length&&li<6;li++){
   var lt=(lds[li].textContent||'').toLowerCase();
-  if(/"isfamilyfriendly"\s*:\s*(false|"false")/.test(lt)){window.AurexAdult.flag('ldjson');return;}
+  if(/"isfamilyfriendly"\s*:\s*(false|"false")/.test(lt)){window.AstraXAdult.flag('ldjson');return;}
  }
 }catch(e){}
 var h1='';try{var e1=document.querySelector('h1');if(e1)h1=String(e1.textContent||'').slice(0,180);}catch(e){}
@@ -549,11 +549,11 @@ var K=/\b(hardcore|escorts?|call girls?|sexy|adult entertainment|mature audience
 function sc(re,w,src){var seen={},s=0,m;re.lastIndex=0;while((m=re.exec(src))!==null){var k=m[1];if(!seen[k]){seen[k]=1;s+=w;}}return s;}
 var a=sc(S,3,t),b=sc(M,2,t),c=sc(K,1,t);
 var gate=/(18\+|18 years|age verification|i am 18|enter only if you are 18)/i.test(bodyPeek)&&/(porn|adult|explicit|xxx|sexual|nsfw)/i.test(bodyPeek);
-if(gate){window.AurexAdult.flag('agegate');return;}
+if(gate){window.AstraXAdult.flag('agegate');return;}
 if(a<3)return;
 var sf=t.match(/\b(health|education|educational|news|research|study|doctor|medical|policy|law|legal|court|police|report|awareness|prevention|addiction|recovery|therapy|parental|block|blocker|filter|safety|victims?|survivors?|abuse|trafficking|rights|consent|museum|history)\b/g)||[];
 var sd={},n=0;for(var i=0;i<sf.length;i++){if(!sd[sf[i]]){sd[sf[i]]=1;n++;}}
 var need=7+(n>=1?3:0)+(n>=2?4:0);
-if(a+b+c>=need)window.AurexAdult.flag('terms');
+if(a+b+c>=need)window.AstraXAdult.flag('terms');
 }catch(e){}})();"""
 }

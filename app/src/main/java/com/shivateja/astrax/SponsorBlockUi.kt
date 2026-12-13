@@ -370,17 +370,17 @@ internal fun SponsorBlockSettings(s: BrowserState) {
             ) {
                 SbActionRow(
                     title = "Export settings to file",
-                    sub = "Save aurex-sponsorblock.json backup",
+                    sub = "Save astrax-sponsorblock.json backup",
                     value = ".json",
                     accentValue = true
                 ) {
-                    runCatching { exportLauncher.launch("aurex-sponsorblock.json") }
+                    runCatching { exportLauncher.launch("astrax-sponsorblock.json") }
                         .onFailure { s.notify("File picker unavailable") }
                 }
                 SbDivider()
                 SbActionRow(
                     title = "Import settings from file",
-                    sub = "Supports Aurex, ReVanced & SponsorBlock JSON",
+                    sub = "Supports AstraX, ReVanced & SponsorBlock JSON",
                     value = "Open"
                 ) {
                     runCatching { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
@@ -488,7 +488,7 @@ internal fun SponsorBlockSettings(s: BrowserState) {
         if (showImportPaste) {
             SbTextInputDialog(
                 title = "Import SponsorBlock JSON",
-                subtitle = "Paste Aurex, ReVanced or official SponsorBlock JSON.",
+                subtitle = "Paste AstraX, ReVanced or official SponsorBlock JSON.",
                 placeholder = "{ \"enabled\": true, \"categories\": { ... } }",
                 initial = "",
                 confirmLabel = "Import",

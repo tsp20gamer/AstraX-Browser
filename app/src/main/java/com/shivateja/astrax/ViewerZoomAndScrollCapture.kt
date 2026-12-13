@@ -564,7 +564,7 @@ internal fun RegisterWebViewForScrollCapture(webView: WebView?, enabled: Boolean
 }
 
 /**
- * Universal FrameLayout hosting [ComposeView] across all Aurex Activities:
+ * Universal FrameLayout hosting [ComposeView] across all AstraX Activities:
  *  - Implements `canScrollVertically()`, `computeVerticalScrollRange/Extent/Offset()`, `isScrollContainer`,
  *    and `performAccessibilityAction(ACTION_SCROLL_FORWARD/BACKWARD)` so Xiaomi HyperOS/MIUI, Samsung One UI,
  *    Oppo ColorOS, OnePlus OxygenOS, Vivo FuntouchOS/OriginOS, and Honor MagicOS always detect scrollability.

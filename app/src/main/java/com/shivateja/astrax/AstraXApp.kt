@@ -7,7 +7,7 @@ import android.os.Handler
 import android.os.Looper
 
 /** App-scoped services shared by the browser UI, PlayerActivity and DownloadService. */
-class AurexApp : Application() {
+class AstraXApp : Application() {
     lateinit var downloads: DownloadManager
         private set
 
@@ -46,12 +46,12 @@ class AurexApp : Application() {
                     4 -> "search.yahoo.com"
                     else -> "www.google.com"
                 }
-                AurexDns.prewarm(engHost)
-                AurexDns.prewarm("m.youtube.com")
-                AurexDns.prewarm("i.ytimg.com")
-                AurexDns.prewarm("image.tmdb.org")
-                AurexDns.prewarm("blogger.googleusercontent.com")
-                AurexDns.prewarm("m.media-amazon.com")
+                AstraXDns.prewarm(engHost)
+                AstraXDns.prewarm("m.youtube.com")
+                AstraXDns.prewarm("i.ytimg.com")
+                AstraXDns.prewarm("image.tmdb.org")
+                AstraXDns.prewarm("blogger.googleusercontent.com")
+                AstraXDns.prewarm("m.media-amazon.com")
             }
             runCatching { cacheDir.listFiles { f -> f.name.startsWith("ytdlp_cookies_") }?.forEach { it.delete() } }
             runCatching { CacheManager.autoTrimIfNeeded(this) }
@@ -70,7 +70,7 @@ class AurexApp : Application() {
             if (!PerfTier.low) {
                 runCatching { MediaHubStore.startLiveSync(this) }
             }
-        }, "aurex-boot-io").apply { isDaemon = true; start() }
+        }, "astrax-boot-io").apply { isDaemon = true; start() }
         // Tier-aware cold-start warmup:
         //  - LOW-end phones: skip eager warmup completely (yt-dlp unpacks on-demand when a video is downloaded).
         //  - BALANCED: defer 4s so startup & first page render stay silky smooth.
@@ -105,7 +105,7 @@ class AurexApp : Application() {
             VideoVault.trim(aggressive)
             YtDlpEngine.trimCache(aggressive)
             SearchSuggestions.trim(aggressive)
-            AurexHttp.trim(); OkHttpStreamDataSource.trim()
+            AstraXHttp.trim(); OkHttpStreamDataSource.trim()
             DownloadManager.trimSockets()
             BrowserState.onMemoryPressure(aggressive)
         }
@@ -122,7 +122,7 @@ class AurexApp : Application() {
         VideoVault.trim(aggressive = true)
         YtDlpEngine.trimCache(aggressive = true)
         SearchSuggestions.trim(aggressive = true)
-        AurexHttp.trim(); OkHttpStreamDataSource.trim()
+        AstraXHttp.trim(); OkHttpStreamDataSource.trim()
         DownloadManager.trimSockets()
         BrowserState.onMemoryPressure(aggressive = true)
     }

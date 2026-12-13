@@ -42,11 +42,11 @@ val DOH_PROVIDERS = listOf(
 )
 
 /**
- * Lightweight RFC 8484 / DNS-JSON DNS-over-HTTPS resolver for Aurex's OkHttp engine.
+ * Lightweight RFC 8484 / DNS-JSON DNS-over-HTTPS resolver for AstraX's OkHttp engine.
  * Uses bootstrap IPs for the DoH server itself to avoid recursive lookups, caches TTL answers in memory,
  * and falls back cleanly to system DNS if offline or unreachable.
  */
-object AurexDns : Dns {
+object AstraXDns : Dns {
     @Volatile var mode: Int = 0
         private set
     @Volatile var customUrl: String = ""
@@ -77,7 +77,7 @@ object AurexDns : Dns {
 
     private val prewarmExec by lazy {
         java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
-            Thread(r, "aurex-dns-warm").apply { isDaemon = true }
+            Thread(r, "astrax-dns-warm").apply { isDaemon = true }
         }
     }
     private val recentPrewarm = ConcurrentHashMap<String, Long>()
@@ -218,7 +218,7 @@ object PrivacyScripts {
      */
     const val GPC_JS = """(function(){
 try{
- if(window.__aurexGpc)return;window.__aurexGpc=1;
+ if(window.__astraxGpc)return;window.__astraxGpc=1;
  if(typeof Navigator!=='undefined'&&Navigator.prototype){
   Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get:function(){return true;},configurable:true});
  }
@@ -235,8 +235,8 @@ try{
      */
     const val FINGERPRINT_SHIELD_JS = """(function(){
 try{
- if(window.__aurexFp)return;window.__aurexFp=1;
- var B=window.AurexAdGuard;
+ if(window.__astraxFp)return;window.__astraxFp=1;
+ var B=window.AstraXAdGuard;
  if(B&&typeof B.fpExempt==='function'&&B.fpExempt()===true)return;
  var hostStr=location.hostname||'a';
  var hSeed=0x5A;
@@ -308,8 +308,8 @@ try{
    AudioBuffer.prototype.getChannelData=function(){
     var arr=origCD.apply(this,arguments);
     try{
-     if(arr&&arr.length>0&&!arr.__aurexNoised){
-      arr.__aurexNoised=true;
+     if(arr&&arr.length>0&&!arr.__astraxNoised){
+      arr.__astraxNoised=true;
       var n=Math.min(arr.length,128);
       for(var i=0;i<n;i+=16){arr[i]+=((seed&7)-3)*1e-7;}
      }

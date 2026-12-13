@@ -17,9 +17,9 @@ fi
 
 chmod +x ./gradlew
 
-echo "Building Aurex Browser Release APK (aurex-browser.apk)..."
+echo "Building AstraX Browser Release APK (astrax-browser.apk)..."
 if ./gradlew assembleRelease --parallel --build-cache; then
-  APK="app/build/outputs/apk/release/aurex-browser.apk"
+  APK="app/build/outputs/apk/release/astrax-browser.apk"
   if [ -f "$APK" ]; then
     SIZE=$(du -h "$APK" | awk '{print $1}')
     echo ""

@@ -82,7 +82,7 @@ import androidx.core.view.ViewCompat
 
 // ── Unified 120 FPS Apple Fluid Motion Tokens (0-alloc shared specs) ────────
 
-object AurexMotion {
+object AstraXMotion {
     val EaseApple = androidx.compose.animation.core.CubicBezierEasing(0.20f, 1.0f, 0.34f, 1.0f)
     val EaseExit = androidx.compose.animation.core.CubicBezierEasing(0.36f, 0.0f, 0.72f, 0.0f)
     /** Emphasized standard (240ms controls stagger, 360ms rotate morph, 180ms play/pause morph). */
@@ -99,7 +99,7 @@ object AurexMotion {
     val SizeSpring = spring<androidx.compose.ui.unit.IntSize>(dampingRatio = 0.86f, stiffness = 600f)
 }
 
-// ── Aurex glass design tokens ────────────────────────────────────────────────
+// ── AstraX glass design tokens ────────────────────────────────────────────────
 
 val Capsule = RoundedCornerShape(percent = 50)
 // iOS 27: one concentric radius system (26 -> 16 -> 12) used by every surface.
@@ -123,7 +123,7 @@ object DarkWebModes {
     const val OFF = 2
 }
 
-data class AurexPalette(
+data class AstraXPalette(
     val dark: Boolean,
     val bg: Color,
     val bgTop: Color,
@@ -162,7 +162,7 @@ object DaybreakWall {
     val Dark3 = Color(0xFF14486E)  // deep teal-blue, bottom
 }
 
-val DarkPalette = AurexPalette(
+val DarkPalette = AstraXPalette(
     dark = true,
     bg = DaybreakWall.DarkBase,
     bgTop = DaybreakWall.DarkBase,
@@ -181,7 +181,7 @@ val DarkPalette = AurexPalette(
     scrimScale = 1f
 )
 
-val LightPalette = AurexPalette(
+val LightPalette = AstraXPalette(
     dark = false,
     bg = DaybreakWall.LightBase,
     bgTop = DaybreakWall.LightBase,
@@ -405,7 +405,7 @@ fun performDragStart(view: View) = Haptics.fire(view, Hx.DRAG_START)
 fun performThreshold(view: View) = Haptics.fire(view, Hx.THRESHOLD)
 
 @Composable
-fun AurexTheme(
+fun AstraXTheme(
     accent: Color,
     glass: Float,
     haptics: Boolean,
@@ -435,7 +435,7 @@ fun AurexTheme(
         else -> systemDark
     }
     val palette = if (dark) DarkPalette else LightPalette
-    // Apple system blue is fixed: matches original Aurex default across dark and light modes.
+    // Apple system blue is fixed: matches original AstraX default across dark and light modes.
     val ink = if (dark) Color(0xFF0A84FF) else Color(0xFF007AFF)
     val baseTextStyle = remember(dark) {
         TextStyle(color = palette.textPrimary, fontSize = 15.sp, letterSpacing = (-0.24).sp)
@@ -1146,7 +1146,7 @@ internal fun Modifier.glassEdge(
 }
 
 /**
- * The Aurex glass surface. Layers, bottom to top: soft depth shadow, tinted body, light falling
+ * The AstraX glass surface. Layers, bottom to top: soft depth shadow, tinted body, light falling
  * diagonally from the top left plus a faint refraction glow along the bottom, then [glassEdge].
  * Phones in the low [PerfTier] get the plain tinted body and a single two-tone border.
  */
@@ -1326,7 +1326,7 @@ val Separator: Color
         if (LocalPalette.current.dark) Color.White.copy(alpha = 0.13f) else Color(0xFF0F172A).copy(alpha = 0.10f)
 
 /**
- * Universal Aurex Frosted Glass Card Surface (exact match to the floating right-bottom menu card):
+ * Universal AstraX Frosted Glass Card Surface (exact match to the floating right-bottom menu card):
  *  - Dark mode: cool dark slate frosted gradient (`#242B3A` -> `#1B202C`) with crisp `0.95dp` silver-white glass rim.
  *  - Light mode: crisp elevated frosted white card over `#ECEFF6` canvas with clean specular rim.
  *  - 0-FBO GPU-friendly draw path so every list (Settings, Downloads, Bookmarks, History, Privacy, Passwords, Media)
@@ -1530,7 +1530,7 @@ fun GlowPress(
     } else {
         val scaleState = animateFloatAsState(
             if (pressed && interactive && !glassBody) 0.964f else 1f,
-            if (pressed) AurexMotion.SpringPress else AurexMotion.SpringRelease,
+            if (pressed) AstraXMotion.SpringPress else AstraXMotion.SpringRelease,
             label = "pressScale"
         )
         val glowState = animateFloatAsState(
@@ -1654,8 +1654,8 @@ fun Modifier.clickableHaptic(haptic: Boolean = true, kind: Hx = Hx.TAP, onClick:
     val scState = animateFloatAsState(
         if (pressed && interactive) 0.978f else 1f,
         if (lowTier) tween(if (pressed) 32 else 75)
-        else if (pressed) AurexMotion.SpringPress
-        else AurexMotion.SpringRelease,
+        else if (pressed) AstraXMotion.SpringPress
+        else AstraXMotion.SpringRelease,
         label = "tapScale"
     )
     this

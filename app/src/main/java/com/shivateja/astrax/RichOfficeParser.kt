@@ -9,7 +9,7 @@ import java.util.zip.ZipFile
 import kotlin.math.min
 
 /**
- * High-fidelity Office & Rich Document Parser Engine for Aurex Universal File Viewer:
+ * High-fidelity Office & Rich Document Parser Engine for AstraX Universal File Viewer:
  *  - DOCX: `theme1.xml` (major/minor fonts + color scheme) + `styles.xml` (docDefaults, default Normal style,
  *    character styles `<w:rStyle>`, `basedOn` chains) + `numbering.xml` + rich paragraphs (bold, italic, underline,
  *    strikethrough, exact font size, font family, color, highlight, superscript/subscript, caps, alignment, exact/auto

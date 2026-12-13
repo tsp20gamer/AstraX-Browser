@@ -123,7 +123,7 @@ internal object CustomTabsSessionRegistry {
  * Android Custom Tabs Provider Service (`android.support.customtabs.action.CustomTabsService`):
  * supports warmup, session management, DNS prewarming (`mayLaunchUrl`), and navigation event callbacks.
  */
-class AurexCustomTabsService : CustomTabsService() {
+class AstraXCustomTabsService : CustomTabsService() {
 
     override fun warmup(flags: Long): Boolean {
         PerfTier.init(applicationContext)
@@ -148,14 +148,14 @@ class AurexCustomTabsService : CustomTabsService() {
         extras: Bundle?,
         otherLikelyBundles: List<Bundle>?
     ): Boolean {
-        url?.host?.takeIf { it.isNotBlank() }?.let { AurexDns.prewarm(it) }
+        url?.host?.takeIf { it.isNotBlank() }?.let { AstraXDns.prewarm(it) }
         otherLikelyBundles?.forEach { b ->
             val other = if (Build.VERSION.SDK_INT >= 33) {
                 b.getParcelable(KEY_URL, Uri::class.java)
             } else {
                 b.getParcelable(KEY_URL)
             }
-            other?.host?.takeIf { it.isNotBlank() }?.let { AurexDns.prewarm(it) }
+            other?.host?.takeIf { it.isNotBlank() }?.let { AstraXDns.prewarm(it) }
         }
         return true
     }
@@ -235,14 +235,14 @@ class IntentRouterActivity : ComponentActivity() {
 }
 
 /**
- * Aurex Custom Tab Activity:
- * Renders external app links inside the calling app's task using [AurexWebView] with shared cookies,
+ * AstraX Custom Tab Activity:
+ * Renders external app links inside the calling app's task using [AstraXWebView] with shared cookies,
  * AdBlocker, DarkEngine, calling-app toolbar & navbar colors, Partial Custom Tab sheet height,
  * Ephemeral mode, hold-to-copy URL bar, and a single clean "Open in AstraX Browser" action button.
  */
 class CustomTabActivity : ComponentActivity() {
 
-    private var webView: AurexWebView? = null
+    private var webView: AstraXWebView? = null
     private var docStartHandle: ScriptHandler? = null
     private var lastScriptUrl: String = ""
     @Volatile private var topHostLower: String = ""
@@ -278,7 +278,7 @@ class CustomTabActivity : ComponentActivity() {
         }
     }
 
-    private fun openInFullAurex() {
+    private fun openInFullAstraX() {
         val u = currentUrl.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) } ?: return
         val i = Intent(this, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
@@ -323,8 +323,8 @@ class CustomTabActivity : ComponentActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun buildWebView(initialUrl: String, adblockOn: Boolean, popupOn: Boolean): AurexWebView {
-        val w = AurexWebView(this).apply {
+    private fun buildWebView(initialUrl: String, adblockOn: Boolean, popupOn: Boolean): AstraXWebView {
+        val w = AstraXWebView(this).apply {
             backgroundMediaActive = false
             sniffEnabled = false
             setBackgroundColor(if (darkSite) 0xFF10141F.toInt() else 0xFFFFFFFF.toInt())
@@ -359,14 +359,14 @@ class CustomTabActivity : ComponentActivity() {
                     val on = darkSite
                     return "{\"on\":$on,\"light\":${!on},\"nativeDark\":${on && DarkEngine.isNativeHost(h)}}"
                 }
-            }, "AurexDark")
+            }, "AstraXDark")
             addJavascriptInterface(object {
                 @JavascriptInterface
                 fun css(host: String?): String {
                     if (isEphemeral) return ""
                     return distractionStore?.cssFor(host, false).orEmpty()
                 }
-            }, "AurexHide")
+            }, "AstraXHide")
             if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 val earlySb = StringBuilder()
                 if (adblockOn) earlySb.append(AdBlocker.ANTI_ADBLOCK_JS).append(AdBlocker.YT_PRUNE_JS).append(blocker.genericScript())
@@ -380,11 +380,11 @@ class CustomTabActivity : ComponentActivity() {
             }
             setDownloadListener { dlUrl, userAgent, contentDisposition, mimeType, _ ->
                 if (dlUrl.startsWith("http://", true) || dlUrl.startsWith("https://", true)) {
-                    val dm = (applicationContext as? AurexApp)?.downloads
+                    val dm = (applicationContext as? AstraXApp)?.downloads
                     if (dm != null) {
                         dm.start(dlUrl, userAgent, contentDisposition, mimeType, currentUrl)
                     } else {
-                        openInFullAurex()
+                        openInFullAstraX()
                     }
                 }
             }
@@ -451,7 +451,7 @@ class CustomTabActivity : ComponentActivity() {
                         lastScriptUrl = url
                         applyPageScripts(view, url, adblockOn, popupOn)
                     } else {
-                        runCatching { view.evaluateJavascript("(function(){if(window.__aurexDark&&window.__aurexDark.detect)window.__aurexDark.detect();})()", null) }
+                        runCatching { view.evaluateJavascript("(function(){if(window.__astraxDark&&window.__astraxDark.detect)window.__astraxDark.detect();})()", null) }
                     }
                     CustomTabsSessionRegistry.notify(intent, CustomTabsCallback.NAVIGATION_FINISHED)
                 }
@@ -585,7 +585,7 @@ class CustomTabActivity : ComponentActivity() {
         ctComposeView.setViewCompositionStrategy(androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         ctComposeView.setContent {
                 androidx.compose.runtime.CompositionLocalProvider(LocalViewerScrollBridge provides scrollBridge) {
-            AurexTheme(
+            AstraXTheme(
                 accent = Color(sp.getInt("accent", 0xFF0A84FF.toInt())),
                 glass = sp.getFloat("glass", 0.86f),
                 haptics = sp.getBoolean("haptics", true),
@@ -625,7 +625,7 @@ class CustomTabActivity : ComponentActivity() {
                             else -> finish()
                         }
                     },
-                    onOpenInAurex = { openInFullAurex() }
+                    onOpenInAstraX = { openInFullAstraX() }
                 )
             }
         }
@@ -695,7 +695,7 @@ class CustomTabActivity : ComponentActivity() {
 
 @Composable
 private fun CustomTabScreen(
-    webView: AurexWebView,
+    webView: AstraXWebView,
     url: String,
     title: String,
     progress: Float,
@@ -711,7 +711,7 @@ private fun CustomTabScreen(
     onExpandFull: () -> Unit,
     onCopyLink: () -> Unit,
     onBack: () -> Unit,
-    onOpenInAurex: () -> Unit
+    onOpenInAstraX: () -> Unit
 ) {
     val view = LocalView.current
     val style = LocalGlassStyle.current
@@ -856,7 +856,7 @@ private fun CustomTabScreen(
                         GlowPress(
                             onClick = {
                                 Haptics.fire(view, Hx.WINDOW_OPEN)
-                                onOpenInAurex()
+                                onOpenInAstraX()
                             },
                             haptic = false,
                             shape = CircleShape,
@@ -899,18 +899,18 @@ private fun CustomTabScreen(
                 )
             }
 
-            // Sleek Aurex Liquid Glass Toast Pill for hold-to-copy feedback
+            // Sleek AstraX Liquid Glass Toast Pill for hold-to-copy feedback
             AnimatedVisibility(
                 visible = toastMsg != null,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .comfortableNavBarsPadding()
                     .padding(bottom = 24.dp, start = 24.dp, end = 24.dp),
-                enter = fadeIn(tween(140, easing = AurexMotion.EaseApple)) +
-                    slideInVertically(AurexMotion.SlideInSpring) { it / 2 } +
-                    scaleIn(AurexMotion.SpringBloom, initialScale = 0.92f),
-                exit = fadeOut(tween(110, easing = AurexMotion.EaseExit)) +
-                    slideOutVertically(tween(115, easing = AurexMotion.EaseExit)) { it / 2 } +
+                enter = fadeIn(tween(140, easing = AstraXMotion.EaseApple)) +
+                    slideInVertically(AstraXMotion.SlideInSpring) { it / 2 } +
+                    scaleIn(AstraXMotion.SpringBloom, initialScale = 0.92f),
+                exit = fadeOut(tween(110, easing = AstraXMotion.EaseExit)) +
+                    slideOutVertically(tween(115, easing = AstraXMotion.EaseExit)) { it / 2 } +
                     scaleOut(tween(110), targetScale = 0.94f)
             ) {
                 Row(

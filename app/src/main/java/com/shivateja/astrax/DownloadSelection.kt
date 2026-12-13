@@ -80,7 +80,7 @@ fun Modifier.tapOrHold(
 }
 
 /**
- * Unified Apple-grade visual feedback for EVERY selectable vertical card across Aurex
+ * Unified Apple-grade visual feedback for EVERY selectable vertical card across AstraX
  * (Bookmarks, History, Downloads, Tabs List, Quick Tab Tray, Continue Watching, Videos, Audio, Vault):
  *  - Subtle tactile spring pop when toggled selected/unselected during drag-select or tap
  *  - Smooth animated accent fill wash + crisp 1.5dp glowing selection ring

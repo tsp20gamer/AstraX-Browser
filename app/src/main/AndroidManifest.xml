@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <!-- In-app update: hands the downloaded Aurex APK to Android's installer -->
+    <!-- In-app update: hands the downloaded AstraX APK to Android's installer -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Required for BrowserMediaService foreground type -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -71,7 +71,7 @@
     </queries>
 
     <application
-        android:name=".AurexApp"
+        android:name=".AstraXApp"
         android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -81,7 +81,7 @@
         android:largeHeap="true"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
-        android:theme="@style/Theme.Aurex">
+        android:theme="@style/Theme.AstraX">
 
         <!--
             configChanges covers every dimension / orientation / UI-mode shift that
@@ -134,7 +134,7 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:resizeableActivity="true"
-            android:theme="@style/Theme.Aurex.CustomTab"
+            android:theme="@style/Theme.AstraX.CustomTab"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|navigation|density|fontScale|uiMode|layoutDirection" />
 
         <activity
@@ -148,7 +148,7 @@
             android:screenOrientation="behind"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
-            android:theme="@style/Theme.Aurex.Player"
+            android:theme="@style/Theme.AstraX.Player"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|density|fontScale|uiMode|layoutDirection">
             <!-- Scheme-less VIEW filter: required by Android / HyperOS / MIUI / One UI Settings -> Default Apps -> Play video -->
             <intent-filter android:label="AstraX Player">
@@ -214,7 +214,7 @@
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.Aurex"
+            android:theme="@style/Theme.AstraX"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|navigation|density|fontScale|uiMode|layoutDirection" />
 
         <!-- Opt-in native launcher icon for AstraX Player: renders full-bleed with ZERO white ring or parent badge on ALL Android OSes! -->
@@ -241,7 +241,7 @@
             android:icon="@mipmap/ic_media_launcher"
             android:roundIcon="@mipmap/ic_media_launcher"
             android:resizeableActivity="true"
-            android:theme="@style/Theme.Aurex.Player"
+            android:theme="@style/Theme.AstraX.Player"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|density|fontScale|uiMode|layoutDirection">
             <!-- Default Music App eligibility in Android / HyperOS / One UI Settings -> Default Apps -> Music -->
             <intent-filter android:label="AstraX Player">
@@ -305,13 +305,13 @@
         <activity
             android:name=".FileViewerActivity"
             android:exported="true"
-            android:label="Aurex Viewer"
+            android:label="AstraX Viewer"
             android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.Aurex"
+            android:theme="@style/Theme.AstraX"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|density|fontScale|uiMode|layoutDirection">
             <!-- Open-With for documents, images, archives & other non-media files (NEVER overlaps video/* or audio/*!) -->
-            <intent-filter android:label="Aurex Viewer">
+            <intent-filter android:label="AstraX Viewer">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
@@ -351,7 +351,7 @@
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <!-- Scheme-less VIEW filter for OEM Default Apps & File Managers (non-media only) -->
-            <intent-filter android:label="Aurex Viewer">
+            <intent-filter android:label="AstraX Viewer">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
@@ -388,8 +388,8 @@
                 <data android:mimeType="application/x-iwork-keynote-sffkey" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
-            <!-- Android Share Sheet: "View in Aurex" ONLY for non-media files (audio/video go strictly to AstraX Player!) -->
-            <intent-filter android:label="View in Aurex">
+            <!-- Android Share Sheet: "View in AstraX" ONLY for non-media files (audio/video go strictly to AstraX Player!) -->
+            <intent-filter android:label="View in AstraX">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
@@ -447,7 +447,7 @@
         <service
             android:name=".AurexAutofillService"
             android:exported="true"
-            android:label="Aurex Password Vault"
+            android:label="AstraX Password Vault"
             android:permission="android.permission.BIND_AUTOFILL_SERVICE">
             <intent-filter>
                 <action android:name="android.service.autofill.AutofillService" />
@@ -458,7 +458,7 @@
         </service>
 
         <service
-            android:name=".AurexCustomTabsService"
+            android:name=".AstraXCustomTabsService"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.support.customtabs.action.CustomTabsService" />

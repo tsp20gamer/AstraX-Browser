@@ -22,7 +22,7 @@ internal data class PlayerConfig(
 )
 
 /**
- * Unified persistent settings for Aurex Video Player (`PlayerActivity` + `InlinePlayer`)
+ * Unified persistent settings for AstraX Video Player (`PlayerActivity` + `InlinePlayer`)
  * and Settings → Player settings. Backed by SharedPreferences("liquid") with a reactive
  * Compose [version] counter so live toggles apply immediately without restarting playback.
  */

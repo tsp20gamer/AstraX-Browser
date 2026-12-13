@@ -51,7 +51,7 @@ class AdBlocker(private val ctx: Context) {
     private val hosts = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val cache = File(ctx.filesDir, "ab_hosts.txt")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val http = AurexHttp.shared.newBuilder()
+    private val http = AstraXHttp.shared.newBuilder()
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .build()
@@ -206,7 +206,7 @@ class AdBlocker(private val ctx: Context) {
                     LISTS.forEach { url ->
                         runCatching {
                             val rb = Request.Builder().url(url)
-                                .header("User-Agent", "Mozilla/5.0 AurexBrowser/4.2.0")
+                                .header("User-Agent", "Mozilla/5.0 AstraXBrowser/4.2.2")
                             if (cache.exists() && cache.length() > 2000) {
                                 rb.header("If-Modified-Since", httpDate(cache.lastModified()))
                             }
@@ -247,7 +247,7 @@ class AdBlocker(private val ctx: Context) {
     /** Downloads one list to disk (streamed, 304-aware). Returns true when new content was stored. */
     private fun download(url: String, f: File): Boolean {
         return try {
-            val rb = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0 AurexBrowser/4.2.0")
+            val rb = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0 AstraXBrowser/4.2.2")
             if (f.exists() && f.length() > 2000) rb.header("If-Modified-Since", httpDate(f.lastModified()))
             http.newCall(rb.build()).execute().use { r ->
                 if (r.code == 304) {
@@ -965,17 +965,17 @@ document.addEventListener('auxclick',function(e){
         /**
          * Document-start script (every frame): the smart popup / redirect guard. The page side only GATHERS FACTS
          * (was there a real tap, on what, is the target an invisible full-screen layer, did this tap already open a
-         * window) and asks the native side (PopupGuard via AurexAdGuard.popup) for the verdict BEFORE anything opens.
+         * window) and asks the native side (PopupGuard via AstraXAdGuard.popup) for the verdict BEFORE anything opens.
          * Also: removes invisible click-hijack layers on the first tap, hands scripts a harmless stand-in instead of
          * null (null makes ad scripts fall back to redirecting the page), blocks script-made link clicks and
          * form.submit() into new windows, and stops history-stacking back-button traps.
          * Sets window.__liquidPopup so the older POPUP_JS (a late safety net) stays out of the way.
          */
         const val POPUP_GUARD_JS = """(function(){try{
-if(window.__aurexPG)return;
-var B=window.AurexAdGuard;
+if(window.__astraxPG)return;
+var B=window.AstraXAdGuard;
 if(!B||typeof B.popup!=='function')return;
-window.__aurexPG=true;window.__liquidPopup=true;
+window.__astraxPG=true;window.__liquidPopup=true;
 try{if(B.exempt()===true)return;}catch(e){}
 function T(){return Date.now();}
 var tap={t:0,last:0,gid:0,used:0,target:null,link:null};
@@ -1197,18 +1197,18 @@ try{
          * Document-start script (every frame). The Android WebView cannot answer a blocked request with a
          * network error - only with an (empty) 200 - and a page that sends the request from JavaScript
          * (fetch / XHR / sendBeacon, i.e. every tracker and every "adblock test") then sees SUCCESS and
-         * concludes "not blocked". Here the same decision as the network layer (AurexAdGuard.blocked ->
+         * concludes "not blocked". Here the same decision as the network layer (AstraXAdGuard.blocked ->
          * AdBlocker.shouldBlockRequest) is applied BEFORE the request is sent, and the page gets what
          * uBlock gives it: fetch() rejects with a TypeError, XHR / <script> / <img> fail with a real
          * error event (they are pointed at a revoked blob: URL, which never touches the network).
          * Same-origin requests are skipped (the network layer still filters those).
          */
         const val NET_GUARD_JS = """(function(){try{
-if(window.__aurexNetGuard)return;
-var B=window.AurexAdGuard;
+if(window.__astraxNetGuard)return;
+var B=window.AstraXAdGuard;
 if(!B||typeof B.blocked!=='function')return;
 if(typeof B.netExempt==='function'&&B.netExempt()===true)return;
-window.__aurexNetGuard=true;
+window.__astraxNetGuard=true;
 var seen={},hostOk={},cnt=0,dead='';
 var MEDIA_FAST_RE=/\.(?:ts|m4s|cmfv|cmfa|m3u8|mpd|mp4|m4v|webm|aac|mp3|ogg|vtt|srt)(?:[?#]|${'$'})/i;
 var SAFE_CDN_RE=/(^|\.)(awswaf\.com|media-amazon\.com|media-imdb\.com|tmdb\.org|ibb\.co|imgbb\.com|postimg\.cc|catbox\.moe|gstatic\.com|ytimg\.com|ggpht\.com|googlevideo\.com|fonts\.googleapis\.com|githubassets\.com|githubusercontent\.com|jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|wikimedia\.org|twimg\.com|redd\.it|scdn\.co|spotifycdn\.com|sstatic\.net|gravatar\.com|imgur\.com|jwpcdn\.com|vjs\.zencdn\.net|plyr\.io)${'$'}/i;
@@ -1313,7 +1313,7 @@ Element.prototype.setAttribute=function(n,v){
          *    without touching login, cookie, or normal site dialogs.
          */
         const val ANTI_ADBLOCK_JS = """(function(){try{
-if(window.__aurexAntiAb)return;window.__aurexAntiAb=1;
+if(window.__astraxAntiAb)return;window.__astraxAntiAb=1;
 try{
  Object.defineProperty(window,'canRunAds',{value:true,writable:false,configurable:true});
  Object.defineProperty(window,'isAdBlockActive',{value:false,writable:false,configurable:true});
@@ -1676,7 +1676,7 @@ API.heavy=function(){
     });
     if(hadNag){
       try{var bks=document.querySelectorAll('tp-yt-iron-overlay-backdrop');bks.forEach(function(b){b.remove();});}catch(e){}
-      try{var pv=document.querySelector('video');if(pv&&pv.paused&&!window.__aurexExplicitUserPause)pv.play().catch(function(){});}catch(e){}
+      try{var pv=document.querySelector('video');if(pv&&pv.paused&&!window.__astraxExplicitUserPause)pv.play().catch(function(){});}catch(e){}
     }
   }catch(e){}
 };

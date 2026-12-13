@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Release signing is read from keystore.properties (git-ignored) or from AUREX_* environment
+// Release signing is read from keystore.properties (git-ignored) or from ASTRAX_* environment
 // variables (used by CI). Nothing secret is stored in the repository. When no key is configured,
 // builds fall back to Android's default debug key, so anyone can still build and run the app.
 val keystoreProps = Properties().apply {
@@ -14,14 +14,15 @@ val keystoreProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 fun signingValue(prop: String, env: String): String? =
-    (keystoreProps.getProperty(prop) ?: System.getenv(env))?.takeIf { it.isNotBlank() }
+    sequenceOf(keystoreProps.getProperty(prop), System.getenv(env), System.getenv(env.replace("ASTRAX_", "AUREX_")))
+        .firstOrNull { !it.isNullOrBlank() }
 
-val aurexStoreFile = signingValue("storeFile", "AUREX_KEYSTORE_FILE")
-val aurexStorePassword = signingValue("storePassword", "AUREX_STORE_PASSWORD")
-val aurexKeyAlias = signingValue("keyAlias", "AUREX_KEY_ALIAS")
-val aurexKeyPassword = signingValue("keyPassword", "AUREX_KEY_PASSWORD")
-val hasAurexSigning = aurexStoreFile != null && aurexStorePassword != null &&
-    aurexKeyAlias != null && aurexKeyPassword != null
+val astraxStoreFile = signingValue("storeFile", "ASTRAX_KEYSTORE_FILE")
+val astraxStorePassword = signingValue("storePassword", "ASTRAX_STORE_PASSWORD")
+val astraxKeyAlias = signingValue("keyAlias", "ASTRAX_KEY_ALIAS")
+val astraxKeyPassword = signingValue("keyPassword", "ASTRAX_KEY_PASSWORD")
+val hasAstraXSigning = astraxStoreFile != null && astraxStorePassword != null &&
+    astraxKeyAlias != null && astraxKeyPassword != null
 
 android {
     namespace = "com.shivateja.astrax"
@@ -31,9 +32,9 @@ android {
         applicationId = "com.shivateja.astrax"
         minSdk = 24
         targetSdk = 35
-        versionCode = 13
-        versionName = "4.2.0"
-        // Strip ~70 unused library locales (Aurex translates all 36 app languages on-device via MLKit).
+        versionCode = 15
+        versionName = "4.2.2"
+        // Strip ~70 unused library locales (AstraX translates all 36 app languages on-device via MLKit).
         resourceConfigurations += listOf("en")
         // Lean 64-bit ARM64-only build (drops 32-bit armeabi-v7a & x86 native libs for maximum size reduction).
         ndk {
@@ -43,7 +44,7 @@ android {
         manifestPlaceholders["appLabel"] = "AstraX Browser"
     }
 
-    // Disabled ABI splits: produces one single universal aurex-browser.apk for GitHub Releases & Orion Store.
+    // Disabled ABI splits: produces one single universal astrax-browser.apk for GitHub Releases & Orion Store.
     splits {
         abi {
             isEnable = false
@@ -54,24 +55,24 @@ android {
     // signed with v1 only, is rejected as "package invalid" on Android 11+, and the in-app updater only
     // works when new builds are signed with the same key as the installed app.
     signingConfigs {
-        if (hasAurexSigning) {
-            create("aurex") {
-                storeFile = rootProject.file(aurexStoreFile!!)
-                storePassword = aurexStorePassword
-                keyAlias = aurexKeyAlias
-                keyPassword = aurexKeyPassword
+        if (hasAstraXSigning) {
+            create("astrax") {
+                storeFile = rootProject.file(astraxStoreFile!!)
+                storePassword = astraxStorePassword
+                keyAlias = astraxKeyAlias
+                keyPassword = astraxKeyPassword
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
             }
         }
     }
-    val buildSigning = if (hasAurexSigning) signingConfigs.getByName("aurex") else signingConfigs.getByName("debug")
+    val buildSigning = if (hasAstraXSigning) signingConfigs.getByName("astrax") else signingConfigs.getByName("debug")
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             signingConfig = buildSigning
-            manifestPlaceholders["appLabel"] = "astrax debug"
+            manifestPlaceholders["appLabel"] = "AstraX Browser Debug"
         }
         release {
             isMinifyEnabled = true
@@ -82,12 +83,12 @@ android {
         }
     }
     
-    // Output a single fixed-name release APK: aurex-browser.apk
+    // Output a single fixed-name release APK: astrax-browser.apk
     applicationVariants.all {
         if (buildType.name == "release") {
             outputs.all {
                 val outputImpl = this as com.android.build.gradle.internal.api.ApkVariantOutputImpl
-                outputImpl.outputFileName = "aurex-browser.apk"
+                outputImpl.outputFileName = "astrax-browser.apk"
             }
         }
     }
@@ -182,7 +183,7 @@ android {
             "org/apache/commons/compress/archivers/{tar,sevenz,cpio,ar,arj,dump,jar}/**",
             "org/apache/commons/compress/{harmony,changes}/**"
         )
-        // Compress DEX inside APK (cuts ~2-4 MB off aurex-browser.apk with zero runtime penalty).
+        // Compress DEX inside APK (cuts ~2-4 MB off astrax-browser.apk with zero runtime penalty).
         dex {
             useLegacyPackaging = true
         }

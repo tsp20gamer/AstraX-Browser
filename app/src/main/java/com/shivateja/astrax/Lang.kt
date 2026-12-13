@@ -233,7 +233,7 @@ object AppLang {
     /** True while LangOverlayHost is on screen; without it a change is applied at once (nothing could play the veil). */
     @Volatile var hostAttached = false
 
-    /** Called on the main thread when the language changed or its translations finished: the notifications redraw (AurexApp). */
+    /** Called on the main thread when the language changed or its translations finished: the notifications redraw (AstraXApp). */
     @Volatile var onReady: (() -> Unit)? = null
     /** Called on the main thread when what websites are told may have changed (BrowserState re-installs its page scripts). */
     @Volatile private var onWebChanged: (() -> Unit)? = null
@@ -372,7 +372,7 @@ object AppLang {
     /** True when the device's main language is one the app can be shown in. */
     fun deviceSupported(): Boolean = codeOf(deviceLocales().get(0)) != null
 
-    /** The phone's language was changed in its settings while the app was running (AurexApp). */
+    /** The phone's language was changed in its settings while the app was running (AstraXApp). */
     fun onSystemLocaleChanged() {
         if (!::app.isInitialized) return
         val now = deviceKey()

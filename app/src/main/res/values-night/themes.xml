@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Aurex" parent="android:style/Theme.Material.NoActionBar">
+    <style name="Theme.AstraX" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowDisablePreview">true</item>
-        <item name="android:windowAnimationStyle">@style/AurexWindowAnimations</item>
+        <item name="android:windowAnimationStyle">@style/AstraXWindowAnimations</item>
         <item name="android:windowBackground">#0A0C16</item>
         <item name="android:colorAccent">#0A84FF</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -15,7 +15,7 @@
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
-    <style name="Theme.Aurex.CustomTab" parent="Theme.Aurex">
+    <style name="Theme.AstraX.CustomTab" parent="Theme.AstraX">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>

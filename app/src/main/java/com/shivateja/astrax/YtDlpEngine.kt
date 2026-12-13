@@ -291,7 +291,7 @@ object YtDlpEngine {
             }
             updating = false
             main.post { onDone(res ?: "failed") }
-        }.apply { name = "aurex-ytdlp-update"; isDaemon = true }.start()
+        }.apply { name = "astrax-ytdlp-update"; isDaemon = true }.start()
     }
 
     /**
@@ -331,7 +331,7 @@ object YtDlpEngine {
                 warmDone.countDown()
             }
             runCatching { checkForUpdate(ctx) }
-        }.apply { name = "aurex-ytdlp-warmup"; isDaemon = true }.start()
+        }.apply { name = "astrax-ytdlp-warmup"; isDaemon = true }.start()
     }
 
     /** Pulls the newest STABLE yt-dlp when the last check is older than [UPDATE_EVERY_MS]. */
@@ -391,7 +391,7 @@ object YtDlpEngine {
         val c = appCtx ?: return
         updatePending = false
         Thread { runCatching { updateOnce(c) } }
-            .apply { name = "aurex-ytdlp-pending"; isDaemon = true }.start()
+            .apply { name = "astrax-ytdlp-pending"; isDaemon = true }.start()
     }
 
     /** Blocks (bounded) until the start-up update check is over. */
@@ -622,7 +622,7 @@ object YtDlpEngine {
         ensureReady(ctx)
         val req = YoutubeDLRequest("https://example.com/")
         req.addOption("--version")
-        val r = executeRawOnce(req, "aurex-probe-" + System.nanoTime()) { _, _, _ -> }
+        val r = executeRawOnce(req, "astrax-probe-" + System.nanoTime()) { _, _, _ -> }
         val out = runCatching { r?.javaClass?.getMethod("getOut")?.invoke(r) as? String }.getOrNull().orEmpty()
         "OK · yt-dlp " + out.trim().take(60)
     } catch (e: Throwable) {
@@ -740,7 +740,7 @@ object YtDlpEngine {
                 resetLibraryInit(FF_CLASS)
                 ready = false
                 if (!resetOk) {
-                    engineProblem = "Engine files were reset. Close Aurex completely, open it again and retry."
+                    engineProblem = "Engine files were reset. Close AstraX completely, open it again and retry."
                     return false
                 }
                 ensureReady(app)
@@ -787,7 +787,7 @@ object YtDlpEngine {
             val ok = try { repairEngine(repairGen, force = true) } catch (_: Throwable) { false }
             if (ok) engineProblem = ""
             main.post { onDone(ok) }
-        }.apply { name = "aurex-ytdlp-repair"; isDaemon = true }.start()
+        }.apply { name = "astrax-ytdlp-repair"; isDaemon = true }.start()
     }
 
     /** Runs [block]; when the engine cannot be linked it is repaired and [block] is repeated once. */
@@ -829,7 +829,7 @@ object YtDlpEngine {
         }
     }
 
-    fun processId(id: Int) = "aurex-$id"
+    fun processId(id: Int) = "astrax-$id"
 
     /**
      * Runs one download and blocks until it finishes. [onLine] gets (percent, eta seconds, raw line)
@@ -1038,7 +1038,7 @@ object YtDlpEngine {
             2, 2, 30L, java.util.concurrent.TimeUnit.SECONDS,
             java.util.concurrent.LinkedBlockingQueue(8),
             java.util.concurrent.ThreadFactory { r ->
-                Thread(r, "aurex-prefetch").apply { isDaemon = true; priority = Thread.MIN_PRIORITY + 1 }
+                Thread(r, "astrax-prefetch").apply { isDaemon = true; priority = Thread.MIN_PRIORITY + 1 }
             },
             java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy()
         ).apply { allowCoreThreadTimeOut(true) }
@@ -1212,7 +1212,7 @@ object YtDlpEngine {
         val cookieFile = writeCookies(ctx, (System.nanoTime() and 0x3fffffffL).toInt(), pageUrl, effCookies)
         cookieFile?.let { req.addOption("--cookies", it.absolutePath) }
         val response = try {
-            executeRaw(req, "aurex-resolve-" + System.nanoTime()) { _, _, _ -> }
+            executeRaw(req, "astrax-resolve-" + System.nanoTime()) { _, _, _ -> }
         } finally {
             cookieFile?.delete()
         }
@@ -1245,7 +1245,7 @@ object YtDlpEngine {
 
     private val probePool: java.util.concurrent.ExecutorService by lazy {
         java.util.concurrent.Executors.newFixedThreadPool(3) { r ->
-            Thread(r, "aurex-yt-probe").apply { isDaemon = true }
+            Thread(r, "astrax-yt-probe").apply { isDaemon = true }
         }
     }
 
@@ -1559,8 +1559,8 @@ object YtDlpEngine {
                     }
                     // Pre-warm DNS for video & audio CDN hosts right now!
                     choices.firstOrNull()?.let { top ->
-                        runCatching { URI(top.video).host?.let { AurexDns.prewarm(it) } }
-                        top.audio?.let { au -> runCatching { URI(au).host?.let { AurexDns.prewarm(it) } } }
+                        runCatching { URI(top.video).host?.let { AstraXDns.prewarm(it) } }
+                        top.audio?.let { au -> runCatching { URI(au).host?.let { AstraXDns.prewarm(it) } } }
                     }
 
                     val m4aDirect = bestAud?.takeIf { it.optString("mimeType").contains("mp4a", true) }
@@ -2352,10 +2352,10 @@ object YtDlpEngine {
                 "The site asked for a sign-in check. Sign in to it in the browser, then retry."
             l.contains("[instagram]") && (l.contains("login") || l.contains("log in") || l.contains("private") ||
                 l.contains("rate-limit") || l.contains("cookies")) ->
-                "Instagram needs a login for this post. Aurex never uses your Instagram account for downloads, so only public posts can be saved."
+                "Instagram needs a login for this post. AstraX never uses your Instagram account for downloads, so only public posts can be saved."
             l.contains("[facebook]") && (l.contains("login") || l.contains("log in") || l.contains("private") ||
                 l.contains("rate-limit") || l.contains("cookies")) ->
-                "Facebook needs a login for this video. Aurex never uses your Facebook account for downloads, so only public videos can be saved."
+                "Facebook needs a login for this video. AstraX never uses your Facebook account for downloads, so only public videos can be saved."
             l.contains("login required") || l.contains("rate-limit reached") ||
                 l.contains("private") || l.contains("log in") || l.contains("cookies") ->
                 "This media needs a login. Sign in to the site in the browser, then retry."

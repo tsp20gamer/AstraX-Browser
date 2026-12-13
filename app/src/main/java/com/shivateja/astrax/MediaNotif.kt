@@ -199,7 +199,7 @@ object MediaNotif {
 
     /** One entry for every button / headset key: the action goes straight to the page or player (no broadcast hop). */
     fun perform(action: String) {
-        val web = source?.invoke() as? AurexWebView
+        val web = source?.invoke() as? AstraXWebView
         when (action) {
             ACTION_TOGGLE -> { toggle(web); Haptics.fireDetached(Hx.TAP) }
             ACTION_PREV -> { prev(web); Haptics.fireDetached(Hx.TAP) }
@@ -207,7 +207,7 @@ object MediaNotif {
         }
     }
 
-    fun toggle(web: AurexWebView?) {
+    fun toggle(web: AstraXWebView?) {
         if (!debounced()) return
         val l = local
         if (l != null) runCatching { l.toggle() } else runCatching { web?.togglePlayPauseFromPip() }
@@ -230,7 +230,7 @@ object MediaNotif {
     }
 
     /** Returns false when the page has nothing to skip to (the caller answers with a "no" haptic). */
-    fun next(web: AurexWebView?): Boolean {
+    fun next(web: AstraXWebView?): Boolean {
         if (snap?.hasNext == false) return false
         if (!debounced()) return true
         val l = local
@@ -327,9 +327,9 @@ object MediaNotif {
 
     private const val PREV_JS = """
 (function(){try{
- window.__aurexExplicitUserPause=false;
+ window.__astraxExplicitUserPause=false;
  if(window.__lqPip&&window.__lqPip.prevTrack&&window.__lqPip.prevTrack()){
-  setTimeout(function(){try{window.__aurexReport&&window.__aurexReport();}catch(e){}},350);
+  setTimeout(function(){try{window.__astraxReport&&window.__astraxReport();}catch(e){}},350);
   return;
  }
  var mp=document.getElementById('movie_player');
@@ -342,7 +342,7 @@ object MediaNotif {
  }else{
   if(mp&&mp.seekTo)mp.seekTo(0,true);else if(v)v.currentTime=0;
  }
- var rep=function(){try{window.__aurexReport&&window.__aurexReport();}catch(e){}};
+ var rep=function(){try{window.__astraxReport&&window.__astraxReport();}catch(e){}};
  setTimeout(rep,300);setTimeout(rep,900);
 }catch(e){}})();
 """
@@ -351,7 +351,7 @@ object MediaNotif {
 (function(){try{
  var t=__T__;var mp=document.getElementById('movie_player');
  if(mp&&mp.seekTo){mp.seekTo(t,true);}else{var v=document.querySelector('video');if(v)v.currentTime=t;}
- setTimeout(function(){try{window.__aurexReport&&window.__aurexReport();}catch(e){}},300);
+ setTimeout(function(){try{window.__astraxReport&&window.__astraxReport();}catch(e){}},300);
 }catch(e){}})();
 """
 }

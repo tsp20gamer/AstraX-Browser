@@ -252,7 +252,7 @@ internal object CacheManager {
         VideoVault.trim(aggressive = false)
         YtDlpEngine.trimCache(aggressive = false)
         SearchSuggestions.trim(aggressive = true)
-        AurexHttp.trim()
+        AstraXHttp.trim()
         OkHttpStreamDataSource.trim()
         DownloadManager.trimSockets()
         return freed

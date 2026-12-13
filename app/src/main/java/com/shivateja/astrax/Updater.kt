@@ -93,7 +93,7 @@ object Updater {
     }
 
     private val client by lazy {
-        AurexHttp.shared.newBuilder()
+        AstraXHttp.shared.newBuilder()
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .build()
@@ -131,13 +131,13 @@ object Updater {
         Thread({
             val res = runCatching { fetch(app) }.getOrElse { Result.Failed(it.message ?: "No connection") }
             main.post { onDone(res) }
-        }, "AurexUpdateCheck").start()
+        }, "AstraXUpdateCheck").start()
     }
 
     private fun fetch(app: Context): Result {
         val req = Request.Builder().url(API)
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "AurexBrowser")
+            .header("User-Agent", "AstraXBrowser")
             .build()
         val body = client.newCall(req).execute().use { r ->
             if (!r.isSuccessful) return Result.Failed("GitHub answered ${r.code}")
@@ -178,7 +178,7 @@ object Updater {
                     ("arm64" !in n && "armeabi" !in n && "x86" !in n) -> 10
                     else -> 0
                 }
-                val score = abiScore + (if ("aurex" in n) 5 else 0)
+                val score = abiScore + (if ("astrax" in n) 5 else 0)
                 if (score > pickScore) {
                     pickScore = score
                     pick = a
@@ -233,7 +233,7 @@ object Updater {
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun fileFor(ctx: Context, i: Info) = File(File(ctx.cacheDir, "update").apply { mkdirs() }, "Aurex-${i.version}.apk")
+    private fun fileFor(ctx: Context, i: Info) = File(File(ctx.cacheDir, "update").apply { mkdirs() }, "AstraX-${i.version}.apk")
 
     /** Background thread; callbacks on the main thread. [cancel] stops it. */
     fun download(
@@ -255,7 +255,7 @@ object Updater {
                 } else {
                     dst.parentFile?.listFiles()?.forEach { if (it != dst) it.delete() }       // older updates are not needed
                     val part = File(dst.path + ".part")
-                    val req = Request.Builder().url(url).header("User-Agent", "AurexBrowser").build()
+                    val req = Request.Builder().url(url).header("User-Agent", "AstraXBrowser").build()
                     client.newCall(req).execute().use { r ->
                         if (!r.isSuccessful) throw IllegalStateException("Download failed (${r.code})")
                         val total = r.body?.contentLength()?.takeIf { it > 0 } ?: info.size
@@ -291,7 +291,7 @@ object Updater {
                 err = if (t is java.io.IOException) "No connection. Check your network and try again." else (t.message ?: "Download failed")
             }
             main.post { onDone(out, err) }
-        }, "AurexUpdateDownload").start()
+        }, "AstraXUpdateDownload").start()
     }
 
     fun canInstall(ctx: Context): Boolean =
@@ -394,7 +394,7 @@ class UpdateState(private val app: Context) {
     fun install() {
         val f = file ?: return
         if (!Updater.canInstall(app)) {
-            message = "Allow Aurex to install updates in the screen that just opened, come back, and tap Install."
+            message = "Allow AstraX to install updates in the screen that just opened, come back, and tap Install."
             Updater.openInstallPermission(app)
             return
         }

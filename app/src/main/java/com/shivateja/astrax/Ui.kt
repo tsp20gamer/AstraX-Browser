@@ -470,7 +470,7 @@ fun MainScreen(s: BrowserState) {
                             lastShownTabId = tab.id
                             if (changed && dragSign == 0 && !PerfTier.low && !s.inlinePlayer) {
                                 tabReveal.snapTo(0f)
-                                tabReveal.animateTo(1f, tween(155, easing = AurexMotion.EaseApple))
+                                tabReveal.animateTo(1f, tween(155, easing = AstraXMotion.EaseApple))
                             } else if (tabReveal.value < 1f) {
                                 tabReveal.snapTo(1f)
                             }
@@ -588,11 +588,11 @@ fun MainScreen(s: BrowserState) {
             AnimatedVisibility(
                 visible = s.inlinePlayer,
                 enter = if (instantInlineCut) androidx.compose.animation.EnterTransition.None
-                        else fadeIn(tween(175, easing = AurexMotion.EaseApple)) +
+                        else fadeIn(tween(175, easing = AstraXMotion.EaseApple)) +
                             scaleIn(spring(dampingRatio = 0.86f, stiffness = 460f), initialScale = 0.955f),
                 exit = if (instantInlineCut) androidx.compose.animation.ExitTransition.None
-                       else fadeOut(tween(150, easing = AurexMotion.EaseExit)) +
-                           scaleOut(tween(150, easing = AurexMotion.EaseExit), targetScale = 0.955f)
+                       else fadeOut(tween(150, easing = AstraXMotion.EaseExit)) +
+                           scaleOut(tween(150, easing = AstraXMotion.EaseExit), targetScale = 0.955f)
             ) {
                 key(tab.id) {
                     InlinePlayerHost(s, pipMode = s.pipMode || s.pipEntering)
@@ -626,8 +626,8 @@ fun MainScreen(s: BrowserState) {
                         scaleY = 0.92f + 0.08f * f
                         transformOrigin = TransformOrigin(1f, 1f)
                     },
-                enter = fadeIn(tween(160, easing = AurexMotion.EaseApple)) + slideInVertically(AurexMotion.SlideInSpring) { it / 2 } + scaleIn(AurexMotion.SpringBloom, initialScale = 0.82f),
-                exit = fadeOut(tween(120, easing = AurexMotion.EaseExit)) + slideOutVertically(tween(130, easing = AurexMotion.EaseExit)) { it / 2 } + scaleOut(tween(120), targetScale = 0.86f)
+                enter = fadeIn(tween(160, easing = AstraXMotion.EaseApple)) + slideInVertically(AstraXMotion.SlideInSpring) { it / 2 } + scaleIn(AstraXMotion.SpringBloom, initialScale = 0.82f),
+                exit = fadeOut(tween(120, easing = AstraXMotion.EaseExit)) + slideOutVertically(tween(130, easing = AstraXMotion.EaseExit)) { it / 2 } + scaleOut(tween(120), targetScale = 0.86f)
             ) {
                 MediaFab(s, tab)
             }
@@ -685,12 +685,12 @@ fun MainScreen(s: BrowserState) {
             visible = isPanelOpen,
             enter = if (PerfTier.low) fadeIn(tween(90))
                     else slideInVertically(spring(dampingRatio = 0.80f, stiffness = 420f)) { it / 10 } +
-                        fadeIn(tween(175, easing = AurexMotion.EaseApple)) +
+                        fadeIn(tween(175, easing = AstraXMotion.EaseApple)) +
                         scaleIn(initialScale = 0.945f, animationSpec = spring(dampingRatio = 0.80f, stiffness = 420f)),
             exit  = if (PerfTier.low) fadeOut(tween(80))
-                    else slideOutVertically(tween(140, easing = AurexMotion.EaseExit)) { it / 12 } +
-                        scaleOut(targetScale = 0.965f, animationSpec = tween(135, easing = AurexMotion.EaseExit)) +
-                        fadeOut(tween(135, easing = AurexMotion.EaseExit))
+                    else slideOutVertically(tween(140, easing = AstraXMotion.EaseExit)) { it / 12 } +
+                        scaleOut(targetScale = 0.965f, animationSpec = tween(135, easing = AstraXMotion.EaseExit)) +
+                        fadeOut(tween(135, easing = AstraXMotion.EaseExit))
         ) {
             androidx.compose.runtime.CompositionLocalProvider(LocalWindowInteractive provides isPanelOpen) {
                 PanelHost(s = s, panel = shownPanel, onClose = { panel = null }, onPanel = openPanel)
@@ -714,10 +714,10 @@ fun MainScreen(s: BrowserState) {
             !miniPipVisible && LocalVideoPip.active
         val localVideoAsPip = localVideoPipActive && !LocalVideoPip.audioOnly
         val localVideoAsPill = localVideoPipActive && LocalVideoPip.audioOnly && !anyOverlayForAudioPill && !toolbarCurrentlyHidden
-        val aurexAudioAsPill = overlaysOn && s.fullscreen == null && s.shotSession == null &&
+        val astraxAudioAsPill = overlaysOn && s.fullscreen == null && s.shotSession == null &&
             !miniPipVisible && !localVideoPipActive && AudioEngine.hasTrack && !anyOverlayForAudioPill && !toolbarCurrentlyHidden
         val audioPillShowing = (miniPipVisible && s.miniPipAudioOnly && !anyOverlayForAudioPill && !toolbarCurrentlyHidden) ||
-            localVideoAsPill || aurexAudioAsPill
+            localVideoAsPill || astraxAudioAsPill
         if (s.playerHandoffBlackout || ((s.pipMode || s.pipEntering || LocalVideoPip.expandingFromSystemPip) && LocalVideoPip.active && !LocalVideoPip.audioOnly)) {
             val pipExo = if (LocalVideoPip.active && !LocalVideoPip.audioOnly) LocalVideoPip.player else null
             val isExpandingCover = (s.playerHandoffBlackout || LocalVideoPip.expandingFromSystemPip) && !s.pipMode
@@ -756,10 +756,10 @@ fun MainScreen(s: BrowserState) {
                     bottomClearDp = if (s.barTop) 18.dp else toolbarFootprint(s.toolbarRows, s.compactUi) + 16.dp
                 )
             }
-        } else if (localVideoAsPill || aurexAudioAsPill) {
+        } else if (localVideoAsPill || astraxAudioAsPill) {
             val ctx = LocalContext.current
             val isVidPill = localVideoAsPill
-            AurexUnifiedAudioPill(
+            AstraXUnifiedAudioPill(
                 s = s,
                 title = if (isVidPill) LocalVideoPip.title else (AudioEngine.activeMeta?.title?.ifBlank { AudioEngine.currentTrack?.title ?: "AstraX Player" } ?: (AudioEngine.currentTrack?.title ?: "AstraX Player")),
                 subtitle = if (isVidPill) "AstraX Player" else AudioEngine.activeMeta?.artist.orEmpty().ifBlank { "AstraX Player" },
@@ -780,7 +780,7 @@ fun MainScreen(s: BrowserState) {
                                     android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
                                     android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
                             )
-                        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit).toBundle()
+                        val opts = android.app.ActivityOptions.makeCustomAnimation(ctx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit).toBundle()
                         runCatching { ctx.startActivity(i, opts) }.onFailure { runCatching { ctx.startActivity(i) } }
                     }
                 },
@@ -845,8 +845,8 @@ fun MainScreen(s: BrowserState) {
                     start = 16.dp,
                     end = 16.dp
                 ),
-            enter = fadeIn(tween(150, easing = AurexMotion.EaseApple)) + slideInVertically(AurexMotion.SlideInSpring) { it / 2 } + scaleIn(AurexMotion.SpringFluid, initialScale = 0.92f),
-            exit = fadeOut(tween(115, easing = AurexMotion.EaseExit)) + slideOutVertically(tween(125, easing = AurexMotion.EaseExit)) { it / 2 } + scaleOut(tween(115), targetScale = 0.94f)
+            enter = fadeIn(tween(150, easing = AstraXMotion.EaseApple)) + slideInVertically(AstraXMotion.SlideInSpring) { it / 2 } + scaleIn(AstraXMotion.SpringFluid, initialScale = 0.92f),
+            exit = fadeOut(tween(115, easing = AstraXMotion.EaseExit)) + slideOutVertically(tween(125, easing = AstraXMotion.EaseExit)) { it / 2 } + scaleOut(tween(115), targetScale = 0.94f)
         ) {
             val ttsStyle = LocalGlassStyle.current
             Row(
@@ -936,8 +936,8 @@ fun MainScreen(s: BrowserState) {
                     }
                 )
                 .padding(horizontal = 24.dp),
-            enter = fadeIn(tween(145, easing = AurexMotion.EaseApple)) + slideInVertically(AurexMotion.SlideInSpring) { it / 2 } + scaleIn(AurexMotion.SpringBloom, initialScale = 0.91f),
-            exit = fadeOut(tween(110, easing = AurexMotion.EaseExit)) + slideOutVertically(tween(120, easing = AurexMotion.EaseExit)) { it / 2 } + scaleOut(tween(110), targetScale = 0.94f)
+            enter = fadeIn(tween(145, easing = AstraXMotion.EaseApple)) + slideInVertically(AstraXMotion.SlideInSpring) { it / 2 } + scaleIn(AstraXMotion.SpringBloom, initialScale = 0.91f),
+            exit = fadeOut(tween(110, easing = AstraXMotion.EaseExit)) + slideOutVertically(tween(120, easing = AstraXMotion.EaseExit)) { it / 2 } + scaleOut(tween(110), targetScale = 0.94f)
         ) {
             Row(
                 Modifier
@@ -1363,7 +1363,7 @@ private fun PullToRefreshBadge(page: Tab, modifier: Modifier = Modifier) {
         animationSpec = if (rawP > 0f && !refreshing) {
             spring(dampingRatio = 1f, stiffness = 4800f)
         } else {
-            AurexMotion.SpringBloom
+            AstraXMotion.SpringBloom
         },
         label = "ptrProgress"
     )
@@ -1373,7 +1373,7 @@ private fun PullToRefreshBadge(page: Tab, modifier: Modifier = Modifier) {
     val armed = !refreshing && rawP >= 1f
     val armedPopState = animateFloatAsState(
         if (armed) 1f else 0f,
-        AurexMotion.SpringSnappy,
+        AstraXMotion.SpringSnappy,
         label = "ptrArmedPop"
     )
     val accent = style.accent
@@ -1446,7 +1446,7 @@ private fun WebHost(
 ) {
     val clearBg = LocalPalette.current.bg.toArgb()
     androidx.compose.runtime.DisposableEffect(liveBackdrop, tab.web, alpha, clearBg) {
-        val aw = tab.web as? AurexWebView
+        val aw = tab.web as? AstraXWebView
         if (liveBackdrop != null && alpha > 0f && aw != null) {
             liveBackdrop.attachWebView(aw, clearBg)
             aw.onBackdropDirty = { settleOnly -> liveBackdrop.scheduleWebSnapshot(settleOnly = settleOnly) }
@@ -1455,7 +1455,7 @@ private fun WebHost(
             liveBackdrop?.attachWebView(null)
         }
         onDispose {
-            (tab.web as? AurexWebView)?.onBackdropDirty = null
+            (tab.web as? AstraXWebView)?.onBackdropDirty = null
             liveBackdrop?.attachWebView(null)
         }
     }
@@ -1474,7 +1474,7 @@ private fun WebHost(
                 if (w == null) { fl.removeAllViews(); return@AndroidView }
                 if (fl.getChildAt(0) !== w) {
                     val prevParent = w.parent as? ViewGroup
-                    val awRep = w as? AurexWebView
+                    val awRep = w as? AstraXWebView
                     val keepPlaying = !tab.videoPaused && (
                         tab.videoPlaying || tab.audioPlaying ||
                         awRep?.isMediaPlaying == true ||
@@ -1502,7 +1502,7 @@ private fun WebHost(
                 }
                 if (liveBackdrop != null && alpha > 0f) {
                     liveBackdrop.attachWebView(w, clearBg)
-                    (w as? AurexWebView)?.onBackdropDirty = { settleOnly -> liveBackdrop.scheduleWebSnapshot(settleOnly = settleOnly) }
+                    (w as? AstraXWebView)?.onBackdropDirty = { settleOnly -> liveBackdrop.scheduleWebSnapshot(settleOnly = settleOnly) }
                 }
             }
         )
@@ -1889,14 +1889,14 @@ private fun BrowserChrome(
                         if (!s.barTop) {
                             AnimatedVisibility(
                                 visible = suggestionsOpen,
-                                enter = fadeIn(tween(if (lowMotion) 90 else 140, easing = AurexMotion.EaseApple)) +
+                                enter = fadeIn(tween(if (lowMotion) 90 else 140, easing = AstraXMotion.EaseApple)) +
                                     expandVertically(
                                         animationSpec = if (lowMotion) tween(100) else spring(dampingRatio = 0.88f, stiffness = 540f),
                                         expandFrom = Alignment.Bottom
                                     ),
-                                exit = fadeOut(tween(if (lowMotion) 70 else 105, easing = AurexMotion.EaseExit)) +
+                                exit = fadeOut(tween(if (lowMotion) 70 else 105, easing = AstraXMotion.EaseExit)) +
                                     shrinkVertically(
-                                        animationSpec = tween(if (lowMotion) 80 else 130, easing = AurexMotion.EaseExit),
+                                        animationSpec = tween(if (lowMotion) 80 else 130, easing = AstraXMotion.EaseExit),
                                         shrinkTowards = Alignment.Bottom
                                     )
                             ) {
@@ -2076,14 +2076,14 @@ private fun BrowserChrome(
                             }
                             AnimatedVisibility(
                                 visible = suggestionsOpen,
-                                enter = fadeIn(tween(if (lowMotion) 90 else 140, easing = AurexMotion.EaseApple)) +
+                                enter = fadeIn(tween(if (lowMotion) 90 else 140, easing = AstraXMotion.EaseApple)) +
                                     expandVertically(
                                         animationSpec = if (lowMotion) tween(100) else spring(dampingRatio = 0.88f, stiffness = 540f),
                                         expandFrom = Alignment.Top
                                     ),
-                                exit = fadeOut(tween(if (lowMotion) 70 else 105, easing = AurexMotion.EaseExit)) +
+                                exit = fadeOut(tween(if (lowMotion) 70 else 105, easing = AstraXMotion.EaseExit)) +
                                     shrinkVertically(
-                                        animationSpec = tween(if (lowMotion) 80 else 130, easing = AurexMotion.EaseExit),
+                                        animationSpec = tween(if (lowMotion) 80 else 130, easing = AstraXMotion.EaseExit),
                                         shrinkTowards = Alignment.Top
                                     )
                             ) {
@@ -3019,7 +3019,7 @@ private fun MediaFab(s: BrowserState, tab: Tab) {
                 // page video can still be watched in system PiP.
                 GlassIconButton(
                     AppleIcons.PlayArrow, "Open in player",
-                    onClick = { s.openPlayer(ctx, tab, "blob:aurex-page", s.effectiveAccent, null) },
+                    onClick = { s.openPlayer(ctx, tab, "blob:astrax-page", s.effectiveAccent, null) },
                     size = 40.dp, iconSize = 23.dp, accent = true
                 )
             }
@@ -3468,6 +3468,8 @@ fun menuActionIcon(action: MenuAction): ImageVector = when (action) {
     MenuAction.ADD_HOME -> AppleIcons.AddHome
     MenuAction.HIDE_ITEMS -> AppleIcons.VisibilityOff
     MenuAction.SCREENSHOT -> AppleIcons.Screenshot
+    MenuAction.AD_BLOCKER -> AppleIcons.Shield
+    MenuAction.EXTENSIONS -> AppleIcons.Code
     MenuAction.SETTINGS -> AppleIcons.Settings
 }
 
@@ -3641,6 +3643,7 @@ private fun actionValue(s: BrowserState, tab: Tab, action: MenuAction): String? 
     MenuAction.TABS -> s.modeTabCount(tab.incognito).coerceAtLeast(1).toString()
     MenuAction.DESKTOP -> if (s.desktopOnFor(tab.url, tab)) "On" else "Off"
     MenuAction.DARKSITE -> if (s.darkOnFor(tab.url, tab)) "On" else "Off"
+    MenuAction.AD_BLOCKER -> if (s.adblock) "On" else "Off"
     MenuAction.SPLIT -> if (s.splitActive) "On" else null
     MenuAction.HIDE_ITEMS -> {
         val v = s.distractions.version
@@ -3653,6 +3656,7 @@ private fun actionValue(s: BrowserState, tab: Tab, action: MenuAction): String? 
 private fun actionActive(s: BrowserState, tab: Tab, action: MenuAction): Boolean = when (action) {
     MenuAction.DESKTOP -> s.desktopOnFor(tab.url, tab)
     MenuAction.DARKSITE -> s.darkOnFor(tab.url, tab)
+    MenuAction.AD_BLOCKER -> s.adblock
     MenuAction.BOOKMARK -> s.isBookmarked(tab.url, tab.incognito)
     MenuAction.TTS -> s.tts.active
     MenuAction.SPLIT -> s.splitActive
@@ -3700,6 +3704,8 @@ private fun performMenuAction(
             dismiss()
             s.captureScreenshot(tab)
         }
+        MenuAction.AD_BLOCKER -> s.setAdBlocking(!s.adblock)
+        MenuAction.EXTENSIONS -> { s.settingsTab = EXTENSIONS_SETTINGS_PAGE; onPanel(Panel.Settings) }
         MenuAction.SETTINGS -> onPanel(Panel.Settings)
     }
 }
@@ -4468,7 +4474,7 @@ private fun HomePage(
                     }
                     .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = if (bmPages.size > 1) 10.dp else 12.dp)
             ) {
-                AurexSectionHeader(
+                AstraXSectionHeader(
                     title = if (isPriv) "Private bookmarks" else "Bookmarks",
                     compact = true,
                     actionLabel = if (allBm.isNotEmpty()) "Show all" else "Manage",
@@ -4665,7 +4671,7 @@ private fun HomePage(
                 val freqTileShape = RoundedCornerShape(14.dp)
                 val freqIconSize = if (compact) 42.dp else 46.dp
                 Spacer(Modifier.height(16.dp))
-                AurexSectionHeader(
+                AstraXSectionHeader(
                     title = "Frequently visited",
                     titleColor = primaryInk,
                     trailing = if (jiggleMode) ({
@@ -4820,7 +4826,7 @@ private fun HomePage(
                 val defaultRcLimit = if (useFloatingBmDock && s.showHomeFrequent && frequentSites.isNotEmpty()) 2 else 4
                 val rcShown = if (rcShowAll) rcAllItems else rcAllItems.take(defaultRcLimit)
                 Spacer(Modifier.height(18.dp))
-                AurexSectionHeader(
+                AstraXSectionHeader(
                     title = "Recently visited",
                     titleColor = primaryInk,
                     actionLabel = when {
@@ -5005,7 +5011,7 @@ private fun HomePage(
             if (s.showHomeSites && (jiggleMode || s.barTop)) {
                 Spacer(Modifier.height(18.dp))
                 if (jiggleMode) {
-                    AurexSectionHeader(
+                    AstraXSectionHeader(
                         title = if (isPriv) "Private bookmarks" else "Bookmarks",
                         titleColor = primaryInk,
                         trailing = {
@@ -5210,7 +5216,7 @@ private fun HomePage(
                         )
                     }
                     Spacer(Modifier.height(10.dp))
-                    AurexSectionHeader(
+                    AstraXSectionHeader(
                         title = if (isPriv) "Private bookmarks" else "Bookmarks",
                         actionLabel = "Done",
                         actionChevron = false,
@@ -5893,7 +5899,7 @@ private fun PipActionButton(
     var pressed by remember { mutableStateOf(false) }
     val scaleState = animateFloatAsState(
         if (pressed) 0.87f else 1f,
-        if (pressed) AurexMotion.SpringPress else AurexMotion.SpringRelease,
+        if (pressed) AstraXMotion.SpringPress else AstraXMotion.SpringRelease,
         label = "pipBtnScale"
     )
     Box(
@@ -6191,7 +6197,7 @@ private fun MiniPipOverlay(
     var dockedRight by remember(pipTab.id) { mutableStateOf(true) }
 
     // Authoritative 0ms reactive play/next state
-    val aw = pipTab.web as? AurexWebView
+    val aw = pipTab.web as? AstraXWebView
     val isPlaying = s.miniPipPlaying
     val isBuffering = s.miniPipBuffering
     val hasNext = s.miniPipHasNext || pipTab.mediaHasNext || aw?.hasNextMedia == true || YtDlpEngine.isYoutubeUrl(pipTab.url) || isPureAudioSite(pipTab.url)
@@ -6407,7 +6413,7 @@ private fun MiniPipOverlay(
                                 fl.addView(w, ViewGroup.LayoutParams(offW, offH))
                                 runCatching {
                                     w.settings.mediaPlaybackRequiresUserGesture = false
-                                    (w as? AurexWebView)?.backgroundMediaActive = true
+                                    (w as? AstraXWebView)?.backgroundMediaActive = true
                                     w.onResume()
                                     w.resumeTimers()
                                 }
@@ -6472,7 +6478,7 @@ private fun MiniPipOverlay(
             val audioCardHidden = hideAudioPill || toolbarHidden
             val audioShowAnim = animateFloatAsState(
                 if (audioCardHidden) 0f else 1f,
-                AurexMotion.SpringFluid,
+                AstraXMotion.SpringFluid,
                 label = "audioCardWithBar"
             )
             val audioCardRendered by remember { derivedStateOf { audioShowAnim.value > 0.03f } }
@@ -6560,11 +6566,11 @@ private fun MiniPipOverlay(
                                         swipeLiveX = 0f
                                         if (abs(x) >= threshold || flick) {
                                             Haptics.fire(view, Hx.WINDOW_CLOSE)
-                                            swipeOffset.animateTo(dir * size.width * 1.35f, tween(150, easing = AurexMotion.EaseExit))
+                                            swipeOffset.animateTo(dir * size.width * 1.35f, tween(150, easing = AstraXMotion.EaseExit))
                                             s.exitMiniPip(returnToTab = false, pauseVideo = true)
                                         } else {
                                             Haptics.fire(view, Hx.DRAG_END)
-                                            swipeOffset.animateTo(0f, AurexMotion.SpringFluid)
+                                            swipeOffset.animateTo(0f, AstraXMotion.SpringFluid)
                                         }
                                     }
                                 }
@@ -6696,7 +6702,7 @@ private fun MiniPipOverlay(
                                 AnimatedContent(
                                     targetState = if (isBuffering) 2 else if (isPlaying) 1 else 0,
                                     transitionSpec = {
-                                        (fadeIn(tween(85)) + scaleIn(AurexMotion.SpringBloom, initialScale = 0.76f)) togetherWith
+                                        (fadeIn(tween(85)) + scaleIn(AstraXMotion.SpringBloom, initialScale = 0.76f)) togetherWith
                                             (fadeOut(tween(60)) + scaleOut(tween(60), targetScale = 0.76f))
                                     },
                                     label = "audioPillPlayIcon"
@@ -6827,11 +6833,11 @@ private fun MiniPipOverlay(
                                     fl.addView(w, ViewGroup.LayoutParams(-1, -1))
                                     runCatching {
                                         w.settings.mediaPlaybackRequiresUserGesture = false
-                                        (w as? AurexWebView)?.backgroundMediaActive = true
-                                        (w as? AurexWebView)?.armBackgroundTransition(4_200L, forcePlaying = true)
+                                        (w as? AstraXWebView)?.backgroundMediaActive = true
+                                        (w as? AstraXWebView)?.armBackgroundTransition(4_200L, forcePlaying = true)
                                         w.onResume()
                                         w.resumeTimers()
-                                        val js = "(function(){try{var p=window.__lqPip;if(p){p.enter&&p.enter();p.resume&&p.resume();}window.__aurexReport&&window.__aurexReport();}catch(e){}})()"
+                                        val js = "(function(){try{var p=window.__lqPip;if(p){p.enter&&p.enter();p.resume&&p.resume();}window.__astraxReport&&window.__astraxReport();}catch(e){}})()"
                                         w.evaluateJavascript(js, null)
                                         w.postDelayed({ runCatching { w.evaluateJavascript("(function(){try{var p=window.__lqPip;if(p&&p.resume)p.resume();}catch(e){}})()", null) } }, 220L)
                                         w.postDelayed({ runCatching { w.evaluateJavascript("(function(){try{var p=window.__lqPip;if(p&&p.resume)p.resume();}catch(e){}})()", null) } }, 620L)
@@ -7266,9 +7272,9 @@ private fun MiniPipOverlay(
             //    Auto-hides cleanly (2.8s playing / 4.8s paused) and uses generous hit areas so even tiny PiP taps never miss!
             AnimatedVisibility(
                 visible = showControls && !isResizing && stashedSide == 0,
-                enter = fadeIn(tween(130, easing = AurexMotion.EaseApple)) +
-                    scaleIn(AurexMotion.SpringBloom, initialScale = 0.96f),
-                exit = fadeOut(tween(125, easing = AurexMotion.EaseExit)),
+                enter = fadeIn(tween(130, easing = AstraXMotion.EaseApple)) +
+                    scaleIn(AstraXMotion.SpringBloom, initialScale = 0.96f),
+                exit = fadeOut(tween(125, easing = AstraXMotion.EaseExit)),
                 modifier = Modifier.fillMaxSize()
             ) {
                 val isUltraNarrow = drawnWDp < 156f
@@ -7408,7 +7414,7 @@ private fun MiniPipOverlay(
                             AnimatedContent(
                                 targetState = if (isBuffering) 2 else if (isPlaying) 1 else 0,
                                 transitionSpec = {
-                                    (fadeIn(tween(85)) + scaleIn(AurexMotion.SpringBloom, initialScale = 0.76f)) togetherWith
+                                    (fadeIn(tween(85)) + scaleIn(AstraXMotion.SpringBloom, initialScale = 0.76f)) togetherWith
                                         (fadeOut(tween(60)) + scaleOut(tween(60), targetScale = 0.76f))
                                 },
                                 label = "pipPlayIcon"
@@ -7484,7 +7490,7 @@ internal fun LocalVideoPipOverlay(
     val hasNext = LocalVideoPip.hasNext
     val aspect by animateFloatAsState(
         LocalVideoPip.aspectRatio.coerceIn(0.55f, 2.25f),
-        AurexMotion.SpringFluid,
+        AstraXMotion.SpringFluid,
         label = "localPipAspect"
     )
     val isPortraitVideo = aspect < 0.92f
@@ -7617,12 +7623,12 @@ internal fun LocalVideoPipOverlay(
         LaunchedEffect(Unit) {
             if (!silentAdopt) {
                 Haptics.fire(view, Hx.WINDOW_OPEN)
-                enterAnim.animateTo(1f, AurexMotion.SpringBloom)
+                enterAnim.animateTo(1f, AstraXMotion.SpringBloom)
             }
             if (liveY > maxYPx + 2f) {
                 settlingAnim = true
                 yAnim.snapTo(liveY)
-                yAnim.animateTo(maxYPx, AurexMotion.SpringFluid)
+                yAnim.animateTo(maxYPx, AstraXMotion.SpringFluid)
                 liveY = maxYPx
                 settlingAnim = false
                 syncPersistedBounds(liveX, liveY, liveW)
@@ -7676,7 +7682,7 @@ internal fun LocalVideoPipOverlay(
                 isResizing -> 1.015f
                 else -> 1f
             },
-            AurexMotion.SpringSnappy,
+            AstraXMotion.SpringSnappy,
             label = "localPipLift"
         )
         val borderAlphaState = animateFloatAsState(
@@ -7706,7 +7712,7 @@ internal fun LocalVideoPipOverlay(
                 return
             }
             scope.launch {
-                enterAnim.animateTo(0f, tween(95, easing = AurexMotion.EaseExit))
+                enterAnim.animateTo(0f, tween(95, easing = AstraXMotion.EaseExit))
                 LocalVideoPip.close()
             }
         }
@@ -7720,9 +7726,9 @@ internal fun LocalVideoPipOverlay(
                 xAnim.snapTo(startX)
                 yAnim.snapTo(startY)
                 settlingAnim = true
-                val jw = launch { wAnim.animateTo(targetW, AurexMotion.SpringFluid) }
-                val jx = launch { xAnim.animateTo(targetX, AurexMotion.SpringFluid) }
-                val jy = launch { yAnim.animateTo(targetY, AurexMotion.SpringFluid) }
+                val jw = launch { wAnim.animateTo(targetW, AstraXMotion.SpringFluid) }
+                val jx = launch { xAnim.animateTo(targetX, AstraXMotion.SpringFluid) }
+                val jy = launch { yAnim.animateTo(targetY, AstraXMotion.SpringFluid) }
                 jw.join(); jx.join(); jy.join()
                 liveW = targetW
                 liveX = targetX
@@ -8143,8 +8149,8 @@ internal fun LocalVideoPipOverlay(
             // 5. Floating Controls Overlay (exact parity with MiniPipOverlay!)
             AnimatedVisibility(
                 visible = showControls && stashedSide == 0 && !isDragging && !isResizing,
-                enter = fadeIn(tween(105, easing = AurexMotion.EaseApple)),
-                exit = fadeOut(tween(120, easing = AurexMotion.EaseExit)),
+                enter = fadeIn(tween(105, easing = AstraXMotion.EaseApple)),
+                exit = fadeOut(tween(120, easing = AstraXMotion.EaseExit)),
                 modifier = Modifier.fillMaxSize()
             ) {
                 Box(Modifier.fillMaxSize()) {
@@ -8227,7 +8233,7 @@ internal fun LocalVideoPipOverlay(
                             AnimatedContent(
                                 targetState = if (isBuffering) 2 else if (isPlaying) 1 else 0,
                                 transitionSpec = {
-                                    (fadeIn(tween(80)) + scaleIn(AurexMotion.SpringBloom, initialScale = 0.78f)) togetherWith
+                                    (fadeIn(tween(80)) + scaleIn(AstraXMotion.SpringBloom, initialScale = 0.78f)) togetherWith
                                         (fadeOut(tween(55)) + scaleOut(tween(55), targetScale = 0.78f))
                                 },
                                 label = "localPipPlayIcon"
@@ -8291,7 +8297,7 @@ internal fun OnlineVideoPipOverlay(
     val hasNext = OnlineVideoPip.hasNext
     val aspect by animateFloatAsState(
         OnlineVideoPip.aspectRatio.coerceIn(0.55f, 2.25f),
-        AurexMotion.SpringFluid,
+        AstraXMotion.SpringFluid,
         label = "onlinePipAspect"
     )
     val isPortraitVideo = aspect < 0.92f
@@ -8426,12 +8432,12 @@ internal fun OnlineVideoPipOverlay(
         LaunchedEffect(Unit) {
             if (!silentAdopt) {
                 Haptics.fire(view, Hx.WINDOW_OPEN)
-                enterAnim.animateTo(1f, AurexMotion.SpringBloom)
+                enterAnim.animateTo(1f, AstraXMotion.SpringBloom)
             }
             if (liveY > maxYPx + 2f) {
                 settlingAnim = true
                 yAnim.snapTo(liveY)
-                yAnim.animateTo(maxYPx, AurexMotion.SpringFluid)
+                yAnim.animateTo(maxYPx, AstraXMotion.SpringFluid)
                 liveY = maxYPx
                 settlingAnim = false
                 syncPersistedBounds(liveX, liveY, liveW)
@@ -8485,7 +8491,7 @@ internal fun OnlineVideoPipOverlay(
                 isResizing -> 1.015f
                 else -> 1f
             },
-            AurexMotion.SpringSnappy,
+            AstraXMotion.SpringSnappy,
             label = "onlinePipLift"
         )
         val borderAlphaState = animateFloatAsState(
@@ -8515,7 +8521,7 @@ internal fun OnlineVideoPipOverlay(
                 return
             }
             scope.launch {
-                enterAnim.animateTo(0f, tween(95, easing = AurexMotion.EaseExit))
+                enterAnim.animateTo(0f, tween(95, easing = AstraXMotion.EaseExit))
                 OnlineVideoPip.close()
             }
         }
@@ -8529,9 +8535,9 @@ internal fun OnlineVideoPipOverlay(
                 xAnim.snapTo(startX)
                 yAnim.snapTo(startY)
                 settlingAnim = true
-                val jw = launch { wAnim.animateTo(targetW, AurexMotion.SpringFluid) }
-                val jx = launch { xAnim.animateTo(targetX, AurexMotion.SpringFluid) }
-                val jy = launch { yAnim.animateTo(targetY, AurexMotion.SpringFluid) }
+                val jw = launch { wAnim.animateTo(targetW, AstraXMotion.SpringFluid) }
+                val jx = launch { xAnim.animateTo(targetX, AstraXMotion.SpringFluid) }
+                val jy = launch { yAnim.animateTo(targetY, AstraXMotion.SpringFluid) }
                 jw.join(); jx.join(); jy.join()
                 liveW = targetW
                 liveX = targetX
@@ -8573,7 +8579,7 @@ internal fun OnlineVideoPipOverlay(
                     )
                 }
         ) {
-            // 1. Fixed-Layout High-Res AurexWebView + Pure-GPU Supersampled Scaling (0 WebView relayouts -> 0 resize blink!)
+            // 1. Fixed-Layout High-Res AstraXWebView + Pure-GPU Supersampled Scaling (0 WebView relayouts -> 0 resize blink!)
             Box(
                 Modifier
                     .fillMaxSize()
@@ -8955,8 +8961,8 @@ internal fun OnlineVideoPipOverlay(
             // 5. Floating Controls Overlay (exact parity with MiniPipOverlay!)
             AnimatedVisibility(
                 visible = showControls && stashedSide == 0 && !isDragging && !isResizing,
-                enter = fadeIn(tween(105, easing = AurexMotion.EaseApple)),
-                exit = fadeOut(tween(120, easing = AurexMotion.EaseExit)),
+                enter = fadeIn(tween(105, easing = AstraXMotion.EaseApple)),
+                exit = fadeOut(tween(120, easing = AstraXMotion.EaseExit)),
                 modifier = Modifier.fillMaxSize()
             ) {
                 Box(Modifier.fillMaxSize()) {
@@ -9039,7 +9045,7 @@ internal fun OnlineVideoPipOverlay(
                             AnimatedContent(
                                 targetState = if (isBuffering) 2 else if (isPlaying) 1 else 0,
                                 transitionSpec = {
-                                    (fadeIn(tween(80)) + scaleIn(AurexMotion.SpringBloom, initialScale = 0.78f)) togetherWith
+                                    (fadeIn(tween(80)) + scaleIn(AstraXMotion.SpringBloom, initialScale = 0.78f)) togetherWith
                                         (fadeOut(tween(55)) + scaleOut(tween(55), targetScale = 0.78f))
                                 },
                                 label = "onlinePipPlayIcon"
@@ -9094,7 +9100,7 @@ internal fun OnlineVideoPipOverlay(
  * horizontal swipe-to-dismiss, PiP restore button when video, solid white Play/Pause, Next).
  */
 @Composable
-private fun BoxScope.AurexUnifiedAudioPill(
+private fun BoxScope.AstraXUnifiedAudioPill(
     s: BrowserState,
     title: String,
     subtitle: String,
@@ -9132,7 +9138,7 @@ private fun BoxScope.AurexUnifiedAudioPill(
     val enterAnim = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         Haptics.fire(view, Hx.WINDOW_OPEN)
-        enterAnim.animateTo(1f, AurexMotion.SpringBloom)
+        enterAnim.animateTo(1f, AstraXMotion.SpringBloom)
     }
     val swipeOffset = remember { Animatable(0f) }
     var swipeLiveX by remember { mutableFloatStateOf(0f) }
@@ -9191,7 +9197,7 @@ private fun BoxScope.AurexUnifiedAudioPill(
                                 swipeOffset.animateTo(if (finalX >= 0f) size.width * 1.15f else -size.width * 1.15f, tween(160))
                                 onDismiss()
                             } else {
-                                swipeOffset.animateTo(0f, AurexMotion.SpringFluid)
+                                swipeOffset.animateTo(0f, AstraXMotion.SpringFluid)
                             }
                         }
                     },
@@ -9199,7 +9205,7 @@ private fun BoxScope.AurexUnifiedAudioPill(
                         scope.launch {
                             swipeOffset.snapTo(swipeLiveX)
                             swipeDragging = false
-                            swipeOffset.animateTo(0f, AurexMotion.SpringFluid)
+                            swipeOffset.animateTo(0f, AstraXMotion.SpringFluid)
                         }
                     }
                 )
@@ -9316,10 +9322,10 @@ private fun BoxScope.AurexUnifiedAudioPill(
                     AnimatedContent(
                         targetState = if (isBuffering) 2 else if (isPlaying) 1 else 0,
                         transitionSpec = {
-                            (fadeIn(tween(85)) + scaleIn(AurexMotion.SpringBloom, initialScale = 0.76f)) togetherWith
+                            (fadeIn(tween(85)) + scaleIn(AstraXMotion.SpringBloom, initialScale = 0.76f)) togetherWith
                                 (fadeOut(tween(60)) + scaleOut(tween(60), targetScale = 0.76f))
                         },
-                        label = "aurexUnifiedPillPlay"
+                        label = "astraxUnifiedPillPlay"
                     ) { btnState ->
                         if (btnState == 2) {
                             CircularProgressIndicator(

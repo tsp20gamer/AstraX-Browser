@@ -1,5 +1,5 @@
 <div align="center">
-<img src="assets/banner.png" alt="AstraX Browser" width="420">
+<img src="app/src/main/res/drawable-xxxhdpi/ic_astrax_brand.png" alt="AstraX Browser" width="128">
 
 # AstraX Browser
 
@@ -15,18 +15,15 @@ download manager, reader mode, and private tabs.
 Requirements: JDK 17, Android SDK 35.
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
-The APK will be at `app/build/outputs/apk/debug/`.
-
-A GitHub Actions workflow (`.github/workflows/build.yml`) also builds a debug
-APK on every push to `main` — download it from the Actions tab artifacts.
+The APK will be at `app/build/outputs/apk/release/astrax-browser.apk`.
 
 ## Identity
 
 - Package: `com.shivateja.astrax`
-- Developer: Shiva Teja — https://shivateja.cv
+- MADE BY TSP — https://github.com/tsp20gamer
 
 ## Credits & License
 

@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit
  * Favicons, Stream Sniffer, Updater). Derived clients via [shared].newBuilder() reuse the exact
  * same ConnectionPool, Dispatcher thread pool, and TLS session cache — saving threads & RAM.
  */
-object AurexHttp {
+object AstraXHttp {
     private val pool = ConnectionPool(
         if (PerfTier.low) 4 else 8,
         3,
@@ -26,7 +26,7 @@ object AurexHttp {
             })
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
-            .dns(AurexDns)
+            .dns(AstraXDns)
             .retryOnConnectionFailure(true)
             .build()
     }

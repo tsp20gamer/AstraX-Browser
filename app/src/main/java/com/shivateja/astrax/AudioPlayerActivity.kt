@@ -91,15 +91,15 @@ import kotlin.math.roundToInt
 private enum class AudioSheet { NONE, QUEUE, SPEED, SLEEP }
 
 /**
- * Dedicated native Aurex Audio Player UI (Apple Music / Liquid Glass):
+ * Dedicated native AstraX Audio Player UI (Apple Music / Liquid Glass):
  *  - Bound to persistent [AudioEngine] + [AudioPlaybackService] (true `mediaPlayback` foreground service).
  *  - Pressing Back or minimizing closes ONLY this screen — music keeps playing seamlessly in the background,
  *    in Dynamic Island / HyperOS Super Island, on Lockscreen, and in Media Player's floating Now Playing bar.
  */
 class AudioPlayerActivity : ComponentActivity() {
     companion object {
-        const val EXTRA_FROM_NOTIF = "aurex_audio_from_notif"
-        const val EXTRA_OPEN_CURRENT = "aurex_audio_open_current"
+        const val EXTRA_FROM_NOTIF = "astrax_audio_from_notif"
+        const val EXTRA_OPEN_CURRENT = "astrax_audio_open_current"
         @Volatile private var liveInstance: AudioPlayerActivity? = null
         private val SPEED_PRESETS = listOf(0.5f, 1f, 1.25f, 1.5f, 1.75f, 2f)
         private val SLEEP_MINS = listOf(0, 5, 10, 15, 30, 45, 60)
@@ -158,7 +158,7 @@ class AudioPlayerActivity : ComponentActivity() {
         audioComposeView.setViewCompositionStrategy(androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         audioComposeView.setContent {
                 androidx.compose.runtime.CompositionLocalProvider(LocalViewerScrollBridge provides scrollBridge) {
-            AurexTheme(
+            AstraXTheme(
                 accent = Color(AudioEngine.accentColorInt),
                 glass = glass,
                 haptics = haptics,
@@ -252,12 +252,12 @@ class AudioPlayerActivity : ComponentActivity() {
 
     override fun finish() {
         if (Build.VERSION.SDK_INT >= 34) {
-            runCatching { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit) }
+            runCatching { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit) }
         }
         super.finish()
         if (Build.VERSION.SDK_INT < 34) {
             @Suppress("DEPRECATION")
-            runCatching { overridePendingTransition(R.anim.aurex_fast_enter, R.anim.aurex_fast_exit) }
+            runCatching { overridePendingTransition(R.anim.astrax_fast_enter, R.anim.astrax_fast_exit) }
         }
     }
 
@@ -558,7 +558,7 @@ class AudioPlayerActivity : ComponentActivity() {
         val isFav = track != null && track.uri in favUris
         val favScaleState = animateFloatAsState(
             targetValue = if (isFav) 1.12f else 1f,
-            animationSpec = AurexMotion.SpringBouncy,
+            animationSpec = AstraXMotion.SpringBouncy,
             label = "audioPlayerFavScale"
         )
         val title = meta?.title?.ifBlank { track?.title ?: "Audio" } ?: (track?.title ?: "Audio")
@@ -581,7 +581,7 @@ class AudioPlayerActivity : ComponentActivity() {
         // Apple Music signature: album artwork springs up when playing and settles gently when paused!
         val artScale = animateFloatAsState(
             if (isPlaying) 1f else 0.90f,
-            AurexMotion.SpringFluid,
+            AstraXMotion.SpringFluid,
             label = "audioArtScale"
         )
 
@@ -872,7 +872,7 @@ class AudioPlayerActivity : ComponentActivity() {
                             AnimatedContent(
                                 targetState = isPlaying,
                                 transitionSpec = {
-                                    (fadeIn(tween(85)) + scaleIn(AurexMotion.SpringBloom, initialScale = 0.76f)) togetherWith
+                                    (fadeIn(tween(85)) + scaleIn(AstraXMotion.SpringBloom, initialScale = 0.76f)) togetherWith
                                         (fadeOut(tween(60)) + scaleOut(tween(60), targetScale = 0.76f))
                                 },
                                 label = "audioPlaySwap"
@@ -978,8 +978,8 @@ class AudioPlayerActivity : ComponentActivity() {
             // ── Frosted Bottom Sheet for Speed / Sleep / Queue ──
             AnimatedVisibility(
                 visible = activeSheet != AudioSheet.NONE,
-                enter = fadeIn(tween(150, easing = AurexMotion.EaseApple)),
-                exit = fadeOut(tween(120, easing = AurexMotion.EaseExit)),
+                enter = fadeIn(tween(150, easing = AstraXMotion.EaseApple)),
+                exit = fadeOut(tween(120, easing = AstraXMotion.EaseExit)),
                 modifier = Modifier.fillMaxSize()
             ) {
                 Box(

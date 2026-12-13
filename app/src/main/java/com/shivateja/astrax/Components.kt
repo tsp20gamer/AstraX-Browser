@@ -730,7 +730,7 @@ fun GlassSegmented(
     // Continuous spring-driven droplet pill that stretches subtly mid-flight like iOS 26.
     val animIndexState = animateFloatAsState(
         targetValue = clamped.toFloat(),
-        animationSpec = AurexMotion.SpringFluid,
+        animationSpec = AstraXMotion.SpringFluid,
         label = "segSlide"
     )
     val thumbFill = remember(dark, style.accent) {
@@ -864,12 +864,12 @@ fun CircularProgressIndicator(
     color: Color = LocalGlassStyle.current.accent,
     strokeWidth: Dp = 2.5.dp
 ) {
-    val inf = rememberInfiniteTransition(label = "aurexSpin")
+    val inf = rememberInfiniteTransition(label = "astraxSpin")
     val angle = inf.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(820, easing = LinearEasing)),
-        label = "aurexSpinAngle"
+        label = "astraxSpinAngle"
     )
     Box(
         modifier
@@ -1167,7 +1167,7 @@ fun ScreenHeader(
  * shared across Browser Start Page, Media Dock, Bookmarks Dock, and AstraX Player.
  */
 @Composable
-fun AurexSectionActionPill(
+fun AstraXSectionActionPill(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1219,7 +1219,7 @@ fun AurexSectionActionPill(
  * AstraX Player (Continue watching), and Media Dock (Downloads, On this page).
  */
 @Composable
-fun AurexSectionHeader(
+fun AstraXSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     titleColor: Color = TextPrimary,
@@ -1252,7 +1252,7 @@ fun AurexSectionHeader(
             }
             actionLabel != null && onAction != null -> {
                 Spacer(Modifier.width(8.dp))
-                AurexSectionActionPill(
+                AstraXSectionActionPill(
                     label = actionLabel,
                     onClick = onAction,
                     showChevron = actionChevron,
@@ -1407,7 +1407,7 @@ fun GlassConfirmDialog(
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (PerfTier.low) enter.animateTo(1f, tween(120))
-        else enter.animateTo(1f, AurexMotion.SpringBloom)
+        else enter.animateTo(1f, AstraXMotion.SpringBloom)
     }
     val scrimColor = scrim(0.50f)
     Box(
@@ -1500,8 +1500,8 @@ fun LiquidFloatingWindow(
     val progressState = animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = if (lowTier) tween(if (visible) 90 else 65)
-                        else if (visible) AurexMotion.SpringBloom
-                        else tween(125, easing = AurexMotion.EaseExit),
+                        else if (visible) AstraXMotion.SpringBloom
+                        else tween(125, easing = AstraXMotion.EaseExit),
         label = "floatingWinProgress"
     )
     val animating by remember { derivedStateOf { progressState.value > 0.01f } }

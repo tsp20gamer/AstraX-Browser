@@ -15,7 +15,7 @@ import java.net.URI
  * Universal Subtitle & Caption Engine for both local PlayerActivity and online InlinePlayer:
  *  - Parses SRT, WebVTT, YouTube JSON3, YouTube TimedText XML (`srv1` / `srv3` / `ttml`), and ASS/SSA dialogues.
  *  - Parses HLS Master `#EXT-X-MEDIA:TYPE=SUBTITLES` manifests AND segmented HLS `.m3u8` WebVTT playlists.
- *  - Fetches remote caption tracks cleanly via [AurexHttp.shared] with `Origin` + `Referer` headers
+ *  - Fetches remote caption tracks cleanly via [AstraXHttp.shared] with `Origin` + `Referer` headers
  *    (zero cookie replay on hands-off social domains).
  *  - Auto-discovers local sidecar `.srt` / `.vtt` / `.ass` files next to local videos.
  *  - Deduplicates rolling auto-generated caption lines cleanly and persists subtitle style settings.
@@ -195,7 +195,7 @@ object Subtitles {
                 originOf(referer)?.let { rb.header("Origin", it) }
             }
             if (!safeCookie.isNullOrBlank()) rb.header("Cookie", safeCookie)
-            AurexHttp.shared.newCall(rb.build()).execute().use { resp ->
+            AstraXHttp.shared.newCall(rb.build()).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
                 val body = resp.body ?: return@use null
                 if (body.contentLength() > maxBytes.toLong()) return@use null
@@ -254,7 +254,7 @@ object Subtitles {
                     .header("Origin", "https://www.youtube.com")
                     .header("Referer", "https://www.youtube.com/watch?v=$vid")
                     .build()
-                AurexHttp.shared.newCall(req).execute().use { resp ->
+                AstraXHttp.shared.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) return@use emptyList()
                     val txt = resp.body?.string().orEmpty()
                     if (txt.isEmpty()) return@use emptyList()

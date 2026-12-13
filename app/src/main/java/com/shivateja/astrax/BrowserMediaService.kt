@@ -60,7 +60,7 @@ class BrowserMediaService : Service() {
     private var metaKey = ""
     private val ui = Handler(Looper.getMainLooper())
     // Cards are built and posted off the main thread: a redraw (bitmaps over binder) no longer delays the tap that caused it.
-    private val bgThread = HandlerThread("AurexMediaNotif").apply { start() }
+    private val bgThread = HandlerThread("AstraXMediaNotif").apply { start() }
     private val bg = Handler(bgThread.looper)
     private val refreshPending = AtomicBoolean(false)
     private val notifLock = Any()
@@ -107,17 +107,17 @@ class BrowserMediaService : Service() {
         /** The running service (null when stopped): [MediaNotif] asks it to redraw. */
         @Volatile var live: BrowserMediaService? = null
         /** Boolean extra: with [EXTRA_PLAYING] = true this means "paused, keep the card" instead of "playing". */
-        const val EXTRA_PAUSED    = "aurex_paused"
+        const val EXTRA_PAUSED    = "astrax_paused"
         /** Int extra: the app's current accent colour (ARGB). */
-        const val EXTRA_ACCENT    = "aurex_accent"
+        const val EXTRA_ACCENT    = "astrax_accent"
         /** Action: the card was swiped away (or the idle timeout hit): stop for good. */
         const val ACTION_DISMISS  = "com.shivateja.astrax.MEDIA_DISMISS"
         /** Boolean extra: the page's video is gone for a moment (next video loading): keep the card, drop it only if nothing follows. */
-        const val EXTRA_HOLD      = "aurex_hold"
+        const val EXTRA_HOLD      = "astrax_hold"
         /** Boolean extra: the intent comes from the built-in player (it owns the card while it is open). */
-        const val EXTRA_LOCAL     = "aurex_local"
+        const val EXTRA_LOCAL     = "astrax_local"
         /** True whenever launched via Context.startForegroundService(): forces synchronous startForeground() before any return/stop. */
-        const val EXTRA_EXPECT_FGS = "aurex_expect_fgs"
+        const val EXTRA_EXPECT_FGS = "astrax_expect_fgs"
         /** How long a card waits for the next video before it goes. */
         private const val HOLD_MS = 12_000L
         /** A pause shorter than this (buffering, a seek) never drops the foreground state or the locks. */
@@ -125,14 +125,14 @@ class BrowserMediaService : Service() {
         /** A paused card is removed after this long. */
         private const val IDLE_STOP_MS = 600_000L
         /** Boolean extra: true = playback started, false = playback stopped. */
-        const val EXTRA_PLAYING   = "aurex_playing"
+        const val EXTRA_PLAYING   = "astrax_playing"
         /** String extras: what is playing (page / video title) and where (site address). */
-        const val EXTRA_TITLE     = "aurex_title"
-        const val EXTRA_HOST      = "aurex_host"
+        const val EXTRA_TITLE     = "astrax_title"
+        const val EXTRA_HOST      = "astrax_host"
         /** Page address: the source of the thumbnail (YouTube id or the page's og:image). */
-        const val EXTRA_URL       = "aurex_url"
+        const val EXTRA_URL       = "astrax_url"
         /** Direct album cover URL (Spotify/YTM/SoundCloud MediaSession artwork). */
-        const val EXTRA_ART_URL   = "aurex_art_url"
+        const val EXTRA_ART_URL   = "astrax_art_url"
         private const val NOTIFICATION_ID = 7913
         private const val CHANNEL_ID     = "aurex_media_playback"
         private const val WAKE_TAG        = "AstraX:MediaPlayback"
@@ -162,7 +162,7 @@ class BrowserMediaService : Service() {
         } else {
             Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
         }
-        return b.setSmallIcon(R.drawable.ic_stat_aurex)
+        return b.setSmallIcon(R.drawable.ic_stat_astrax)
             .setContentTitle(mediaTitle.ifBlank { "AstraX Browser" })
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -517,7 +517,7 @@ class BrowserMediaService : Service() {
     private fun ensureSession(): MediaSession? {
         session?.let { return it }
         return runCatching {
-            MediaSession(this, "AurexMedia").also { s ->
+            MediaSession(this, "AstraXMedia").also { s ->
                 @Suppress("DEPRECATION")
                 s.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
                 s.setCallback(object : MediaSession.Callback() {
@@ -682,7 +682,7 @@ class BrowserMediaService : Service() {
         } else {
             Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
         }
-        b.setSmallIcon(R.drawable.ic_stat_aurex)
+        b.setSmallIcon(R.drawable.ic_stat_astrax)
             .setLargeIcon(art)
             .setColor(accent)
             .setContentTitle(heading)

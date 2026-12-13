@@ -90,7 +90,7 @@ internal fun PasswordsSettings(
         DeviceAuth.verify(
             act,
             "Unlock Passwords",
-            "Authenticate to access your encrypted Aurex vault"
+            "Authenticate to access your encrypted AstraX vault"
         ) { ok -> unlocked = ok }
     }
 
@@ -337,7 +337,7 @@ internal fun PasswordsSettings(
                     PwSep()
                     PwActionItem(
                         title = "Android Autofill service",
-                        sub = "Use Aurex Vault across Android apps & Passkeys",
+                        sub = "Use AstraX Vault across Android apps & Passkeys",
                         value = "Configure"
                     ) {
                         runCatching {
@@ -448,10 +448,10 @@ internal fun PasswordsSettings(
                     confirmExportWarn = false
                     if (act != null && DeviceAuth.isAvailable(ctx)) {
                         DeviceAuth.verify(act, "Export passwords", "Authenticate to export unencrypted CSV") { ok ->
-                            if (ok) runCatching { exportCsvLauncher.launch("aurex-passwords.csv") }
+                            if (ok) runCatching { exportCsvLauncher.launch("astrax-passwords.csv") }
                         }
                     } else {
-                        runCatching { exportCsvLauncher.launch("aurex-passwords.csv") }
+                        runCatching { exportCsvLauncher.launch("astrax-passwords.csv") }
                     }
                 },
                 onDismiss = { confirmExportWarn = false }

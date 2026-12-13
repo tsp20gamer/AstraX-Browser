@@ -36,19 +36,19 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /** What kind of stream the sniffer found. */
-enum class AurexStreamKind { MP4, M4V, WEBM, HLS, DASH, FILE, BLOB }
+enum class AstraXStreamKind { MP4, M4V, WEBM, HLS, DASH, FILE, BLOB }
 
 /**
  * A video the page is playing / loading, ready to be handed to the downloader.
  *
- *  - [url]      the real stream URL, or the raw blob: URL for [AurexStreamKind.BLOB].
+ *  - [url]      the real stream URL, or the raw blob: URL for [AstraXStreamKind.BLOB].
  *  - [pageUrl]  canonical page URL (hash + tracking params stripped). For a blob this is the
  *               extraction target, because a blob: link can never be fetched on its own.
  *  - [cookie]   CookieManager cookies for the download target (page URL for a blob).
  */
-data class AurexDetectedStream(
+data class AstraXDetectedStream(
     val url: String,
-    val kind: AurexStreamKind,
+    val kind: AstraXStreamKind,
     val pageUrl: String,
     val title: String,
     val cookie: String?,
@@ -56,11 +56,11 @@ data class AurexDetectedStream(
     val referer: String,
     val sizeBytes: Long = -1L
 ) {
-    val isBlob: Boolean get() = kind == AurexStreamKind.BLOB
+    val isBlob: Boolean get() = kind == AstraXStreamKind.BLOB
 }
 
 /**
- * AurexWebView – custom WebView that stops Chromium from throttling CPU timers,
+ * AstraXWebView – custom WebView that stops Chromium from throttling CPU timers,
  * video decoding, and audio scheduling whenever the Activity is backgrounded,
  * minimised, or in Picture-in-Picture mode.
  *
@@ -113,7 +113,7 @@ internal fun sanitizeChromeUa(raw: String): String {
         .trim()
 }
 
-class AurexWebView(context: Context) : WebView(context) {
+class AstraXWebView(context: Context) : WebView(context) {
 
     /**
      * Set to true whenever background / PiP media playback should run unthrottled.
@@ -147,7 +147,7 @@ class AurexWebView(context: Context) : WebView(context) {
 
     /** Called on the main thread whenever a new downloadable stream is found. */
     @Volatile
-    var onStreamDetected: ((AurexDetectedStream) -> Unit)? = null
+    var onStreamDetected: ((AstraXDetectedStream) -> Unit)? = null
 
     @Volatile private var cachedPageUrl: String = ""
     @Volatile private var cachedTitle: String = ""
@@ -155,10 +155,10 @@ class AurexWebView(context: Context) : WebView(context) {
     @Volatile private var userClient: WebViewClient? = null
 
     private val seenKeys = ConcurrentHashMap<String, Boolean>()
-    private val detected = ArrayList<AurexDetectedStream>()
+    private val detected = ArrayList<AstraXDetectedStream>()
 
     // ------------------------------------------------------------------------------------
-    // Our JS bridges (window.AurexMedia, AurexPipBridge ...) are invisible to Instagram.
+    // Our JS bridges (window.AstraXMedia, AstraXPipBridge ...) are invisible to Instagram.
     // addJavascriptInterface puts a named object on window of EVERY page, scripts or not, and any
     // page can list window's properties. Instagram therefore gets a page without them. Android applies
     // add / remove at the next document load, so this is synced right before each navigation.
@@ -186,7 +186,7 @@ class AurexWebView(context: Context) : WebView(context) {
 
     /**
      * Standard Chrome-for-Android mobile UA: strips Android WebView markers (`; wv`, `Version/4.0 `, `Build/...`)
-     * so embedded video players never reject Aurex with "This player isn't supported in this browser".
+     * so embedded video players never reject AstraX with "This player isn't supported in this browser".
      */
     private val chromeMobileUa: String = sanitizeChromeUa(rawMobileUa)
 
@@ -198,7 +198,7 @@ class AurexWebView(context: Context) : WebView(context) {
             } else null
         }.getOrNull()
 
-    /** Replaces "Android WebView" with "Google Chrome" in Sec-CH-UA brand lists so player servers accept Aurex. */
+    /** Replaces "Android WebView" with "Google Chrome" in Sec-CH-UA brand lists so player servers accept AstraX. */
     private fun chromeBrandList(base: UserAgentMetadata?): List<UserAgentMetadata.BrandVersion> {
         val srcList = base?.brandVersionList.orEmpty()
         if (srcList.isEmpty()) return emptyList()
@@ -300,7 +300,7 @@ class AurexWebView(context: Context) : WebView(context) {
         return mutated
     }
 
-    /** Proactively strips all Aurex JS bridges before a child popup window (`onCreateWindow`) loads a social host. */
+    /** Proactively strips all AstraX JS bridges before a child popup window (`onCreateWindow`) loads a social host. */
     fun hideBridgesBeforeLoad() {
         if (!bridgesExposed) return
         bridgesExposed = false
@@ -361,7 +361,7 @@ class AurexWebView(context: Context) : WebView(context) {
     }
 
     /**
-     * The single choke point for EVERY script Aurex runs inside a page (theme colour, adult scan, dark mode,
+     * The single choke point for EVERY script AstraX runs inside a page (theme colour, adult scan, dark mode,
      * PiP / media controls, notification polling, screenshots ...). On Instagram none of them may run: the page
      * is the account's live session. The caller still gets an answer ("null": what a script that returns
      * nothing gives), so nothing waits forever.
@@ -582,7 +582,7 @@ class AurexWebView(context: Context) : WebView(context) {
                 isMediaMuted = isMuted
                 hasNextMedia = hasNext
                 onMediaStateChanged?.invoke(isPlaying, isMuted, hasNext)
-                if (OnlineVideoPip.ownsWebView(this@AurexWebView)) {
+                if (OnlineVideoPip.ownsWebView(this@AstraXWebView)) {
                     OnlineVideoPip.onWebMediaState(isPlaying, isMuted, hasNext)
                     return@post
                 }
@@ -673,11 +673,11 @@ class AurexWebView(context: Context) : WebView(context) {
     }
 
     init {
-        addJavascriptInterface(PipBridge(), "AurexPipBridge")
+        addJavascriptInterface(PipBridge(), "AstraXPipBridge")
     }
 
     init {
-        addJavascriptInterface(SniffBridge(), "AurexSniffBridge")
+        addJavascriptInterface(SniffBridge(), "AstraXSniffBridge")
         cachedUa = runCatching { settings.userAgentString }.getOrNull().orEmpty()
     }
 
@@ -712,16 +712,16 @@ class AurexWebView(context: Context) : WebView(context) {
         val dur = durationMs.coerceIn(800L, 6_000L)
         runJs(
             "(function(){var now=Date.now();" +
-                    "if($forcePlaying){window.__aurexBgWasPlaying=true;window.__aurexExplicitUserPause=false;}" +
-                    "else if(!(now<(window.__aurexBgTransitionUntil||0))){" +
+                    "if($forcePlaying){window.__astraxBgWasPlaying=true;window.__astraxExplicitUserPause=false;}" +
+                    "else if(!(now<(window.__astraxBgTransitionUntil||0))){" +
                     "var was=false;" +
                     "try{var mp=document.getElementById('movie_player');" +
                     "var v=(mp&&mp.querySelector&&mp.querySelector('video'))||document.querySelector('video');" +
                     "if(v&&!v.paused&&!v.ended){was=true;}" +
                     "else if(mp&&typeof mp.getPlayerState==='function'){was=(mp.getPlayerState()===1);}}catch(e){}" +
-                    "window.__aurexBgWasPlaying=was;}" +
-                    "window.__aurexBgTransitionStart=now;" +
-                    "window.__aurexBgTransitionUntil=Math.max(window.__aurexBgTransitionUntil||0,now+$dur);})();"
+                    "window.__astraxBgWasPlaying=was;}" +
+                    "window.__astraxBgTransitionStart=now;" +
+                    "window.__astraxBgTransitionUntil=Math.max(window.__astraxBgTransitionUntil||0,now+$dur);})();"
         )
     }
 
@@ -745,9 +745,9 @@ class AurexWebView(context: Context) : WebView(context) {
         // An earlier resize ran while the PiP stylesheet was still applied, so YouTube measured a
         // wrong player size (controls / icons vanished) and re-laid-out twice (jitter).
         runJs(
-            "window.__aurexInPip=false;window.__aurexAutoResumeGuard=false;" +   // legacy flag, unused here
-                    (if (keep) "" else "window.__aurexBgTransitionUntil=0;") +
-                    "window.__aurexReport&&window.__aurexReport();"
+            "window.__astraxInPip=false;window.__astraxAutoResumeGuard=false;" +   // legacy flag, unused here
+                    (if (keep) "" else "window.__astraxBgTransitionUntil=0;") +
+                    "window.__astraxReport&&window.__astraxReport();"
         )
     }
 
@@ -781,7 +781,7 @@ class AurexWebView(context: Context) : WebView(context) {
         val now = hostActivity()?.isInPictureInPictureMode ?: return
         if (now == wasInPip) return
         wasInPip = now
-        if (now) runJs("window.__aurexInPip=true;window.__aurexReport&&window.__aurexReport();")
+        if (now) runJs("window.__astraxInPip=true;window.__astraxReport&&window.__astraxReport();")
         else onReturnFromPip()
     }
 
@@ -816,7 +816,7 @@ class AurexWebView(context: Context) : WebView(context) {
 
     private class Candidate(
         val url: String,
-        val kind: AurexStreamKind,
+        val kind: AstraXStreamKind,
         val pageUrl: String,
         val referer: String,
         val title: String,
@@ -824,7 +824,7 @@ class AurexWebView(context: Context) : WebView(context) {
         val sizeHint: Long
     )
 
-    private class Probe(val size: Long, val reject: Boolean, val overrideKind: AurexStreamKind? = null)
+    private class Probe(val size: Long, val reject: Boolean, val overrideKind: AstraXStreamKind? = null)
 
     /** Called by the page's DOM observer (JavaBridge thread). Input is untrusted and validated. */
     inner class SniffBridge {
@@ -844,16 +844,16 @@ class AurexWebView(context: Context) : WebView(context) {
                 val page = pageUrl?.trim().orEmpty()
                 if (!isHttp(page) || page.length > MAX_URL_LEN) return
                 val k = when (kind) {
-                    "mp4" -> AurexStreamKind.MP4
-                    "m4v" -> AurexStreamKind.M4V
-                    "webm" -> AurexStreamKind.WEBM
-                    "m3u8" -> AurexStreamKind.HLS
-                    "mpd" -> AurexStreamKind.DASH
-                    "file" -> AurexStreamKind.FILE
-                    "blob" -> AurexStreamKind.BLOB
+                    "mp4" -> AstraXStreamKind.MP4
+                    "m4v" -> AstraXStreamKind.M4V
+                    "webm" -> AstraXStreamKind.WEBM
+                    "m3u8" -> AstraXStreamKind.HLS
+                    "mpd" -> AstraXStreamKind.DASH
+                    "file" -> AstraXStreamKind.FILE
+                    "blob" -> AstraXStreamKind.BLOB
                     else -> return
                 }
-                if (k == AurexStreamKind.BLOB) {
+                if (k == AstraXStreamKind.BLOB) {
                     if (!u.startsWith("blob:")) return
                 } else if (!isHttp(u)) {
                     return
@@ -879,7 +879,7 @@ class AurexWebView(context: Context) : WebView(context) {
         u.startsWith("http://", ignoreCase = true) || u.startsWith("https://", ignoreCase = true)
 
     /** Classifies media URLs by path extension OR standard query parameters while filtering out individual TS/M4S chunks. */
-    private fun classify(url: String): AurexStreamKind? {
+    private fun classify(url: String): AstraXStreamKind? {
         if (!isHttp(url)) return null
         val low = url.lowercase()
         var end = low.indexOfAny(charArrayOf('?', '#'))
@@ -889,11 +889,11 @@ class AurexWebView(context: Context) : WebView(context) {
             if (dot >= 0 && end - dot <= 6) {
                 when (low.substring(dot + 1, end)) {
                     "ts", "m4s", "cmfv", "cmfa", "vtt", "srt", "key", "jpg", "jpeg", "png", "webp", "gif", "svg", "woff", "woff2", "css", "js" -> return null
-                    "mp4", "mov", "mkv", "flv" -> return AurexStreamKind.MP4
-                    "m4v" -> return AurexStreamKind.M4V
-                    "webm" -> return AurexStreamKind.WEBM
-                    "m3u8" -> return AurexStreamKind.HLS
-                    "mpd" -> return AurexStreamKind.DASH
+                    "mp4", "mov", "mkv", "flv" -> return AstraXStreamKind.MP4
+                    "m4v" -> return AstraXStreamKind.M4V
+                    "webm" -> return AstraXStreamKind.WEBM
+                    "m3u8" -> return AstraXStreamKind.HLS
+                    "mpd" -> return AstraXStreamKind.DASH
                 }
             }
         }
@@ -901,13 +901,13 @@ class AurexWebView(context: Context) : WebView(context) {
         if (low.contains(".m3u8") || low.contains("format=m3u8") || low.contains("type=m3u8") ||
             low.contains("mpegurl") || low.contains("manifest(format=m3u8") || low.contains("/playlist.m3u8")
         ) {
-            return AurexStreamKind.HLS
+            return AstraXStreamKind.HLS
         }
         if (low.contains(".mpd?") || low.contains("format=mpd") || low.contains("type=mpd") || low.contains("dash+xml")) {
-            return AurexStreamKind.DASH
+            return AstraXStreamKind.DASH
         }
-        if (low.contains("mime=video%2fmp4") || low.contains("mime=video/mp4")) return AurexStreamKind.MP4
-        if (low.contains("mime=video%2fwebm") || low.contains("mime=video/webm")) return AurexStreamKind.WEBM
+        if (low.contains("mime=video%2fmp4") || low.contains("mime=video/mp4")) return AstraXStreamKind.MP4
+        if (low.contains("mime=video%2fwebm") || low.contains("mime=video/webm")) return AstraXStreamKind.WEBM
         return null
     }
 
@@ -926,9 +926,9 @@ class AurexWebView(context: Context) : WebView(context) {
     }
 
     private fun dedupeKey(c: Candidate): String {
-        if (c.kind == AurexStreamKind.BLOB) return "blob|" + c.pageUrl
+        if (c.kind == AstraXStreamKind.BLOB) return "blob|" + c.pageUrl
         val u = Uri.parse(c.url)
-        val q = if (c.kind == AurexStreamKind.FILE) "?" + (u.query ?: "") else ""
+        val q = if (c.kind == AstraXStreamKind.FILE) "?" + (u.query ?: "") else ""
         return (u.host ?: "") + (u.path ?: "") + q + "|" + c.kind
     }
 
@@ -936,7 +936,7 @@ class AurexWebView(context: Context) : WebView(context) {
         // Nobody listens: do not probe links (a probe request can use up a one-time / IP-bound video link).
         if (onStreamDetected == null) return
         if (isAdUrl(c.url)) return
-        if (c.kind == AurexStreamKind.BLOB && isAdUrl(c.pageUrl)) return
+        if (c.kind == AstraXStreamKind.BLOB && isAdUrl(c.pageUrl)) return
         if (seenKeys.size > MAX_SEEN) seenKeys.clear()
         if (seenKeys.putIfAbsent(dedupeKey(c), true) != null) return
         try {
@@ -950,7 +950,7 @@ class AurexWebView(context: Context) : WebView(context) {
         try {
             // Instagram: no background probing, no cookies, nothing of ours.
             if (isHandsOffHost(c.url) || isHandsOffHost(c.pageUrl) || isNoCookieReplayHost(c.url) || isNoCookieReplayHost(c.pageUrl)) return
-            val isBlob = c.kind == AurexStreamKind.BLOB
+            val isBlob = c.kind == AstraXStreamKind.BLOB
             val cookieUrl = if (isBlob) c.pageUrl else c.url
             val cookie = siteCookie(cookieUrl)
             val referer = c.referer.ifBlank { c.pageUrl }
@@ -959,7 +959,7 @@ class AurexWebView(context: Context) : WebView(context) {
 
             var kind = c.kind
             when (c.kind) {
-                AurexStreamKind.MP4, AurexStreamKind.M4V, AurexStreamKind.WEBM, AurexStreamKind.FILE -> {
+                AstraXStreamKind.MP4, AstraXStreamKind.M4V, AstraXStreamKind.WEBM, AstraXStreamKind.FILE -> {
                     // Never send a second HTTP probe to signed/one-time-token URLs (can invalidate token or trigger 429/403!)
                     val lowU = c.url.lowercase()
                     val hasAuthToken = lowU.contains("token=") || lowU.contains("sig=") || lowU.contains("signature=") ||
@@ -978,7 +978,7 @@ class AurexWebView(context: Context) : WebView(context) {
                         }
                     }
                 }
-                AurexStreamKind.BLOB -> {
+                AstraXStreamKind.BLOB -> {
                     if (size in 0 until MIN_STREAM_BYTES) return
                 }
                 else -> Unit                                          // manifests are always small
@@ -986,7 +986,7 @@ class AurexWebView(context: Context) : WebView(context) {
 
             val host = runCatching { Uri.parse(c.pageUrl.ifBlank { c.url }).host }.getOrNull().orEmpty()
             val title = c.title.ifBlank { cachedTitle }.ifBlank { host }.ifBlank { "video" }
-            val stream = AurexDetectedStream(
+            val stream = AstraXDetectedStream(
                 url = c.url,
                 kind = kind,
                 pageUrl = c.pageUrl.ifBlank { c.url },
@@ -996,12 +996,12 @@ class AurexWebView(context: Context) : WebView(context) {
                 referer = referer,
                 sizeBytes = size
             )
-            fun streamRank(s: AurexDetectedStream): Long = when (s.kind) {
-                AurexStreamKind.HLS -> 5_000_000_000L
-                AurexStreamKind.DASH -> 4_500_000_000L
-                AurexStreamKind.MP4, AurexStreamKind.M4V, AurexStreamKind.WEBM -> 3_000_000_000L + s.sizeBytes.coerceAtLeast(0L)
-                AurexStreamKind.FILE -> 2_000_000_000L + s.sizeBytes.coerceAtLeast(0L)
-                AurexStreamKind.BLOB -> 1_000_000_000L + s.sizeBytes.coerceAtLeast(0L)
+            fun streamRank(s: AstraXDetectedStream): Long = when (s.kind) {
+                AstraXStreamKind.HLS -> 5_000_000_000L
+                AstraXStreamKind.DASH -> 4_500_000_000L
+                AstraXStreamKind.MP4, AstraXStreamKind.M4V, AstraXStreamKind.WEBM -> 3_000_000_000L + s.sizeBytes.coerceAtLeast(0L)
+                AstraXStreamKind.FILE -> 2_000_000_000L + s.sizeBytes.coerceAtLeast(0L)
+                AstraXStreamKind.BLOB -> 1_000_000_000L + s.sizeBytes.coerceAtLeast(0L)
             }
             synchronized(detected) {
                 detected.removeAll { it.url == stream.url && it.pageUrl == stream.pageUrl }
@@ -1044,8 +1044,8 @@ class AurexWebView(context: Context) : WebView(context) {
             sniffHttp.newCall(rb.build()).execute().use { r ->
                 if (r.code == 404 || r.code == 410) return Probe(-1L, true)
                 val type = r.header("Content-Type").orEmpty().lowercase()
-                if (type.contains("mpegurl")) return Probe(-1L, false, AurexStreamKind.HLS)
-                if (type.contains("dash+xml")) return Probe(-1L, false, AurexStreamKind.DASH)
+                if (type.contains("mpegurl")) return Probe(-1L, false, AstraXStreamKind.HLS)
+                if (type.contains("dash+xml")) return Probe(-1L, false, AstraXStreamKind.DASH)
                 if (type.startsWith("text/") || type.startsWith("image/") ||
                     type.contains("json") || type.contains("xml")
                 ) {
@@ -1061,8 +1061,8 @@ class AurexWebView(context: Context) : WebView(context) {
                     runCatching {
                         sniffHttp.newCall(headReq).execute().use { hr ->
                             val ht = hr.header("Content-Type").orEmpty().lowercase()
-                            if (ht.contains("mpegurl")) return Probe(-1L, false, AurexStreamKind.HLS)
-                            if (ht.contains("dash+xml")) return Probe(-1L, false, AurexStreamKind.DASH)
+                            if (ht.contains("mpegurl")) return Probe(-1L, false, AstraXStreamKind.HLS)
+                            if (ht.contains("dash+xml")) return Probe(-1L, false, AstraXStreamKind.DASH)
                             total = hr.header("Content-Length")?.toLongOrNull() ?: -1L
                         }
                     }
@@ -1119,7 +1119,7 @@ class AurexWebView(context: Context) : WebView(context) {
             if (appliedUaMode != -1 && nextMode != appliedUaMode) {
                 stopLoading()
                 applyUaFor(target)
-                post { super@AurexWebView.loadUrl(target) }
+                post { super@AstraXWebView.loadUrl(target) }
                 return true
             }
             return false
@@ -1237,11 +1237,11 @@ class AurexWebView(context: Context) : WebView(context) {
     }
 
     private companion object {
-        const val CHECK_JS = "window.__aurexPipInstalled===true"
-        const val CHECK_SNIFF_JS = "window.__aurexSniffInstalled===true"
+        const val CHECK_JS = "window.__astraxPipInstalled===true"
+        const val CHECK_SNIFF_JS = "window.__astraxSniffInstalled===true"
 
         /** Asks the installed page script to re-read the real player state (reports only on change). */
-        const val SYNC_JS = "window.__aurexSync&&window.__aurexSync();"
+        const val SYNC_JS = "window.__astraxSync&&window.__astraxSync();"
 
         const val MIN_STREAM_BYTES = 200L * 1024L
         const val MAX_URL_LEN = 4096
@@ -1273,7 +1273,7 @@ class AurexWebView(context: Context) : WebView(context) {
                 2, 2, 20L, TimeUnit.SECONDS,
                 LinkedBlockingQueue<Runnable>(64),
                 ThreadFactory { r ->
-                    Thread(r, "aurex-sniff").apply {
+                    Thread(r, "astrax-sniff").apply {
                         isDaemon = true
                         priority = Thread.MIN_PRIORITY
                     }
@@ -1283,7 +1283,7 @@ class AurexWebView(context: Context) : WebView(context) {
         }
 
         val sniffHttp: OkHttpClient by lazy {
-            AurexHttp.shared.newBuilder()
+            AstraXHttp.shared.newBuilder()
                 .connectTimeout(5, TimeUnit.SECONDS)
                 .readTimeout(6, TimeUnit.SECONDS)
                 .callTimeout(8, TimeUnit.SECONDS)
@@ -1300,7 +1300,7 @@ class AurexWebView(context: Context) : WebView(context) {
         // after (the player applies pauseVideo / playVideo asynchronously).
         val TOGGLE_PLAY_JS = """
             (function() {
-              window.__aurexBgTransitionUntil = 0;
+              window.__astraxBgTransitionUntil = 0;
               // PiP window or Audio Pill open: delegate to universal __lqPip helper (video + Spotify/audio/MediaSession).
               if (window.__lqPipOn && window.__lqPip && window.__lqPip.toggle) { window.__lqPip.toggle(); return; }
               if (window.__lqPip && window.__lqPip.hasAudio && window.__lqPip.hasAudio() && window.__lqPip.toggleAudio) { window.__lqPip.toggleAudio(); return; }
@@ -1315,14 +1315,14 @@ class AurexWebView(context: Context) : WebView(context) {
                 if (mp && mp.getPlayerState) { var s = mp.getPlayerState(); return s === 1 || s === 3; }
                 return false;
               };
-              var rep = function() { try { window.__aurexReport && window.__aurexReport(); } catch (e) {} };
+              var rep = function() { try { window.__astraxReport && window.__astraxReport(); } catch (e) {} };
               var was = isPlaying();
               if (was) {
-                window.__aurexExplicitUserPause = true;
+                window.__astraxExplicitUserPause = true;
                 try { var m1 = getMp(); if (m1 && m1.pauseVideo) m1.pauseVideo(); } catch (e) {}
                 try { var v1 = getV(); if (v1) v1.pause(); } catch (e) {}
               } else {
-                window.__aurexExplicitUserPause = false;
+                window.__astraxExplicitUserPause = false;
                 try { var m2 = getMp(); if (m2 && m2.playVideo) m2.playVideo(); } catch (e) {}
                 try { var v2 = getV(); if (v2) { var p = v2.play(); if (p && p.catch) p.catch(function(){}); } } catch (e) {}
               }
@@ -1342,15 +1342,15 @@ class AurexWebView(context: Context) : WebView(context) {
 
         val NEXT_JS = """
             (function(){
-              window.__aurexExplicitUserPause = false;
-              window.__aurexBgWasPlaying = true;
-              window.__aurexBgTransitionStart = Date.now();
-              window.__aurexBgTransitionUntil = Math.max(window.__aurexBgTransitionUntil || 0, Date.now() + 6000);
+              window.__astraxExplicitUserPause = false;
+              window.__astraxBgWasPlaying = true;
+              window.__astraxBgTransitionStart = Date.now();
+              window.__astraxBgTransitionUntil = Math.max(window.__astraxBgTransitionUntil || 0, Date.now() + 6000);
               if (window.__lqPip && window.__lqPip.nextTrack) {
                 try {
                   window.__lqPip.armTransition && window.__lqPip.armTransition(6000);
                   if (window.__lqPip.nextTrack()) {
-                    setTimeout(function(){ try { window.__aurexReport && window.__aurexReport(); } catch (e) {} }, 420);
+                    setTimeout(function(){ try { window.__astraxReport && window.__astraxReport(); } catch (e) {} }, 420);
                     return;
                   }
                 } catch (e) {}
@@ -1393,9 +1393,9 @@ class AurexWebView(context: Context) : WebView(context) {
                     }
                   }
                 } catch (e) {}
-                try { window.__aurexReport && window.__aurexReport(); } catch (e) {}
+                try { window.__astraxReport && window.__astraxReport(); } catch (e) {}
               }, 260);
-              setTimeout(function(){ try { window.__aurexReport && window.__aurexReport(); } catch (e) {} }, 900);
+              setTimeout(function(){ try { window.__astraxReport && window.__astraxReport(); } catch (e) {} }, 900);
             })();
         """.trimIndent()
 
@@ -1403,16 +1403,16 @@ class AurexWebView(context: Context) : WebView(context) {
          * Installed once per document. Nothing is overridden: HTMLMediaElement.prototype.pause / play
          * are only saved (window.__origPause / __origPlay) and never replaced. Capture-phase listeners
          * on document see every <video>. A pause is auto-resumed ONLY while
-         * Date.now() < __aurexBgTransitionUntil (set from Kotlin when leaving the app / entering PiP),
+         * Date.now() < __astraxBgTransitionUntil (set from Kotlin when leaving the app / entering PiP),
          * the video was playing when the window was armed, and no explicit user pause is flagged;
          * any touch / key on the page cancels that window, so the user's own pause is never fought.
          * At all other times the pause happens naturally.
          *
          * Playing state is read from YouTube's #movie_player (getPlayerState) first and from the
-         * <video> element otherwise. It is reported to Kotlin through AurexPipBridge on every
+         * <video> element otherwise. It is reported to Kotlin through AstraXPipBridge on every
          * play / playing / pause / volumechange (and waiting / canplay / ended), on YouTube's own
-         * onStateChange, after every toggle (window.__aurexReport) and on the 1.5 s re-sync
-         * (window.__aurexSync).
+         * onStateChange, after every toggle (window.__astraxReport) and on the 1.5 s re-sync
+         * (window.__astraxSync).
          */
         val BOOTSTRAP_JS = """
             (function(){
@@ -1420,11 +1420,11 @@ class AurexWebView(context: Context) : WebView(context) {
                 window.__origPause = HTMLMediaElement.prototype.pause;
                 window.__origPlay = HTMLMediaElement.prototype.play;
               }
-              if (window.__aurexPipInstalled) return;
-              window.__aurexPipInstalled = true;
-              window.__aurexBgTransitionUntil = window.__aurexBgTransitionUntil || 0;
-              window.__aurexExplicitUserPause = false;
-              window.__aurexInPip = !!window.__aurexInPip;
+              if (window.__astraxPipInstalled) return;
+              window.__astraxPipInstalled = true;
+              window.__astraxBgTransitionUntil = window.__astraxBgTransitionUntil || 0;
+              window.__astraxExplicitUserPause = false;
+              window.__astraxInPip = !!window.__astraxInPip;
               var last = '';
               function ytPlayer(){
                 var mp = document.getElementById('movie_player');
@@ -1474,18 +1474,18 @@ class AurexWebView(context: Context) : WebView(context) {
               function report(v, force){
                 try {
                   v = activeVideo(v);
-                  if (!v || !window.AurexPipBridge) return;
+                  if (!v || !window.AstraXPipBridge) return;
                   var playing = isPlayingNow(v), muted = isMutedNow(v), next = nextAvailable();
                   var key = playing + '|' + muted + '|' + next;
                   if (!force && key === last) return;
                   last = key;
-                  window.AurexPipBridge.onState(playing, muted, next);
+                  window.AstraXPipBridge.onState(playing, muted, next);
                   try {
-                    if (v && v.getBoundingClientRect && window.AurexPipBridge.onVideoBounds) {
+                    if (v && v.getBoundingClientRect && window.AstraXPipBridge.onVideoBounds) {
                       var rc = v.getBoundingClientRect();
                       var dpr = window.devicePixelRatio || 1;
                       if (rc.width >= 60 && rc.height >= 60) {
-                        window.AurexPipBridge.onVideoBounds(rc.left * dpr, rc.top * dpr, rc.right * dpr, rc.bottom * dpr);
+                        window.AstraXPipBridge.onVideoBounds(rc.left * dpr, rc.top * dpr, rc.right * dpr, rc.bottom * dpr);
                       }
                     }
                   } catch (e) {}
@@ -1493,28 +1493,28 @@ class AurexWebView(context: Context) : WebView(context) {
               }
               function hookYt(){
                 var mp = ytPlayer();
-                if (!mp || mp.__aurexHooked) return;
+                if (!mp || mp.__astraxHooked) return;
                 try {
                   mp.addEventListener('onStateChange', function(){ report(null, true); });
-                  mp.__aurexHooked = true;
+                  mp.__astraxHooked = true;
                 } catch (e) {}
               }
-              window.__aurexReport = function(){ hookYt(); report(null, true); };
-              window.__aurexSync = function(){ hookYt(); report(null, false); };
+              window.__astraxReport = function(){ hookYt(); report(null, true); };
+              window.__astraxSync = function(){ hookYt(); report(null, false); };
               ['pointerdown','touchstart','click','keydown'].forEach(function(t){
                 document.addEventListener(t, function(){
-                  window.__aurexLastTapAt = Date.now();
-                  window.__aurexBgTransitionUntil = 0;
+                  window.__astraxLastTapAt = Date.now();
+                  window.__astraxBgTransitionUntil = 0;
                 }, { capture: true, passive: true });
               });
               ['play','playing','pause','waiting','canplay','volumechange','ended'].forEach(function(t){
                 document.addEventListener(t, function(e){
                   var v = e.target;
                   if (!v || v.tagName !== 'VIDEO') return;
-                  if (t === 'play' || t === 'playing') window.__aurexExplicitUserPause = false;
-                  var recentTap = (Date.now() - (window.__aurexLastTapAt || 0)) < 1500;
-                  if (t === 'pause' && !recentTap && Date.now() < window.__aurexBgTransitionUntil &&
-                      !window.__aurexExplicitUserPause && window.__aurexBgWasPlaying === true && !v.ended) {
+                  if (t === 'play' || t === 'playing') window.__astraxExplicitUserPause = false;
+                  var recentTap = (Date.now() - (window.__astraxLastTapAt || 0)) < 1500;
+                  if (t === 'pause' && !recentTap && Date.now() < window.__astraxBgTransitionUntil &&
+                      !window.__astraxExplicitUserPause && window.__astraxBgWasPlaying === true && !v.ended) {
                     try {
                       var mp = ytPlayer();
                       if (mp) { mp.playVideo(); }
@@ -1544,9 +1544,9 @@ class AurexWebView(context: Context) : WebView(context) {
          */
         val SNIFF_JS = """
             (function(){
-              if (window.__aurexSniffInstalled) return;
-              window.__aurexSniffInstalled = true;
-              var B = window.AurexSniffBridge;
+              if (window.__astraxSniffInstalled) return;
+              window.__astraxSniffInstalled = true;
+              var B = window.AstraXSniffBridge;
               if (!B) return;
               var seen = {};
               var blobInfo = {};
@@ -1554,7 +1554,7 @@ class AurexWebView(context: Context) : WebView(context) {
               var MIN_BLOB = 204800;
               try {
                 var origCreate = URL.createObjectURL;
-                if (origCreate && !origCreate.__aurexWrapped) {
+                if (origCreate && !origCreate.__astraxWrapped) {
                   var wrapped = function(o){
                     var u = origCreate.apply(this, arguments);
                     try {
@@ -1565,7 +1565,7 @@ class AurexWebView(context: Context) : WebView(context) {
                     } catch (e) {}
                     return u;
                   };
-                  wrapped.__aurexWrapped = true;
+                  wrapped.__astraxWrapped = true;
                   URL.createObjectURL = wrapped;
                 }
               } catch (e) {}
@@ -1659,7 +1659,7 @@ class AurexWebView(context: Context) : WebView(context) {
               }
               // Non-intrusive fetch() & XHR inspector for dynamic HLS/DASH manifests (HLS.js, Dash.js, Shaka, Plyr)
               try {
-                if (window.fetch && !window.fetch.__aurexSniff) {
+                if (window.fetch && !window.fetch.__astraxSniff) {
                   var origFetch = window.fetch;
                   var wrappedFetch = function(input, init){
                     var reqUrl = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
@@ -1676,20 +1676,20 @@ class AurexWebView(context: Context) : WebView(context) {
                     }
                     return p;
                   };
-                  wrappedFetch.__aurexSniff = true;
+                  wrappedFetch.__astraxSniff = true;
                   window.fetch = wrappedFetch;
                 }
-                if (window.XMLHttpRequest && XMLHttpRequest.prototype && !XMLHttpRequest.prototype.open.__aurexSniff) {
+                if (window.XMLHttpRequest && XMLHttpRequest.prototype && !XMLHttpRequest.prototype.open.__astraxSniff) {
                   var origOpen = XMLHttpRequest.prototype.open;
                   var origSend = XMLHttpRequest.prototype.send;
                   XMLHttpRequest.prototype.open = function(m, u){
                     try {
-                      this.__aurexUrl = u ? absUrl(String(u)) : '';
-                      if (this.__aurexUrl && kindOf(this.__aurexUrl)) handle(this.__aurexUrl, null);
+                      this.__astraxUrl = u ? absUrl(String(u)) : '';
+                      if (this.__astraxUrl && kindOf(this.__astraxUrl)) handle(this.__astraxUrl, null);
                     } catch (e) {}
                     return origOpen.apply(this, arguments);
                   };
-                  XMLHttpRequest.prototype.open.__aurexSniff = true;
+                  XMLHttpRequest.prototype.open.__astraxSniff = true;
                   XMLHttpRequest.prototype.send = function(){
                     try {
                       var xhr = this;
@@ -1697,7 +1697,7 @@ class AurexWebView(context: Context) : WebView(context) {
                         if (xhr.readyState === 2) {
                           try {
                             var mk = kindFromMime(xhr.getResponseHeader && xhr.getResponseHeader('content-type'));
-                            if (mk) handle(xhr.responseURL || xhr.__aurexUrl, null, mk);
+                            if (mk) handle(xhr.responseURL || xhr.__astraxUrl, null, mk);
                           } catch (e) {}
                         }
                       });

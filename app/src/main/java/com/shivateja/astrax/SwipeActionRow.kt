@@ -581,11 +581,11 @@ fun Modifier.edgeSwipeBack(
                         liveX = 0f
                         if (commit) {
                             Haptics.fire(view, Hx.WINDOW_CLOSE)
-                            dragX.animateTo(size.width.toFloat(), tween(165, easing = AurexMotion.EaseApple))
+                            dragX.animateTo(size.width.toFloat(), tween(165, easing = AstraXMotion.EaseApple))
                             currentBack()
                             dragX.snapTo(0f)
                         } else {
-                            dragX.animateTo(0f, AurexMotion.SpringFluid)
+                            dragX.animateTo(0f, AstraXMotion.SpringFluid)
                         }
                     }
                 }

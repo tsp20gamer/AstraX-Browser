@@ -952,7 +952,7 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
                 val run = s.downloads.items.filter { it.status == DlStatus.RUNNING }
                 androidx.compose.animation.AnimatedContent(
                     targetState = selecting,
-                    transitionSpec = { fadeIn(tween(115, easing = AurexMotion.EaseApple)) togetherWith fadeOut(tween(80, easing = AurexMotion.EaseExit)) },
+                    transitionSpec = { fadeIn(tween(115, easing = AstraXMotion.EaseApple)) togetherWith fadeOut(tween(80, easing = AstraXMotion.EaseExit)) },
                     label = "dlHeader"
                 ) { sel ->
                     if (sel) {
@@ -973,7 +973,7 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
             } else if (panel == Panel.History) {
                 androidx.compose.animation.AnimatedContent(
                     targetState = hiSelecting,
-                    transitionSpec = { fadeIn(tween(110, easing = AurexMotion.EaseApple)) togetherWith fadeOut(tween(75, easing = AurexMotion.EaseExit)) },
+                    transitionSpec = { fadeIn(tween(110, easing = AstraXMotion.EaseApple)) togetherWith fadeOut(tween(75, easing = AstraXMotion.EaseExit)) },
                     label = "hiHeader"
                 ) { sel ->
                     if (sel) {
@@ -994,7 +994,7 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
             } else {
                 androidx.compose.animation.AnimatedContent(
                     targetState = bmSelecting,
-                    transitionSpec = { fadeIn(tween(110, easing = AurexMotion.EaseApple)) togetherWith fadeOut(tween(75, easing = AurexMotion.EaseExit)) },
+                    transitionSpec = { fadeIn(tween(110, easing = AstraXMotion.EaseApple)) togetherWith fadeOut(tween(75, easing = AstraXMotion.EaseExit)) },
                     label = "bmHeader"
                 ) { sel ->
                     if (sel) {
@@ -1238,7 +1238,7 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
                         .clip(RoundedCornerShape(13.dp))
                         .clickableHaptic {
                             bmOptionsOpen = false
-                            runCatching { bmExportLauncher.launch("aurex-bookmarks.html") }
+                            runCatching { bmExportLauncher.launch("astrax-bookmarks.html") }
                                 .onFailure { s.notify("File picker unavailable") }
                         }
                         .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -1512,7 +1512,7 @@ private fun LibraryPanel(s: BrowserState, panel: Panel, onClose: () -> Unit, onP
                         .clip(RoundedCornerShape(13.dp))
                         .clickableHaptic {
                             dlOptionsOpen = false
-                            if (!DownloadTools.openDownloadsFolder(ctx)) s.notify("Open Files → Downloads/AurexBrowser")
+                            if (!DownloadTools.openDownloadsFolder(ctx)) s.notify("Open Files → Downloads/AstraXBrowser")
                         }
                         .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -2112,8 +2112,8 @@ private fun DownloadCard(
 
         AnimatedVisibility(
             visible = expanded,
-            enter = fadeIn(tween(160, easing = AurexMotion.EaseApple)) + expandVertically(AurexMotion.SizeSpring),
-            exit = fadeOut(tween(110, easing = AurexMotion.EaseExit)) + shrinkVertically(tween(145, easing = AurexMotion.EaseExit))
+            enter = fadeIn(tween(160, easing = AstraXMotion.EaseApple)) + expandVertically(AstraXMotion.SizeSpring),
+            exit = fadeOut(tween(110, easing = AstraXMotion.EaseExit)) + shrinkVertically(tween(145, easing = AstraXMotion.EaseExit))
         ) {
             Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                 d.error?.takeIf { d.status == DlStatus.FAILED }?.let {
@@ -2197,7 +2197,7 @@ private fun DownloadCard(
                         }
                         DlChip(AppleIcons.Share, "Share", TextPrimary) { DownloadManager.share(ctx, d) }
                         DlChip(AppleIcons.FolderZip, "Folder", TextPrimary) {
-                            if (!DownloadTools.openDownloadsFolder(ctx)) s.notify("Open Files → Downloads/AurexBrowser")
+                            if (!DownloadTools.openDownloadsFolder(ctx)) s.notify("Open Files → Downloads/AstraXBrowser")
                         }
                     }
                     DlChip(AppleIcons.Delete, if (s.deleteLocalFiles) "Delete" else "Remove", Bad) { s.downloads.deleteWithFile(d, s.deleteLocalFiles) }

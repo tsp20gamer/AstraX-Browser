@@ -572,7 +572,7 @@ fun InlinePlayerHost(s: BrowserState, pipMode: Boolean = false) {
             surfaceBoundKey = curOrientKey
             delay(70L)
             if (!s.pipMode && !s.pipEntering) {
-                (s.tabs.getOrNull(s.current)?.web as? AurexWebView)?.reattachVideoSurface(forceVisibilityBounce = true)
+                (s.tabs.getOrNull(s.current)?.web as? AstraXWebView)?.reattachVideoSurface(forceVisibilityBounce = true)
                 s.pipCommand("revive(false)")
             }
         }
@@ -609,7 +609,7 @@ fun InlinePlayerHost(s: BrowserState, pipMode: Boolean = false) {
         prevInlineLand = landscape
         delay(90L)
         if (!s.pipMode && !s.pipEntering) {
-            (s.tabs.getOrNull(s.current)?.web as? AurexWebView)?.reattachVideoSurface(forceVisibilityBounce = false)
+            (s.tabs.getOrNull(s.current)?.web as? AstraXWebView)?.reattachVideoSurface(forceVisibilityBounce = false)
             s.pipCommand("revive(false);p.resume&&p.resume()")
         }
     }
@@ -768,7 +768,7 @@ fun InlinePlayerHost(s: BrowserState, pipMode: Boolean = false) {
         }.start()
     }
 
-    AurexTheme(
+    AstraXTheme(
         accent = Color(s.effectiveAccent),
         glass = prefs.getFloat("glass", 0.86f),
         haptics = prefs.getBoolean("haptics", true),
@@ -783,7 +783,7 @@ fun InlinePlayerHost(s: BrowserState, pipMode: Boolean = false) {
         // keep the live zooming video 100% visible and hide only the HUD controls (zero black Pause-button box!).
         val veilAlphaState = animateFloatAsState(
             targetValue = if (pipMode || s.inlineVideoReady) 0f else 1f,
-            animationSpec = tween(durationMillis = if (PerfTier.low) 60 else 130, easing = AurexMotion.EaseEmphasizedStd),
+            animationSpec = tween(durationMillis = if (PerfTier.low) 60 else 130, easing = AstraXMotion.EaseEmphasizedStd),
             label = "inlineVideoVeil"
         )
         val hideControlsForPip = pipMode || s.inlinePipExpandSettling

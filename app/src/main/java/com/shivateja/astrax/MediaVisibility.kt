@@ -19,15 +19,15 @@ import java.util.concurrent.Executors
  * "Files visibility" for downloads.
  *
  *  - ON (default): every finished download (PDF, APK, ZIP, videos, music, images, ...) is also saved in the phone's
- *    public Downloads folder (Downloads / AurexBrowser), so File Manager, Gallery and music apps can see it.
+ *    public Downloads folder (Downloads / AstraXBrowser), so File Manager, Gallery and music apps can see it.
  *  - OFF: those copies are removed. The files stay private, in AstraX's own Downloads list only.
  *
- * Why a copy: Aurex keeps its downloads in its app-specific folder (Android/data/<package>/files/Download).
+ * Why a copy: AstraX keeps its downloads in its app-specific folder (Android/data/<package>/files/Download).
  * From Android 11 on, other apps - the File Manager included - cannot open that folder, and the media index never
  * lists it. The only supported way into the public Downloads folder is the MediaStore, so on Android 10+ a finished
- * file is also written to Downloads / AurexBrowser. Deleting a download in AstraX deletes its public copy, and
+ * file is also written to Downloads / AstraXBrowser. Deleting a download in AstraX deletes its public copy, and
  * switching visibility OFF removes all public copies.
- * (Older versions put media in Movies / Music / Pictures / AurexBrowser: those copies are cleaned up too.)
+ * (Older versions put media in Movies / Music / Pictures / AstraXBrowser: those copies are cleaned up too.)
  * On Android 9 and older the old behaviour is kept (".nomedia" marker + media scan of the app folder).
  *
  * The choice is kept in the same preferences file as the rest of the browser settings, so the app-wide download
@@ -35,16 +35,18 @@ import java.util.concurrent.Executors
  */
 object MediaVisibility {
     private const val KEY = "mediaVisible"
-    private const val FOLDER = "AurexBrowser"
+    private const val FOLDER = "AstraXBrowser"
+    private const val LEGACY_FOLDER = "AurexBrowser"
     private const val FULL_EXPORT_KEY = "filesExportAllDone"
     private val DOWNLOADS_PATH = Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER + "/"
+    private val LEGACY_DOWNLOADS_PATH = Environment.DIRECTORY_DOWNLOADS + "/" + LEGACY_FOLDER + "/"
     private const val COPY_BUFFER = 256 * 1024
     private const val FREE_SPACE_MARGIN = 256L * 1024 * 1024
     private const val CATCH_UP_WINDOW_MS = 2L * 24 * 60 * 60 * 1000
 
     /** One copy at a time: big videos must not compete for disk and the order stays predictable. */
-    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "aurex-media-export").apply { isDaemon = true } }
-    /** Maps private file absolutePath -> exact MediaStore Uri published in Downloads/AurexBrowser. */
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "astrax-media-export").apply { isDaemon = true } }
+    /** Maps private file absolutePath -> exact MediaStore Uri published in Downloads/AstraXBrowser. */
     private val publishedUris = java.util.concurrent.ConcurrentHashMap<String, Uri>()
     /** Paths explicitly deleted by the user so an in-flight publish() aborts instead of recreating the file. */
     private val deletedPaths = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -52,6 +54,9 @@ object MediaVisibility {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("liquid", Context.MODE_PRIVATE)
 
     fun isOn(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY, true)
+
+    fun isBrowserFolder(name: String): Boolean =
+        name.equals(FOLDER, true) || name.equals(LEGACY_FOLDER, true)
 
     private fun dir(ctx: Context): File? =
         ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.apply { mkdirs() }
@@ -106,7 +111,7 @@ object MediaVisibility {
 
     /**
      * Permanently deletes every public/local-storage copy of [file] (exact MediaStore [publicUri],
-     * cached [publishedUris], MediaStore Downloads/Files/Video/Audio/Images rows, and direct Downloads/AurexBrowser file).
+     * cached [publishedUris], MediaStore Downloads/Files/Video/Audio/Images rows, and direct Downloads/AstraXBrowser file).
      */
     fun onDeleted(ctx: Context, file: File, publicUri: String? = null) {
         val app = ctx.applicationContext
@@ -223,31 +228,31 @@ object MediaVisibility {
     private fun targetFor(file: File): Target =
         Target(MediaStore.Downloads.EXTERNAL_CONTENT_URI, DOWNLOADS_PATH, mimeOf(file) ?: "application/octet-stream")
 
-    /** Where older versions of Aurex put media (Movies / Music / Pictures). Only used to clean those copies up. */
+    /** Where older versions of AstraX put media (Movies / Music / Pictures). Only used to clean those copies up. */
     private fun legacyTargetFor(file: File): Target? {
         val mime = mimeOf(file) ?: return null
         return when {
             mime.startsWith("video/") -> Target(
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MOVIES + "/" + FOLDER + "/", mime
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MOVIES + "/" + LEGACY_FOLDER + "/", mime
             )
             mime.startsWith("audio/") -> Target(
-                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MUSIC + "/" + FOLDER + "/", mime
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MUSIC + "/" + LEGACY_FOLDER + "/", mime
             )
             mime.startsWith("image/") -> Target(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_PICTURES + "/" + FOLDER + "/", mime
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_PICTURES + "/" + LEGACY_FOLDER + "/", mime
             )
             else -> null
         }
     }
 
-    /** Removes the copy an older Aurex version made in Movies / Music / Pictures, so the file is not listed twice. */
+    /** Removes the copy an older AstraX version made in Movies / Music / Pictures, so the file is not listed twice. */
     @RequiresApi(29)
     private fun removeLegacyCopy(ctx: Context, file: File) {
         val t = legacyTargetFor(file) ?: return
         findCopy(ctx, t, file.name)?.let { (uri, _) -> runCatching { ctx.contentResolver.delete(uri, null, null) } }
     }
 
-    /** The public copy of [name] (its row and size) when Aurex already put one in [t]. Rows of other apps are never seen. */
+    /** The public copy of [name] (its row and size) when AstraX already put one in [t]. Rows of other apps are never seen. */
     @RequiresApi(29)
     private fun findCopy(ctx: Context, t: Target, name: String): Pair<Uri, Long>? {
         val relNoSlash = t.relativePath.trimEnd('/')
@@ -281,6 +286,13 @@ object MediaVisibility {
                 return uri
             }
             runCatching { resolver.delete(uri, null, null) }
+        }
+        // Reuse downloads exported by an older release instead of creating a second copy.
+        findCopy(ctx, Target(t.collection, LEGACY_DOWNLOADS_PATH, t.mime), file.name)?.let { (uri, copySize) ->
+            if (copySize == size) {
+                publishedUris[absPath] = uri
+                return uri
+            }
         }
         val free = runCatching { StatFs((ctx.getExternalFilesDir(null) ?: file).path).availableBytes }.getOrDefault(Long.MAX_VALUE)
         if (free < size + FREE_SPACE_MARGIN) {
@@ -354,6 +366,8 @@ object MediaVisibility {
         val name = file.name
         deleteAllMatching(ctx, MediaStore.Downloads.EXTERNAL_CONTENT_URI, name, DOWNLOADS_PATH)
         deleteAllMatching(ctx, MediaStore.Files.getContentUri("external"), name, DOWNLOADS_PATH)
+        deleteAllMatching(ctx, MediaStore.Downloads.EXTERNAL_CONTENT_URI, name, LEGACY_DOWNLOADS_PATH)
+        deleteAllMatching(ctx, MediaStore.Files.getContentUri("external"), name, LEGACY_DOWNLOADS_PATH)
         runCatching { removeLegacyCopy(ctx, file) }
         val legacy = legacyTargetFor(file)
         if (legacy != null) deleteAllMatching(ctx, legacy.collection, name, legacy.relativePath)
@@ -367,19 +381,19 @@ object MediaVisibility {
         }
     }
 
-    /** Removes every copy Aurex made (only Aurex's own rows can be touched, other apps' files are never affected). */
+    /** Removes every copy AstraX made (only AstraX's own rows can be touched, other apps' files are never affected). */
     @RequiresApi(29)
     private fun unpublishAll(ctx: Context) {
         val folders = listOf(
             MediaStore.Downloads.EXTERNAL_CONTENT_URI to Environment.DIRECTORY_DOWNLOADS,
-            // Copies made by older versions of Aurex:
+            // Copies made by older versions of AstraX:
             MediaStore.Video.Media.EXTERNAL_CONTENT_URI to Environment.DIRECTORY_MOVIES,
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI to Environment.DIRECTORY_MUSIC,
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI to Environment.DIRECTORY_PICTURES
         )
         for ((collection, top) in folders) {
-            val rel = "$top/$FOLDER/"
-            val relNoSlash = "$top/$FOLDER"
+            val rel = "$top/$LEGACY_FOLDER/"
+            val relNoSlash = "$top/$LEGACY_FOLDER"
             runCatching {
                 ctx.contentResolver.delete(
                     collection,
@@ -387,6 +401,13 @@ object MediaVisibility {
                     arrayOf(rel, relNoSlash)
                 )
             }
+        }
+        runCatching {
+            ctx.contentResolver.delete(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                "${MediaStore.MediaColumns.RELATIVE_PATH}=? OR ${MediaStore.MediaColumns.RELATIVE_PATH}=?",
+                arrayOf(DOWNLOADS_PATH, DOWNLOADS_PATH.trimEnd('/'))
+            )
         }
     }
 

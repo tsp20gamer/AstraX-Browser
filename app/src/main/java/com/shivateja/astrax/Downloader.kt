@@ -89,7 +89,7 @@ class DlItem(
     var mime: String?,
     var file: File
 ) {
-    /** MediaStore Uri of the public Downloads/AurexBrowser copy (for permanent deletion). */
+    /** MediaStore Uri of the public Downloads/AstraXBrowser copy (for permanent deletion). */
     @Volatile var publicUri: String? = null
     /** Address of the embed player that loaded the link: sent as Referer in place of the page (hotlink protection). */
     var frameReferer: String? = null
@@ -1420,7 +1420,7 @@ class DownloadManager(private val ctx: Context) {
         }
     }
 
-    /** Finalizes a streaming blob: download, fixes extension by magic bytes, and publishes to Downloads/AurexBrowser. */
+    /** Finalizes a streaming blob: download, fixes extension by magic bytes, and publishes to Downloads/AstraXBrowser. */
     fun finishBlobDownload(id: Int) {
         val session = blobSessions.remove(id) ?: return
         synchronized(session) {
@@ -1882,7 +1882,7 @@ class DownloadManager(private val ctx: Context) {
                 MediaVisibility.onDeleted(ctx, d.file, d.publicUri)
                 wipeFiles(d)
             } else {
-                // Keep saved local file & public Downloads/AurexBrowser copy intact; clean temp metadata only.
+                // Keep saved local file & public Downloads/AstraXBrowser copy intact; clean temp metadata only.
                 wipeTempMetaOnly(d)
             }
             runCatching { nm?.cancel(DownloadService.doneNotifId(d.id)) }
@@ -2129,7 +2129,7 @@ class DownloadManager(private val ctx: Context) {
     private suspend fun ytdlpDownload(d: DlItem) = withContext(Dispatchers.IO) {
         val dir = d.file.parentFile ?: ctx.filesDir
         d.partsUsed = when { PerfTier.low -> 6; highNetTier -> 16; else -> 10 }
-        runCatching { android.net.Uri.parse(d.url).host?.let { AurexDns.prewarm(it) } }
+        runCatching { android.net.Uri.parse(d.url).host?.let { AstraXDns.prewarm(it) } }
 
         // Compute & publish exact predicted size IMMEDIATELY (Frame 0) so Downloads card shows accurate `0 B of ~XX MB` from the very first millisecond!
         val initialMedia = YtDlpEngine.peekCached(d.url)
@@ -2530,7 +2530,7 @@ class DownloadManager(private val ctx: Context) {
     ) = withContext(Dispatchers.IO) {
         if (resume != null) loadCheckpoint(dest, total, d.etag, resume)
         // Pre-warm DNS before parallel sockets open
-        runCatching { android.net.Uri.parse(d.resolvedUrl ?: d.url).host?.let { AurexDns.prewarm(it) } }
+        runCatching { android.net.Uri.parse(d.resolvedUrl ?: d.url).host?.let { AstraXDns.prewarm(it) } }
         // Queue-rich part sizing: keep ~2x more parts than sockets so warm HTTP/1.1 keep-alive connections
         // stream back-to-back at full 5G / Wi-Fi 6 line rate without starving!
         val targetParts = when {
@@ -4501,7 +4501,7 @@ class DownloadService : Service() {
         const val CHANNEL_LIVE = "aurex_downloads_live"
         const val CHANNEL_DONE = "aurex_downloads_done"
         const val NOTIF_ID = 4310
-        const val EXTRA_ITEM_ID = "aurex_dl_id"
+        const val EXTRA_ITEM_ID = "astrax_dl_id"
 
         const val ACTION_PAUSE = "com.shivateja.astrax.DL_PAUSE"
         const val ACTION_RESUME = "com.shivateja.astrax.DL_RESUME"

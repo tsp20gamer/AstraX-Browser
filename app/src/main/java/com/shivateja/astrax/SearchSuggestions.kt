@@ -32,7 +32,7 @@ internal data class SearchSuggestion(
  *  - Persists past search queries locally (strictly off in Private/Incognito tabs, cleared with history).
  *  - Instantly predicts from Past Searches, Bookmarks, and History (0ms local scoring).
  *  - Fetches live autocomplete suggestions from the active search engine (Google, DuckDuckGo, Bing, Brave, Yahoo)
- *    using Aurex's shared pooled OkHttp client with an in-memory cache so backspacing/retyping is instant.
+ *    using AstraX's shared pooled OkHttp client with an in-memory cache so backspacing/retyping is instant.
  */
 internal object SearchSuggestions {
     private val MULTI_SPACE_RE = Regex("\\s+")
@@ -47,7 +47,7 @@ internal object SearchSuggestions {
         private set
 
     private val suggestClient by lazy {
-        AurexHttp.shared.newBuilder()
+        AstraXHttp.shared.newBuilder()
             .connectTimeout(2500, TimeUnit.MILLISECONDS)
             .readTimeout(2500, TimeUnit.MILLISECONDS)
             .callTimeout(3000, TimeUnit.MILLISECONDS)
@@ -229,7 +229,7 @@ internal object SearchSuggestions {
         // Speculatively pre-resolve DNS for the top matched site while the user is still typing (saves 40-180ms!)
         out.firstOrNull()?.url?.let { topUrl ->
             val h = hostOf(topUrl)
-            if (h.isNotBlank()) AurexDns.prewarm(h)
+            if (h.isNotBlank()) AstraXDns.prewarm(h)
         }
         return out
     }

@@ -57,7 +57,7 @@ import kotlinx.coroutines.delay
 import org.json.JSONObject
 
 /**
- * Adaptive Light/Dark color palette for Aurex's Unified Find experience (Browser + Universal File Viewer):
+ * Adaptive Light/Dark color palette for AstraX's Unified Find experience (Browser + Universal File Viewer):
  *  - All matches: luminous golden-amber pill with soft outer glow (high contrast on both dark & light).
  *  - Active/current match: vivid electric orange pill with radiant halo & crisp ink so it pops immediately.
  */

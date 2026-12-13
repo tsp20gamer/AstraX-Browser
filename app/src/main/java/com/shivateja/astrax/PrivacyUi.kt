@@ -833,7 +833,7 @@ internal fun FilterListsSettings(s: BrowserState) {
         ) {
             Text("TRANSPARENCY", color = TextSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "All filtering runs 100% on-device. Filter lists download directly from EasyList, uBlock Origin (uAssets), AdGuard, StevenBlack & Peter Lowe every ${b.updateDays} day(s). Aurex collects zero telemetry, browsing history, or analytics.",
+                "All filtering runs 100% on-device. Filter lists download directly from EasyList, uBlock Origin (uAssets), AdGuard, StevenBlack & Peter Lowe every ${b.updateDays} day(s). AstraX collects zero telemetry, browsing history, or analytics.",
                 color = TextSecondary,
                 fontSize = 12.5.sp,
                 lineHeight = 17.sp
@@ -934,7 +934,7 @@ internal fun SitePermissionsSettings(s: BrowserState) {
 @Composable
 internal fun DnsSecuritySettings(s: BrowserState) {
     val ctx = LocalContext.current
-    val privateDns = remember { AurexDns.systemPrivateDnsStatus(ctx) }
+    val privateDns = remember { AstraXDns.systemPrivateDnsStatus(ctx) }
     var customDoh by remember(s.dohCustomUrl) { mutableStateOf(s.dohCustomUrl) }
     val dnsScroll = rememberScrollState()
     RegisterScrollStateForScrollCapture(dnsScroll)
@@ -962,7 +962,7 @@ internal fun DnsSecuritySettings(s: BrowserState) {
             }
         }
 
-        // DNS-over-HTTPS (DoH) for Aurex Engine + Android Private DNS (DoT/DoH) for WebView
+        // DNS-over-HTTPS (DoH) for AstraX Engine + Android Private DNS (DoT/DoH) for WebView
         Column(
             Modifier.fillMaxWidth().groupedSurface(CardShape, reactive = false).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1003,7 +1003,7 @@ internal fun DnsSecuritySettings(s: BrowserState) {
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickableHaptic { AurexDns.openPrivateDnsSettings(ctx) }
+                    .clickableHaptic { AstraXDns.openPrivateDnsSettings(ctx) }
                     .padding(vertical = 6.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

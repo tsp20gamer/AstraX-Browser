@@ -1659,7 +1659,7 @@ tr:last-child td{border-bottom:none}
         val folderBase = displayName.substringBeforeLast('.').replace(SAFE_NAME_RE, "_").ifBlank { "Archive" }
         val root = File(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-            "AurexBrowser/$folderBase"
+            "AstraXBrowser/$folderBase"
         )
         val targetRoot = runCatching {
             if (!root.exists()) root.mkdirs()
@@ -1774,7 +1774,7 @@ tr:last-child td{border-bottom:none}
             val cv = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
                 put(MediaStore.MediaColumns.MIME_TYPE, mime.ifBlank { "application/octet-stream" })
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AurexBrowser")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AstraXBrowser")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: return@runCatching false
@@ -1786,7 +1786,7 @@ tr:last-child td{border-bottom:none}
             ctx.contentResolver.update(uri, cv, null, null)
             true
         } else {
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AurexBrowser").apply { mkdirs() }
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AstraXBrowser").apply { mkdirs() }
             var dest = File(dir, safeName)
             var idx = 1
             val base = safeName.substringBeforeLast('.', safeName)

@@ -142,7 +142,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Aurex Universal File Viewer:
+ * AstraX Universal File Viewer:
  * Opens ANY file type natively (PDF, Images/GIF/SVG, DOCX/ODT, XLSX/CSV/TSV, PPTX, EPUB,
  * Markdown, HTML, Source Code/JSON/XML/Logs, ZIP/Archives, APKs, and Binary Hex) with full
  * Apple Liquid Glass UI, Share Sheet (`ACTION_SEND`) and Open-With (`ACTION_VIEW`) support.
@@ -193,7 +193,7 @@ class FileViewerActivity : ComponentActivity() {
         val composeView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AurexTheme(
+                AstraXTheme(
                     accent = Color(0xFF0A84FF),
                     glass = glass,
                     haptics = hapticsOn,
@@ -255,12 +255,12 @@ class FileViewerActivity : ComponentActivity() {
 
     override fun finish() {
         if (Build.VERSION.SDK_INT >= 34) {
-            runCatching { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit) }
+            runCatching { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit) }
         }
         super.finish()
         if (Build.VERSION.SDK_INT < 34) {
             @Suppress("DEPRECATION")
-            runCatching { overridePendingTransition(R.anim.aurex_fast_enter, R.anim.aurex_fast_exit) }
+            runCatching { overridePendingTransition(R.anim.astrax_fast_enter, R.anim.astrax_fast_exit) }
         }
     }
 
@@ -271,8 +271,8 @@ class FileViewerActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_TITLE = "aurex_viewer_title"
-        const val EXTRA_MIME = "aurex_viewer_mime"
+        const val EXTRA_TITLE = "astrax_viewer_title"
+        const val EXTRA_MIME = "astrax_viewer_mime"
 
         fun openFile(ctx: Context, file: File, mime: String? = null, title: String? = null) {
             if (!file.exists()) return
@@ -284,7 +284,7 @@ class FileViewerActivity : ComponentActivity() {
                 if (!mime.isNullOrBlank()) putExtra(EXTRA_MIME, mime)
                 if (ctx !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            val opts = ActivityOptions.makeCustomAnimation(ctx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit).toBundle()
+            val opts = ActivityOptions.makeCustomAnimation(ctx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit).toBundle()
             runCatching { ctx.startActivity(i, opts) }.onFailure { runCatching { ctx.startActivity(i) } }
         }
 
@@ -731,7 +731,7 @@ private fun FileViewerScreen(
                                             FileViewerEngine.saveCopyToDownloads(ctx, rfNow.localFile, rfNow.displayName, rfNow.mime)
                                         }
                                         Haptics.fire(view, if (ok) Hx.SUCCESS else Hx.ERROR)
-                                        toast(if (ok) "Saved to Downloads/AurexBrowser" else "Could not save copy")
+                                        toast(if (ok) "Saved to Downloads/AstraXBrowser" else "Could not save copy")
                                     }
                                 },
                                 onShare = { shareCurrentFile(rfNow) },
@@ -952,7 +952,7 @@ private fun FileViewerScreen(
                                     FileViewerEngine.saveCopyToDownloads(ctx, f.localFile, f.displayName, f.mime)
                                 }
                                 Haptics.fire(view, if (ok) Hx.SUCCESS else Hx.ERROR)
-                                toast(if (ok) "Saved to Downloads/AurexBrowser" else "Could not save copy")
+                                toast(if (ok) "Saved to Downloads/AstraXBrowser" else "Could not save copy")
                             }
                         }
                         ViewerMenuRow(AppleIcons.OpenInBrowser, "Open with another app", TextPrimary) {
@@ -1134,7 +1134,7 @@ private fun ViewerSmoothReveal(
     val reveal = remember(key) { androidx.compose.animation.core.Animatable(if (skipAnim || PerfTier.low) 1f else 0f) }
     LaunchedEffect(key, skipAnim) {
         if (reveal.value < 0.999f) {
-            reveal.animateTo(1f, tween(115, easing = AurexMotion.EaseApple))
+            reveal.animateTo(1f, tween(115, easing = AstraXMotion.EaseApple))
         }
     }
     Box(
@@ -1419,7 +1419,7 @@ private fun ImageViewerBody(
                 AppleIcons.Download, "Save copy",
                 onClick = {
                     val ok = FileViewerEngine.saveCopyToDownloads(ctx, rf.localFile, rf.displayName, rf.mime)
-                    onToast(if (ok) "Saved to Downloads/AurexBrowser" else "Save failed")
+                    onToast(if (ok) "Saved to Downloads/AstraXBrowser" else "Save failed")
                 },
                 size = 36.dp, iconSize = 18.dp, filled = false
             )
@@ -1447,7 +1447,7 @@ private fun HtmlWebViewerBody(
     onFindResult: ((Int, Int) -> Unit)? = null
 ) {
     val bgInt = if (dark) 0xFF10141F.toInt() else 0xFFFFFFFF.toInt()
-    // Strip any untrusted `<script>` blocks so we can safely run Aurex's own WebGlowFind engine offline!
+    // Strip any untrusted `<script>` blocks so we can safely run AstraX's own WebGlowFind engine offline!
     val safeHtml = remember(html) {
         html.replace(HTML_VIEW_SCRIPT_RE, "")
             .replace(HTML_VIEW_EVENT_RE, "")
@@ -4405,7 +4405,7 @@ private fun ArchiveViewerBody(
                         FileViewerEngine.extractArchiveAllToDownloads(ctx, rf.localFile, rf.displayName)
                     }
                     extracting = false
-                    onToast(if (cnt > 0) "Extracted $cnt files to Downloads/AurexBrowser" else "Nothing extracted ($dest)")
+                    onToast(if (cnt > 0) "Extracted $cnt files to Downloads/AstraXBrowser" else "Nothing extracted ($dest)")
                 }
             }
         }

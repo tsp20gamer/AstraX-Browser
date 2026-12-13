@@ -187,7 +187,7 @@ fun MediaDockPanel(s: BrowserState, onClose: () -> Unit, onPanel: (Panel) -> Uni
 
                         if (all.isNotEmpty()) {
                             item("dl-head") {
-                                AurexSectionHeader(
+                                AstraXSectionHeader(
                                     title = "Downloads",
                                     actionLabel = if (all.size > 3) "Show all" else null,
                                     onAction = { onPanel(Panel.Downloads) },
@@ -207,7 +207,7 @@ fun MediaDockPanel(s: BrowserState, onClose: () -> Unit, onPanel: (Panel) -> Uni
 
                         if (found.isNotEmpty() && s.mediaPlayerEnabled && tab != null) {
                             item("found-head") {
-                                AurexSectionHeader(
+                                AstraXSectionHeader(
                                     title = "On this page",
                                     modifier = Modifier.padding(start = 2.dp, top = 10.dp)
                                 )

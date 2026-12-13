@@ -38,6 +38,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,12 +58,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
@@ -69,12 +74,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.window.Dialog
 
 // ── iOS-style building blocks ────────────────────────────────────────────────
 
@@ -89,12 +100,14 @@ private val cIndigo = Color(0xFF5E5CE6)
 private val cTeal = Color(0xFF32ADE6)
 private val cGray = Color(0xFF8E8E93)
 
+internal const val EXTENSIONS_SETTINGS_PAGE = 22
+
 private val PAGE_TITLES = listOf(
     "Appearance", "Toolbar", "Gestures", "Downloads", "Media",
     "Privacy", "Menu", "General", "Search engine", "About", "Open-source credits",
     "Language", "App language", "Website language",
     "Privacy dashboard", "Filter lists", "Site permissions", "DNS & security",
-    "SponsorBlock", "Passwords", "Player settings", "Hidden distracting items"
+    "SponsorBlock", "Passwords", "Player settings", "Hidden distracting items", "Extensions"
 )
 
 /** Where the back arrow of a settings page leads. */
@@ -106,12 +119,10 @@ private fun backOf(p: Int): Int = when (p) {
     else -> -1
 }
 
-private const val AUTHOR_NAME = "AMAN"
-private const val AUTHOR_URL = "https://github.com/aman-nitb-cse"
-private const val REPO_URL = "https://github.com/aman-nitb-cse/Aurex-Browser"
-private const val ISSUES_URL = "https://github.com/aman-nitb-cse/Aurex-Browser/issues"
-private const val TELEGRAM_URL = "https://t.me/aurex_oss"
-private const val TELEGRAM_APP = "tg://resolve?domain=aurex_oss"
+private const val AUTHOR_NAME = "TSP"
+private const val AUTHOR_URL = "https://github.com/tsp20gamer"
+private const val REPO_URL = "https://github.com/${Updater.REPO}"
+private const val ISSUES_URL = "$REPO_URL/issues"
 
 /** null = normal page; a string = the settings search is on and only rows matching it are drawn. */
 private val LocalSettingsQuery = compositionLocalOf<String?> { null }
@@ -484,13 +495,13 @@ fun SettingsPage(s: BrowserState, onClose: () -> Unit) {
                         fadeIn(tween(95)) togetherWith fadeOut(tween(75))
                     } else {
                         val push = targetState > initialState
-                        val slideSpec = AurexMotion.SlideInSpring
+                        val slideSpec = AstraXMotion.SlideInSpring
                         if (push) {
-                            (slideInHorizontally(slideSpec) { it / 2 } + fadeIn(tween(110, easing = AurexMotion.EaseApple))) togetherWith
-                                (slideOutHorizontally(slideSpec) { -it / 5 } + fadeOut(tween(85, easing = AurexMotion.EaseExit)))
+                            (slideInHorizontally(slideSpec) { it / 2 } + fadeIn(tween(110, easing = AstraXMotion.EaseApple))) togetherWith
+                                (slideOutHorizontally(slideSpec) { -it / 5 } + fadeOut(tween(85, easing = AstraXMotion.EaseExit)))
                         } else {
-                            (slideInHorizontally(slideSpec) { -it / 5 } + fadeIn(tween(110, easing = AurexMotion.EaseApple))) togetherWith
-                                (slideOutHorizontally(slideSpec) { it / 2 } + fadeOut(tween(85, easing = AurexMotion.EaseExit)))
+                            (slideInHorizontally(slideSpec) { -it / 5 } + fadeIn(tween(110, easing = AstraXMotion.EaseApple))) togetherWith
+                                (slideOutHorizontally(slideSpec) { it / 2 } + fadeOut(tween(85, easing = AstraXMotion.EaseExit)))
                         }
                     }
                 },
@@ -544,6 +555,7 @@ fun SettingsPage(s: BrowserState, onClose: () -> Unit) {
                             s = s,
                             onOpenSite = { url -> onClose(); s.newTab(url) }
                         )
+                        EXTENSIONS_SETTINGS_PAGE -> ExtensionsSettings(s)
                         else -> SearchSettings(s)
                     }
                 }
@@ -736,7 +748,7 @@ private fun SettingsRoot(s: BrowserState, open: (Int) -> Unit) {
                             val launch = android.content.Intent(sbCtx, MediaHubActivity::class.java)
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                             val opts = android.app.ActivityOptions.makeCustomAnimation(
-                                sbCtx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit
+                                sbCtx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit
                             ).toBundle()
                             runCatching { sbCtx.startActivity(launch, opts) }
                                 .onFailure { runCatching { sbCtx.startActivity(launch) } }
@@ -784,6 +796,12 @@ private fun SettingsRoot(s: BrowserState, open: (Int) -> Unit) {
         val pCfgRoot = remember(PlayerPrefs.version) { PlayerPrefs.config(sbCtx) }
         SGroup {
             nav("Privacy", AppleIcons.Shield, cGreen, if (s.adblock) "Adblock on" else "Adblock off") { open(5) }
+            row(INSET_ICON, "Extensions userscripts JavaScript import") {
+                val count = s.browserExtensions.scripts.size
+                SRow("Extensions", AppleIcons.Code, cIndigo, count.takeIf { it > 0 }?.toString(), chevron = true) {
+                    open(EXTENSIONS_SETTINGS_PAGE)
+                }
+            }
             nav("Downloads", AppleIcons.Download, cBlue, if (s.videoDownload) null else "Video off") { open(3) }
             nav("Media", AppleIcons.PlayCircle, cRed) { open(4) }
             row(INSET_ICON, "Player settings remember speed brightness volume resume double tap seek hold swipe gestures auto landscape next") {
@@ -802,7 +820,7 @@ private fun SettingsRoot(s: BrowserState, open: (Int) -> Unit) {
         }
         Text(
             androidx.compose.ui.text.buildAnnotatedString {
-                append("AstraX · Built by $AUTHOR_NAME ")
+                append("MADE BY TSP")
                 withStyle(androidx.compose.ui.text.SpanStyle(color = cRed)) { append("\u2665") }
             },
             color = TextTertiary, fontSize = 12.sp, textAlign = TextAlign.Center,
@@ -880,18 +898,8 @@ private fun WebLanguageSettings(s: BrowserState) {
 @Composable
 private fun AboutSettings(s: BrowserState, onClose: () -> Unit, openCredits: () -> Unit) {
     val version = appVersion()
-    val ctx = androidx.compose.ui.platform.LocalContext.current
     // Web links open as a normal tab of the browser itself; Settings folds away so the tab is visible.
     fun inApp(url: String) { onClose(); s.newTab(url) }
-    fun openTelegram() {
-        val ok = runCatching {
-            ctx.startActivity(
-                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(TELEGRAM_APP))
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }.isSuccess
-        if (!ok) inApp(TELEGRAM_URL)       // no Telegram app: the public page in a tab
-    }
     SettingsScroll {
         SGroup {
             row {
@@ -899,7 +907,7 @@ private fun AboutSettings(s: BrowserState, onClose: () -> Unit, openCredits: () 
                     Modifier.fillMaxWidth().padding(vertical = 22.dp, horizontal = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    AurexLogo(76.dp)
+                    AstraXLogo(76.dp)
                     Spacer(Modifier.height(12.dp))
                     Text("AstraX", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(2.dp))
@@ -933,7 +941,6 @@ private fun AboutSettings(s: BrowserState, onClose: () -> Unit, openCredits: () 
             act("Developer", AppleIcons.Star, cOrange, value = AUTHOR_NAME) { inApp(AUTHOR_URL) }
             act("Source code", AppleIcons.Code, cGray, value = "GitHub") { inApp(REPO_URL) }
             act("Report an issue", AppleIcons.ErrorOutline, cRed) { inApp(ISSUES_URL) }
-            act("Telegram", AppleIcons.Share, cBlue, value = "@aurex_oss") { openTelegram() }
         }
         SGroup {
             nav("Open-source credits", AppleIcons.Book, cPurple) { openCredits() }
@@ -947,6 +954,7 @@ private fun AboutSettings(s: BrowserState, onClose: () -> Unit, openCredits: () 
 private class Credit(val name: String, val what: String, val license: String, val url: String)
 
 private val CREDIT_ENGINES = listOf(
+    Credit("Aurex Browser", "Original browser project by AMAN", "GPL-3.0", "https://github.com/aman-nitb-cse/Aurex-Browser"),
     Credit("Ghost-Downloader-3", "Multi-thread dynamic chunk splitting, stall-watchdog & checkpoint resume design", "GPL-3.0", "https://github.com/XiaoYouChR/Ghost-Downloader-3"),
     Credit("Super-Video-Downloader", "HLS/DASH stream extraction, website video sniffing & remux architecture", "MIT", "https://github.com/alexch33/super-video-downloader"),
     Credit("SponsorBlock", "Crowdsourced YouTube sponsor, intro, outro & filler segment skipping", "LGPL-3.0", "https://sponsor.ajay.app"),
@@ -1393,7 +1401,7 @@ private fun DownloadSettings(s: BrowserState) {
                             val ver = YtDlpEngine.engineVersion.takeIf { it.isNotBlank() && it != "bundled build" }
                             s.notify(
                                 if (ok) (if (ver != null) "Video engine repaired ($ver)" else "Video engine repaired")
-                                else "Pause active downloads first, or reopen Aurex and retry"
+                                else "Pause active downloads first, or reopen AstraX and retry"
                             )
                         }
                     }
@@ -1430,7 +1438,7 @@ private fun DownloadSettings(s: BrowserState) {
         }
         SGroup(
             header = "Storage",
-            footer = (if (mediaVisible) "Visible in Downloads/AurexBrowser." else "Hidden from Gallery & File Manager.") +
+            footer = (if (mediaVisible) "Visible in Downloads/AstraXBrowser." else "Hidden from Gallery & File Manager.") +
                 " " +
                 (if (s.deleteLocalFiles) "Deleting removes local files too." else "Deleting keeps saved files on device.") +
                 (if (freeBytes >= 0L) " · ${formatBytes(freeBytes)} free." else "")
@@ -1442,9 +1450,121 @@ private fun DownloadSettings(s: BrowserState) {
                 s.deleteLocalFiles = it; s.save()
             }
             act("Open downloads folder", AppleIcons.FolderZip, cBlue) {
-                if (!DownloadTools.openDownloadsFolder(ctx)) s.notify("Open Files → Downloads/AurexBrowser")
+                if (!DownloadTools.openDownloadsFolder(ctx)) s.notify("Open Files → Downloads/AstraXBrowser")
             }
         }
+    }
+}
+
+// ── Extensions ───────────────────────────────────────────────────────────────
+
+@Composable
+private fun ExtensionsSettings(s: BrowserState) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var importing by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<ImportedUserscript?>(null) }
+    var removal by remember { mutableStateOf<Userscript?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            importing = true
+            message = null
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { readUserscript(context.contentResolver, uri) }
+                }
+                importing = false
+                pending = result.getOrNull()
+                message = result.exceptionOrNull()?.let {
+                    if (it is IllegalArgumentException) it.message else "Could not read the JavaScript file."
+                }
+            }
+        }
+    }
+    fun refreshSite(origin: String) {
+        s.tabs.filter { !it.incognito && it.web != null && userscriptPageOrigin(it.url) == origin }
+            .forEach(s::reloadTab)
+    }
+
+    SettingsScroll {
+        SGroup(footer = "Import a .js or .user.js file. Scripts run after the selected HTTPS page loads in a regular tab.") {
+            act(if (importing) "Reading file…" else "Import userscript", AppleIcons.Add, cIndigo) {
+                if (!importing) pick.launch(arrayOf("*/*"))
+            }
+        }
+        message?.let { Text(it, color = TextSecondary, fontSize = 14.sp) }
+        s.browserExtensions.scripts.forEach { script ->
+            key(script.id) {
+                SGroup {
+                    sw(script.name, script.enabled, script.origin) { enabled ->
+                        s.browserExtensions.setEnabled(script.id, enabled)
+                        refreshSite(script.origin)
+                    }
+                    act("Remove userscript", destructive = true) { removal = script }
+                }
+            }
+        }
+    }
+
+    pending?.let { script ->
+        var site by remember(script) {
+            mutableStateOf(s.focusedTab?.takeUnless { it.incognito }?.url?.let(::userscriptPageOrigin).orEmpty())
+        }
+        val origin = userscriptSite(site)
+        Dialog(onDismissRequest = { pending = null }) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(LocalPalette.current.bg, CardShape)
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Install userscript", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(script.name, color = TextPrimary, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("A userscript can read and change the selected site. Only install scripts you trust.",
+                    color = TextSecondary, fontSize = 13.sp)
+                Text("Website", color = TextSecondary, fontSize = 13.sp)
+                Box(Modifier.fillMaxWidth().glassTile(RoundedCornerShape(12.dp), 0.12f).padding(12.dp)) {
+                    if (site.isEmpty()) Text("example.com", color = TextTertiary, fontSize = 15.sp)
+                    BasicTextField(
+                        value = site,
+                        onValueChange = { site = it.take(300) },
+                        singleLine = true,
+                        textStyle = TextStyle(color = TextPrimary, fontSize = 15.sp),
+                        cursorBrush = SolidColor(LocalGlassStyle.current.accent),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (origin == null && site.isNotBlank()) {
+                    Text("Enter an HTTPS website without a page path.", color = TextSecondary, fontSize = 12.sp)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    GlassPillButton("Cancel", onClick = { pending = null })
+                    GlassPillButton("Install", accent = true, enabled = origin != null, onClick = {
+                        if (origin != null) {
+                            val installed = s.browserExtensions.install(script, origin)
+                            pending = null
+                            message = if (installed) "Installed. Turn on the script to use it." else "This script is already installed for that site."
+                        }
+                    })
+                }
+            }
+        }
+    }
+    removal?.let { script ->
+        GlassConfirmDialog(
+            "Remove userscript?",
+            script.name,
+            "Remove",
+            destructive = true,
+            onConfirm = {
+                s.browserExtensions.remove(script.id)
+                removal = null
+                if (script.enabled) refreshSite(script.origin)
+            },
+            onDismiss = { removal = null }
+        )
     }
 }
 
@@ -1479,9 +1599,7 @@ private fun PrivacySettings(s: BrowserState, onClearData: () -> Unit, open: (Int
             nav("DNS & security", AppleIcons.Lock, cTeal, dohName) { open(17) }
         }
         SGroup(header = "Protection") {
-            sw("Adblock", s.adblock) {
-                s.adblock = it; s.applySettings(); s.save()
-            }
+            sw("Ad blocker", s.adblock, "Block ads and trackers across sites", onChange = s::setAdBlocking)
             sw("Popup & redirect blocker", s.popupBlock) {
                 s.popupBlock = it; s.applySettings(); s.save()
             }

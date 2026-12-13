@@ -24,6 +24,7 @@ import java.util.Locale
  * Supports 2-step logins (username-only & password-only screens), web domains, and native Android apps.
  */
 @RequiresApi(Build.VERSION_CODES.O)
+// Stable Android component name preserves the selected autofill provider across upgrades.
 class AurexAutofillService : AutofillService() {
 
     private class ParsedForm {

@@ -102,7 +102,7 @@ object PlayerSync {
                 web.settings.mediaPlaybackRequiresUserGesture = false
                 web.onResume()
                 web.resumeTimers()
-                if (playing) (web as? AurexWebView)?.armBackgroundTransition(4_500L, forcePlaying = true)
+                if (playing) (web as? AstraXWebView)?.armBackgroundTransition(4_500L, forcePlaying = true)
             }
             val t = if (seek && posMs >= 0) String.format(Locale.US, "%.3f", posMs / 1000.0) else "-1"
             val js = "(function(){try{var p=window.__lqPip;if(p&&p.syncIn)p.syncIn($t,$playing);}catch(e){}})()"
@@ -123,7 +123,7 @@ object PlayerSync {
             web.settings.mediaPlaybackRequiresUserGesture = false
             web.onResume()
             web.resumeTimers()
-            if (p.playing) (web as? AurexWebView)?.armBackgroundTransition(3_500L, forcePlaying = true)
+            if (p.playing) (web as? AstraXWebView)?.armBackgroundTransition(3_500L, forcePlaying = true)
             val js = "(function(){try{var q=window.__lqPip;if(q&&q.resume)q.resume();}catch(e){}})()"
             web.evaluateJavascript(js, null)
             web.postDelayed({ runCatching { web.evaluateJavascript(js, null) } }, 280L)

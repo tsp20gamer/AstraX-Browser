@@ -80,7 +80,7 @@ class DistractionSession(
 
 /**
  * Per-website persistent store for "Hide Distracting Items":
- *  - Normal tabs: saved per normalized domain in SharedPreferences (`aurex_distractions_v1`).
+ *  - Normal tabs: saved per normalized domain in SharedPreferences (`astrax_distractions_v1`).
  *  - Private / Incognito tabs: strictly RAM-only, cleared automatically when Private tabs close.
  *  - O(1) cached CSS generation -> ~0.05ms overhead on sites with no hidden items, 0ms flash when active.
  */
@@ -326,7 +326,7 @@ class DistractionStore(context: Context) {
 internal object DistractionEngine {
     fun applyCssJs(css: String): String =
         "(function(){try{if(window.__axHideApply){window.__axHideApply(" + JSONObject.quote(css) + ");return;}" +
-            "var id='aurex-hide-css',st=document.getElementById(id),c=" + JSONObject.quote(css) + ";" +
+            "var id='astrax-hide-css',st=document.getElementById(id),c=" + JSONObject.quote(css) + ";" +
             "if(!c){if(st)st.remove();return;}" +
             "if(!st){st=document.createElement('style');st.id=id;(document.head||document.documentElement).appendChild(st);}" +
             "st.textContent=c;}catch(e){}})();"
@@ -342,7 +342,7 @@ internal object DistractionEngine {
 if(window!==window.top)return;
 if(window.__axHideBoot)return;
 window.__axHideBoot=1;
-var SID='aurex-hide-css',RSID='aurex-hide-rev',curCss='',adoptedSheet=null;
+var SID='astrax-hide-css',RSID='astrax-hide-rev',curCss='',adoptedSheet=null;
 function syncAdopted(css){
  try{
   if(typeof CSSStyleSheet!=='function'||!('adoptedStyleSheets' in document))return;
@@ -409,7 +409,7 @@ function ensureStyle(){
 window.__axHideApply=applyCss;
 window.__axHideAppend=appendCss;
 window.__axHideReveal=revealSel;
-var API=window.AurexHide;
+var API=window.AstraXHide;
 if(API&&typeof API.css==='function'){
  var initial=API.css(location.hostname||'');
  if(initial){
@@ -430,8 +430,8 @@ if(API&&typeof API.css==='function'){
     val PICKER_JS = """(function(){try{
 if(window!==window.top)return;
 if(window.__axDc&&window.__axDc.active)return;
-var API=window.AurexHide;
-var ROOT_ID='aurex-dc-root',DOC_ID='aurex-dc-doc',ST_ID='aurex-dc-style';
+var API=window.AstraXHide;
+var ROOT_ID='astrax-dc-root',DOC_ID='astrax-dc-doc',ST_ID='astrax-dc-style';
 var INLINE_TAGS={SPAN:1,B:1,I:1,EM:1,STRONG:1,SMALL:1,SUB:1,SUP:1,MARK:1,LABEL:1,SVG:1,PATH:1,G:1,CIRCLE:1,RECT:1,LINE:1,POLYGON:1,USE:1,PICTURE:1,SOURCE:1,FONT:1,ABBR:1,TIME:1,CODE:1};
 var SEMANTIC_TAGS={ARTICLE:1,ASIDE:1,HEADER:1,FOOTER:1,NAV:1,SECTION:1,DIALOG:1,FORM:1,IFRAME:1,TABLE:1,FIGURE:1};
 var NOISE_CLS=/^(?:css|sc|jsx|styled|emotion|chakra|mui|ant|tw|svelte|ng|vue|ember|react|js|is|has|active|open|show|visible|focus|hover|selected|animate|fade|slide|col|row|flex|grid|block|inline|hidden|relative|absolute|fixed|sticky|d-|w-|h-|min-|max-|p-|px-|py-|pt-|pb-|pl-|pr-|m-|mx-|my-|mt-|mb-|ml-|mr-|text-|bg-|border-|rounded|shadow|z-|top-|bottom-|left-|right-|inset-|gap-|space-|items-|justify-|self-|place-|overflow-|transition|duration|ease|opacity|scale|translate|rotate|cursor|select|pointer|font-|leading-|tracking-|sm:|md:|lg:|xl:|2xl:|dark:|hover:|focus:|active:|group-|peer-|style-scope|yt-spec|_[a-z0-9]{4,}|[a-z]{1,2}-[a-z0-9]{5,})/i;

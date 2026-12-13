@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * CDN-optimal DNS resolver for video streaming:
  *  - Uses Android's local ISP DNS first so YouTube, Cloudflare, Akamai, and streaming CDNs route to the
  *    nearest low-latency local POP matching the user's real IP (eliminates DoH geo-mismatch 403 & slow POPs).
- *  - Automatically falls back to [AurexDns] (DoH) if ISP DNS fails or returns a sinkhole/loopback IP
+ *  - Automatically falls back to [AstraXDns] (DoH) if ISP DNS fails or returns a sinkhole/loopback IP
  *    (0.0.0.0 / 127.x.x.x), so ISP-blocked streaming sites still connect seamlessly.
  */
 internal object StreamDns : Dns {
@@ -83,7 +83,7 @@ internal object StreamDns : Dns {
         val resolved = when {
             !sys.isNullOrEmpty() && sys.none { isSinkhole(it) } -> preferIpv4(sys)
             else -> {
-                val doh = runCatching { AurexDns.lookup(h) }.getOrNull()
+                val doh = runCatching { AstraXDns.lookup(h) }.getOrNull()
                 when {
                     !doh.isNullOrEmpty() -> preferIpv4(doh)
                     !sys.isNullOrEmpty() -> preferIpv4(sys)
@@ -860,7 +860,7 @@ class ChunkedDataSource(
 
         private val prefetchExec by lazy {
             Executors.newFixedThreadPool(if (PerfTier.low) 1 else 3, ThreadFactory { r ->
-                Thread(r, "aurex-stream-prefetch").apply {
+                Thread(r, "astrax-stream-prefetch").apply {
                     isDaemon = true
                     priority = Thread.NORM_PRIORITY + 1
                 }

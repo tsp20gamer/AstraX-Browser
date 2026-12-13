@@ -411,8 +411,8 @@ class MediaHubActivity : ComponentActivity() {
             runCatching {
                 overrideActivityTransition(
                     OVERRIDE_TRANSITION_OPEN,
-                    R.anim.aurex_player_land_close_enter,
-                    R.anim.aurex_player_land_close_exit,
+                    R.anim.astrax_player_land_close_enter,
+                    R.anim.astrax_player_land_close_exit,
                     android.graphics.Color.BLACK
                 )
             }
@@ -714,7 +714,7 @@ class MediaHubActivity : ComponentActivity() {
         hubComposeView.setViewCompositionStrategy(androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         hubComposeView.setContent {
                 androidx.compose.runtime.CompositionLocalProvider(LocalViewerScrollBridge provides scrollBridge) {
-            AurexTheme(
+            AstraXTheme(
                 accent = Color(0xFF0A84FF),
                 glass = glassState,
                 haptics = hapticsState,
@@ -848,12 +848,12 @@ class MediaHubActivity : ComponentActivity() {
 
     override fun finish() {
         if (android.os.Build.VERSION.SDK_INT >= 34) {
-            runCatching { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit) }
+            runCatching { overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit) }
         }
         super.finish()
         if (android.os.Build.VERSION.SDK_INT < 34) {
             @Suppress("DEPRECATION")
-            runCatching { overridePendingTransition(R.anim.aurex_fast_enter, R.anim.aurex_fast_exit) }
+            runCatching { overridePendingTransition(R.anim.astrax_fast_enter, R.anim.astrax_fast_exit) }
         }
     }
 
@@ -1114,7 +1114,7 @@ private fun MediaHubScreen(
         val slowNow = !onlineNow || NetworkAdvisor.isSlowOrDataSaver(ctx)
         if (onlineNow && !slowNow) {
             onlineWatchList.take(if (PerfTier.low) 2 else 4).forEach { item ->
-                if (item.host.isNotBlank()) AurexDns.prewarm(item.host)
+                if (item.host.isNotBlank()) AstraXDns.prewarm(item.host)
             }
         }
         MediaThumbCache.prefetchOnlineThumbs(
@@ -1339,7 +1339,7 @@ private fun MediaHubScreen(
             return
         }
         if (!allSilent) {
-            // Android's own single MediaStore confirmation dialog will ask once — no redundant Aurex confirm dialog!
+            // Android's own single MediaStore confirmation dialog will ask once — no redundant AstraX confirm dialog!
             onDeleteEntries(targets)
             return
         }
@@ -1505,12 +1505,12 @@ private fun MediaHubScreen(
                     val iDepth = initialState.split('|').drop(1).count { it.isNotEmpty() }
                     when {
                         PerfTier.low -> fadeIn(tween(85)) togetherWith fadeOut(tween(70))
-                        tDepth > iDepth -> (slideInHorizontally(AurexMotion.SlideInSpring) { it / 5 } + fadeIn(tween(115, easing = AurexMotion.EaseApple))) togetherWith
-                            (slideOutHorizontally(tween(90, easing = AurexMotion.EaseExit)) { -it / 8 } + fadeOut(tween(80, easing = AurexMotion.EaseExit)))
-                        tDepth < iDepth -> (slideInHorizontally(AurexMotion.SlideInSpring) { -it / 5 } + fadeIn(tween(115, easing = AurexMotion.EaseApple))) togetherWith
-                            (slideOutHorizontally(tween(90, easing = AurexMotion.EaseExit)) { it / 8 } + fadeOut(tween(80, easing = AurexMotion.EaseExit)))
-                        else -> (fadeIn(tween(115, easing = AurexMotion.EaseApple)) + scaleIn(AurexMotion.SpringSnappy, 0.985f)) togetherWith
-                            fadeOut(tween(80, easing = AurexMotion.EaseExit))
+                        tDepth > iDepth -> (slideInHorizontally(AstraXMotion.SlideInSpring) { it / 5 } + fadeIn(tween(115, easing = AstraXMotion.EaseApple))) togetherWith
+                            (slideOutHorizontally(tween(90, easing = AstraXMotion.EaseExit)) { -it / 8 } + fadeOut(tween(80, easing = AstraXMotion.EaseExit)))
+                        tDepth < iDepth -> (slideInHorizontally(AstraXMotion.SlideInSpring) { -it / 5 } + fadeIn(tween(115, easing = AstraXMotion.EaseApple))) togetherWith
+                            (slideOutHorizontally(tween(90, easing = AstraXMotion.EaseExit)) { it / 8 } + fadeOut(tween(80, easing = AstraXMotion.EaseExit)))
+                        else -> (fadeIn(tween(115, easing = AstraXMotion.EaseApple)) + scaleIn(AstraXMotion.SpringSnappy, 0.985f)) togetherWith
+                            fadeOut(tween(80, easing = AstraXMotion.EaseExit))
                     }
                 },
                 label = "mediaHubContent"
@@ -1542,7 +1542,7 @@ private fun MediaHubScreen(
                                         vaultBusy = false
                                         if (restored > 0) {
                                             Haptics.fire(view, Hx.SUCCESS)
-                                            onToast("Restored to Movies/Aurex")
+                                            onToast("Restored to Movies/AstraX")
                                             onRefresh()
                                         } else {
                                             Haptics.fire(view, Hx.ERROR)
@@ -1774,7 +1774,7 @@ private fun MediaHubScreen(
                         }
                         val vaultPullAnimState = animateFloatAsState(
                             targetValue = vaultPullPx,
-                            animationSpec = AurexMotion.SpringSnappy,
+                            animationSpec = AstraXMotion.SpringSnappy,
                             label = "vaultPullPx"
                         )
                         fun finishVaultPull() {
@@ -1868,7 +1868,7 @@ private fun MediaHubScreen(
                                     PermissionPromptCard(
                                         accent = style.accent,
                                         title = "Access local videos & music",
-                                        subtitle = "Allow permission to browse videos and songs stored on your device. Aurex Downloads work even without it.",
+                                        subtitle = "Allow permission to browse videos and songs stored on your device. AstraX Downloads work even without it.",
                                         onAllow = onRequestPermission
                                     )
                                 }
@@ -1890,7 +1890,7 @@ private fun MediaHubScreen(
                                         }
                                     }
                                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        AurexSectionHeader(
+                                        AstraXSectionHeader(
                                             title = "Continue watching",
                                             actionLabel = "Show all",
                                             onAction = {
@@ -2484,8 +2484,8 @@ private fun MediaHubScreen(
                         }
                     },
                 transitionSpec = {
-                    (fadeIn(tween(105, easing = AurexMotion.EaseApple)) + scaleIn(AurexMotion.SpringSnappy, 0.97f)) togetherWith
-                        fadeOut(tween(75, easing = AurexMotion.EaseExit))
+                    (fadeIn(tween(105, easing = AstraXMotion.EaseApple)) + scaleIn(AstraXMotion.SpringSnappy, 0.97f)) togetherWith
+                        fadeOut(tween(75, easing = AstraXMotion.EaseExit))
                 },
                 label = "mhHeaderMorph"
             ) { isSelMode ->
@@ -2547,7 +2547,7 @@ private fun MediaHubScreen(
                                 .putExtra(MainActivity.EXTRA_OPEN, "player_settings")
                                 .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                             val opts = android.app.ActivityOptions.makeCustomAnimation(
-                                ctx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit
+                                ctx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit
                             ).toBundle()
                             runCatching { ctx.startActivity(openIntent, opts) }
                                 .onFailure { runCatching { ctx.startActivity(openIntent) } }
@@ -2589,11 +2589,11 @@ private fun MediaHubScreen(
                 val isOnlineVidAudio = !isLocalVidAudio && OnlineVideoPip.active && OnlineVideoPip.audioOnly
                 AnimatedVisibility(
                     visible = !selecting && !searchOpen && (AudioEngine.hasTrack || isLocalVidAudio || isOnlineVidAudio),
-                    enter = fadeIn(tween(120, easing = AurexMotion.EaseApple)) +
-                        slideInVertically(AurexMotion.SlideInSpring) { it / 2 } +
-                        scaleIn(AurexMotion.SpringBloom, initialScale = 0.95f),
-                    exit = fadeOut(tween(85, easing = AurexMotion.EaseExit)) +
-                        slideOutVertically(tween(85, easing = AurexMotion.EaseExit)) { it / 2 }
+                    enter = fadeIn(tween(120, easing = AstraXMotion.EaseApple)) +
+                        slideInVertically(AstraXMotion.SlideInSpring) { it / 2 } +
+                        scaleIn(AstraXMotion.SpringBloom, initialScale = 0.95f),
+                    exit = fadeOut(tween(85, easing = AstraXMotion.EaseExit)) +
+                        slideOutVertically(tween(85, easing = AstraXMotion.EaseExit)) { it / 2 }
                 ) {
                     MediaNowPlayingMiniBar(
                         isVideoAudio = isLocalVidAudio || isOnlineVidAudio,
@@ -2608,7 +2608,7 @@ private fun MediaHubScreen(
                                         .putExtra(AudioPlayerActivity.EXTRA_OPEN_CURRENT, true)
                                         .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                                     val opts = android.app.ActivityOptions.makeCustomAnimation(
-                                        ctx, R.anim.aurex_fast_enter, R.anim.aurex_fast_exit
+                                        ctx, R.anim.astrax_fast_enter, R.anim.astrax_fast_exit
                                     ).toBundle()
                                     runCatching { ctx.startActivity(openIntent, opts) }
                                         .onFailure { runCatching { ctx.startActivity(openIntent) } }
@@ -2654,8 +2654,8 @@ private fun MediaHubScreen(
                 AnimatedContent(
                     targetState = selecting,
                 transitionSpec = {
-                    (fadeIn(tween(110, easing = AurexMotion.EaseApple)) + slideInVertically(AurexMotion.SlideInSpring) { it / 2 }) togetherWith
-                        (fadeOut(tween(80, easing = AurexMotion.EaseExit)) + slideOutVertically(tween(80, easing = AurexMotion.EaseExit)) { it / 2 })
+                    (fadeIn(tween(110, easing = AstraXMotion.EaseApple)) + slideInVertically(AstraXMotion.SlideInSpring) { it / 2 }) togetherWith
+                        (fadeOut(tween(80, easing = AstraXMotion.EaseExit)) + slideOutVertically(tween(80, easing = AstraXMotion.EaseExit)) { it / 2 })
                 },
                 label = "mhBottomMorph"
             ) { isSelMode ->
@@ -2673,8 +2673,8 @@ private fun MediaHubScreen(
                                     if (restored > 0) {
                                         Haptics.fire(view, Hx.SUCCESS)
                                         onToast(
-                                            if (restored == 1) "Restored to Movies/Aurex"
-                                            else "Restored $restored videos to Movies/Aurex"
+                                            if (restored == 1) "Restored to Movies/AstraX"
+                                            else "Restored $restored videos to Movies/AstraX"
                                         )
                                         onRefresh()
                                     } else {
@@ -3216,11 +3216,11 @@ private fun MediaHubScreen(
                     .align(Alignment.BottomCenter)
                     .comfortableNavBarsPadding()
                     .padding(bottom = 84.dp, start = 24.dp, end = 24.dp),
-                enter = fadeIn(tween(145, easing = AurexMotion.EaseApple)) +
-                    slideInVertically(AurexMotion.SlideInSpring) { it / 2 } +
-                    scaleIn(AurexMotion.SpringBloom, initialScale = 0.91f),
-                exit = fadeOut(tween(110, easing = AurexMotion.EaseExit)) +
-                    slideOutVertically(tween(120, easing = AurexMotion.EaseExit)) { it / 2 } +
+                enter = fadeIn(tween(145, easing = AstraXMotion.EaseApple)) +
+                    slideInVertically(AstraXMotion.SlideInSpring) { it / 2 } +
+                    scaleIn(AstraXMotion.SpringBloom, initialScale = 0.91f),
+                exit = fadeOut(tween(110, easing = AstraXMotion.EaseExit)) +
+                    slideOutVertically(tween(120, easing = AstraXMotion.EaseExit)) { it / 2 } +
                     scaleOut(tween(110), targetScale = 0.94f)
             ) {
                 Row(
@@ -3416,8 +3416,8 @@ private fun MediaHubBottomDock(
         targetState = searchOpen,
         modifier = modifier.widthIn(max = 520.dp).fillMaxWidth(),
         transitionSpec = {
-            (fadeIn(tween(115, easing = AurexMotion.EaseApple)) + scaleIn(AurexMotion.SpringSnappy, 0.97f)) togetherWith
-                (fadeOut(tween(80, easing = AurexMotion.EaseExit)) + scaleOut(tween(80, easing = AurexMotion.EaseExit), 0.98f))
+            (fadeIn(tween(115, easing = AstraXMotion.EaseApple)) + scaleIn(AstraXMotion.SpringSnappy, 0.97f)) togetherWith
+                (fadeOut(tween(80, easing = AstraXMotion.EaseExit)) + scaleOut(tween(80, easing = AstraXMotion.EaseExit), 0.98f))
         },
         label = "mhBottomDock"
     ) { searching ->
@@ -3469,7 +3469,7 @@ private fun MediaHubBottomDock(
             ) {
                 val slidePosState = animateFloatAsState(
                     targetValue = if (activeTab == MediaHubTab.VIDEOS) 0f else 1f,
-                    animationSpec = AurexMotion.SpringFluid,
+                    animationSpec = AstraXMotion.SpringFluid,
                     label = "mhTabSlide"
                 )
                 val pillTint by animateColorAsState(
@@ -4541,7 +4541,7 @@ private fun AudioMediaRow(
     val dark = LocalPalette.current.dark
     val favScaleState = animateFloatAsState(
         targetValue = if (isFav) 1.12f else 1f,
-        animationSpec = AurexMotion.SpringBouncy,
+        animationSpec = AstraXMotion.SpringBouncy,
         label = "mhFavScale"
     )
     val dur = MediaHubStore.formatDuration(entry.durationMs)
@@ -4849,7 +4849,7 @@ private fun InstantDeletePermissionDialog(
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (PerfTier.low) enter.animateTo(1f, tween(120))
-        else enter.animateTo(1f, AurexMotion.SpringBloom)
+        else enter.animateTo(1f, AstraXMotion.SpringBloom)
     }
     val scrimColor = scrim(0.52f)
     Box(
@@ -4943,7 +4943,7 @@ private fun MediaAppIconDialog(
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (PerfTier.low) enter.animateTo(1f, tween(120))
-        else enter.animateTo(1f, AurexMotion.SpringBloom)
+        else enter.animateTo(1f, AstraXMotion.SpringBloom)
     }
     val scrimColor = scrim(0.52f)
     Box(
@@ -5036,7 +5036,7 @@ private fun PlaylistPickerDialog(
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (PerfTier.low) enter.animateTo(1f, tween(120))
-        else enter.animateTo(1f, AurexMotion.SpringBloom)
+        else enter.animateTo(1f, AstraXMotion.SpringBloom)
     }
     var newName by remember { mutableStateOf("") }
     val scrimColor = scrim(0.50f)
@@ -5152,7 +5152,7 @@ private fun PlaylistNameDialog(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         if (PerfTier.low) enter.animateTo(1f, tween(120))
-        else enter.animateTo(1f, AurexMotion.SpringBloom)
+        else enter.animateTo(1f, AstraXMotion.SpringBloom)
         runCatching { focus.requestFocus() }
     }
     var draft by remember(initial) { mutableStateOf(initial) }
@@ -5234,7 +5234,7 @@ private fun MediaInfoDialog(
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (PerfTier.low) enter.animateTo(1f, tween(120))
-        else enter.animateTo(1f, AurexMotion.SpringBloom)
+        else enter.animateTo(1f, AstraXMotion.SpringBloom)
     }
     val dateStr = remember(entry.dateModifiedSec) {
         if (entry.dateModifiedSec > 0L) {

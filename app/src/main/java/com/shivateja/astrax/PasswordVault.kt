@@ -60,7 +60,7 @@ data class AutofillBannerState(
  *
  * Security guarantees:
  *  - All credentials are encrypted on-device with a hardware-backed Android Keystore AES-256-GCM key
- *    and a fresh random 12-byte IV on every write (`filesDir/aurex_vault.bin`).
+ *    and a fresh random 12-byte IV on every write (`filesDir/astrax_vault.bin`).
  *  - `android:allowBackup="false"` keeps the encrypted vault off cloud backups.
  *  - Zero automatic network transmission: the optional breach check only runs on explicit user tap
  *    and sends only the first 5 hex characters of SHA-1 (Have I Been Pwned k-anonymity protocol).
@@ -478,7 +478,7 @@ internal object PasswordVault {
                 val conn = (URL("https://api.pwnedpasswords.com/range/$prefix").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 5_000
                     readTimeout = 6_000
-                    setRequestProperty("User-Agent", "AurexBrowser/4.2.0")
+                    setRequestProperty("User-Agent", "AstraXBrowser/4.2.2")
                     setRequestProperty("Add-Padding", "true")
                 }
                 try {
@@ -681,7 +681,7 @@ function findUserFor(pw){
 }
 function reportFrom(root){
  try{
-  var api=window.AurexPass;if(!api||!api.onCredentialSubmit)return;
+  var api=window.AstraXPass;if(!api||!api.onCredentialSubmit)return;
   var ins=allInputs(root||document.documentElement||document);
   var pwEl=null;
   for(var i=0;i<ins.length;i++){
@@ -708,7 +708,7 @@ function reportFrom(root){
 function notifyFocus(el){
  try{
   if(!el||el.tagName!=='INPUT'||!isVisible(el))return;
-  var api=window.AurexPass;if(!api)return;
+  var api=window.AstraXPass;if(!api)return;
   var h=getHost();if(!h)return;
   if(isPasswordInput(el)){
    window.__axActivePw=el;

@@ -210,7 +210,7 @@ internal object StartWallpaper {
                 .url(clean)
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36")
                 .build()
-            AurexHttp.shared.newCall(req).execute().use { resp ->
+            AstraXHttp.shared.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
                 val ct = resp.header("Content-Type").orEmpty().lowercase(Locale.US)
                 if (ct.isNotEmpty() && !ct.startsWith("image/") && !ct.contains("octet-stream")) return@use null
