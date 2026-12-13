@@ -634,7 +634,7 @@ class MediaHubActivity : ComponentActivity() {
 
     private fun syncPrefs() {
         val sp = getSharedPreferences("liquid", Context.MODE_PRIVATE)
-        themeModeState = sp.getInt("themeMode", ThemeModes.AUTO).coerceIn(ThemeModes.AUTO, ThemeModes.DARK)
+        themeModeState = sp.getInt("themeMode", ThemeModes.AUTO).let(ThemeModes::validated)
         glassState = sp.getFloat("glass", 0.86f)
         bgGlowState = sp.getFloat("bgGlow", 1.0f).coerceIn(0f, 1f)
         hapticsState = sp.getBoolean("haptics", true)
@@ -698,7 +698,7 @@ class MediaHubActivity : ComponentActivity() {
         )
         val hubInitDark = when (themeModeState) {
             ThemeModes.LIGHT -> false
-            ThemeModes.DARK -> true
+            ThemeModes.DARK, ThemeModes.ORBIT -> true
             else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
         }
@@ -931,7 +931,7 @@ class MediaHubActivity : ComponentActivity() {
     private fun syncHubNavBar() {
         val isDark = when (themeModeState) {
             ThemeModes.LIGHT -> false
-            ThemeModes.DARK -> true
+            ThemeModes.DARK, ThemeModes.ORBIT -> true
             else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
         }

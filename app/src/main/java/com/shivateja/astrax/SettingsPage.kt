@@ -9,6 +9,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -737,7 +739,7 @@ private fun SearchResultsHost(q: String, sections: @Composable () -> Unit) {
 private fun SettingsRoot(s: BrowserState, open: (Int) -> Unit) {
     val style = LocalGlassStyle.current
     val sbCtx = androidx.compose.ui.platform.LocalContext.current
-    val themeName = listOf("Auto", "Light", "Dark").getOrElse(s.themeMode) { "Auto" }
+    val themeName = ThemeModes.names[ThemeModes.validated(s.themeMode)]
     val swipesOn = listOf(
         s.pullToRefresh, s.swipeLinkTabSwitch, s.swipeDlRightDelete, s.swipeDlLeftShare
     ).count { it }
@@ -1058,7 +1060,41 @@ private fun AppearanceSettings(s: BrowserState, onOpenWallpaper: () -> Unit) {
     val hasWp = remember(StartWallpaper.version) { StartWallpaper.hasWallpaper(appCtx) }
     SettingsScroll {
         SGroup(header = "Theme") {
-            seg("Theme", listOf("Auto", "Light", "Dark"), s.themeMode) { s.themeMode = it; s.save() }
+            ThemeModes.names.forEachIndexed { mode, name ->
+                val description = when (mode) {
+                    ThemeModes.LIGHT -> "Light · Soft lavender"
+                    ThemeModes.DARK -> "Dark · Midnight glass"
+                    ThemeModes.ORBIT -> "OLED black · Violet outlines"
+                    else -> "Daybreak in light mode, Soft Glass in dark mode"
+                }
+                row(INSET_ICON, "Theme $name $description Auto") {
+                    val selected = s.themeMode == mode
+                    val colors = when (mode) {
+                        ThemeModes.LIGHT -> listOf(DaybreakWall.Light2, LightPalette.bg)
+                        ThemeModes.DARK -> listOf(DaybreakWall.Dark2, DarkPalette.bg)
+                        ThemeModes.ORBIT -> listOf(Color.Black, OrbitPalette.glass)
+                        else -> listOf(LightPalette.bg, DarkPalette.bg)
+                    }
+                    Row(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) {
+                        if (!selected) { s.themeMode = mode; s.save() }
+                    }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).background(Brush.linearGradient(colors), SmallShape)
+                            .border(1.dp, TextSecondary.copy(alpha = 0.22f), SmallShape), contentAlignment = Alignment.Center) {
+                            Box(Modifier.width(30.dp).height(10.dp).background(Color.White.copy(alpha = 0.15f), Capsule)
+                                .border(1.dp, when (mode) {
+                                    ThemeModes.ORBIT -> Color(0xFF9979FF)
+                                    ThemeModes.LIGHT -> Color(0xFF5943C4)
+                                    else -> Color.White
+                                }, Capsule))
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(name, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text(description, color = TextSecondary, fontSize = 13.sp)
+                        }
+                        if (selected) Icon(AppleIcons.Check, null, tint = LocalGlassStyle.current.accent, modifier = Modifier.size(22.dp))
+                    }
+                }
+            }
             sw("Dark websites", s.darkWeb != DarkWebModes.OFF, "Auto-detects dark sites and darkens light pages") { on ->
                 s.setDarkWebMode(if (on) DarkWebModes.ON else DarkWebModes.OFF)
             }
@@ -1067,17 +1103,19 @@ private fun AppearanceSettings(s: BrowserState, onOpenWallpaper: () -> Unit) {
             sw("Compact interface", s.compactUi, "Slimmer toolbar and tighter layout") {
                 s.compactUi = it; s.save()
             }
-            slider(
-                "Glass tint", "${((1f - s.glass) * 100).toInt()}%",
-                s.glass, 0.35f..1f,
-                onChange = { s.glass = it }, onFinish = { s.save() }
-            )
-            val glowPct = (s.bgGlow * 100f).roundToInt()
-            slider(
-                "Background glow", if (glowPct <= 0) "Off" else "$glowPct%",
-                s.bgGlow, 0f..1f,
-                onChange = { s.bgGlow = it }, onFinish = { s.save() }
-            )
+            if (s.themeMode != ThemeModes.ORBIT) {
+                slider(
+                    "Glass tint", "${((1f - s.glass) * 100).toInt()}%",
+                    s.glass, 0.35f..1f,
+                    onChange = { s.glass = it }, onFinish = { s.save() }
+                )
+                val glowPct = (s.bgGlow * 100f).roundToInt()
+                slider(
+                    "Background glow", if (glowPct <= 0) "Off" else "$glowPct%",
+                    s.bgGlow, 0f..1f,
+                    onChange = { s.bgGlow = it }, onFinish = { s.save() }
+                )
+            }
             slider(
                 "Text size", "${s.textZoom}%",
                 s.textZoom.toFloat(), 60f..180f, steps = 11,

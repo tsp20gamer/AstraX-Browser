@@ -5196,7 +5196,7 @@ class BrowserState(private val act: Activity) {
     var autoHide by mutableStateOf(prefs.getBoolean("autoHide", true))
     var barVisible by mutableStateOf(true)
     var toolbarLocked by mutableStateOf(false)
-    var themeMode by mutableIntStateOf(prefs.getInt("themeMode", ThemeModes.AUTO).coerceIn(ThemeModes.AUTO, ThemeModes.DARK))
+    var themeMode by mutableIntStateOf(prefs.getInt("themeMode", ThemeModes.AUTO).let(ThemeModes::validated))
     var darkWeb by mutableIntStateOf(run {
         val raw = prefs.getInt("darkWeb", DarkWebModes.ON)
         if (raw == DarkWebModes.OFF) DarkWebModes.OFF else DarkWebModes.ON
@@ -7016,7 +7016,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
 
     fun effectiveDarkTheme(): Boolean = when (themeMode) {
         ThemeModes.LIGHT -> false
-        ThemeModes.DARK -> true
+        ThemeModes.DARK, ThemeModes.ORBIT -> true
         else -> isSystemDark()
     }
 
@@ -10242,7 +10242,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         showHomeDate = settings.optBoolean("homeDate", showHomeDate)
         showHomeClock = settings.optBoolean("homeClock", showHomeClock)
         textZoom = settings.optInt("textZoom", textZoom).coerceIn(50, 200)
-        themeMode = settings.optInt("themeMode", themeMode).coerceIn(ThemeModes.AUTO, ThemeModes.DARK)
+        themeMode = settings.optInt("themeMode", themeMode).let(ThemeModes::validated)
         autoHide = settings.optBoolean("autoHide", autoHide)
         compactUi = settings.optBoolean("compactUi", compactUi)
         networkAware = settings.optBoolean("networkAware", networkAware)

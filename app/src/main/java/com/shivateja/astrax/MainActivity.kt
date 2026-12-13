@@ -393,7 +393,7 @@ class MainActivity : ComponentActivity() {
         val preMode = preSp.getInt("themeMode", ThemeModes.AUTO)
         val preDark = when (preMode) {
             ThemeModes.LIGHT -> false
-            ThemeModes.DARK -> true
+            ThemeModes.DARK, ThemeModes.ORBIT -> true
             else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         }
         val barStyle = if (preDark) {

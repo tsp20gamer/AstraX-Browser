@@ -167,7 +167,7 @@ class FileViewerActivity : ComponentActivity() {
         val themeMode = sp.getInt("themeMode", ThemeModes.AUTO)
         val initDark = when (themeMode) {
             ThemeModes.LIGHT -> false
-            ThemeModes.DARK -> true
+            ThemeModes.DARK, ThemeModes.ORBIT -> true
             else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
         }
@@ -232,7 +232,7 @@ class FileViewerActivity : ComponentActivity() {
         val mode = sp.getInt("themeMode", ThemeModes.AUTO)
         val isDark = when (mode) {
             ThemeModes.LIGHT -> false
-            ThemeModes.DARK -> true
+            ThemeModes.DARK, ThemeModes.ORBIT -> true
             else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
         }

@@ -536,7 +536,7 @@ class CustomTabActivity : ComponentActivity() {
             CustomTabsIntent.COLOR_SCHEME_DARK -> true
             CustomTabsIntent.COLOR_SCHEME_LIGHT -> false
             else -> when (appDarkMode) {
-                ThemeModes.DARK -> true
+                ThemeModes.DARK, ThemeModes.ORBIT -> true
                 ThemeModes.LIGHT -> false
                 else -> sysDark
             }
@@ -590,7 +590,7 @@ class CustomTabActivity : ComponentActivity() {
                 glass = sp.getFloat("glass", 0.86f),
                 haptics = sp.getBoolean("haptics", true),
                 glow = sp.getBoolean("glow", true),
-                mode = if (useDark) ThemeModes.DARK else ThemeModes.LIGHT,
+                mode = if (!useDark) ThemeModes.LIGHT else if (appDarkMode == ThemeModes.ORBIT) ThemeModes.ORBIT else ThemeModes.DARK,
                 darkWindowBgArgb = null,
                 lightWindowBgArgb = null,
                 lightStatusBarOverride = lightBar

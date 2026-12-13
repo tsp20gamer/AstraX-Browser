@@ -110,11 +110,14 @@ val VerticalCardGap = 10.dp
 val TileShape = RoundedCornerShape(16.dp)
 val SmallShape = RoundedCornerShape(12.dp)
 
-/** UI theme mode: 0 = Auto / system, 1 = Light, 2 = Dark (pure OLED black). */
+/** Stable identifiers shared by preferences and JSON backups. */
 object ThemeModes {
     const val AUTO = 0
     const val LIGHT = 1
     const val DARK = 2
+    const val ORBIT = 3
+    val names = listOf("Follow system", "Daybreak", "Soft Glass", "Orbit")
+    fun validated(value: Int) = if (value in AUTO..ORBIT) value else AUTO
 }
 
 /** Dark-website mode: 1 = Smart Auto-Dark ON, 2 = OFF. */
@@ -147,19 +150,19 @@ data class AstraXPalette(
 /** Exact Daybreak dynamic wallpaper tokens (light & dark). */
 object DaybreakWall {
     val PureDarkBase = Color.Black
-    val PureLightBase = Color(0xFFECEFF6)
+    val PureLightBase = Color(0xFFF8F8FF)
 
     // Light
-    val LightBase = Color(0xFFEDF0F7)
-    val Light1 = Color(0xFFA8CBFF) // luminous sky blue, top-left
-    val Light2 = Color(0xFFD1BCFF) // luminous soft lavender, right
-    val Light3 = Color(0xFFFFC8B5) // warm soft peach, bottom
+    val LightBase = Color(0xFFF7F6FF)
+    val Light1 = Color(0xFFDDE7FF) // luminous sky blue, top-left
+    val Light2 = Color(0xFFE1D8FF) // luminous soft lavender, right
+    val Light3 = Color(0xFFEBE6FF) // pale lavender, bottom
 
     // Dark
     val DarkBase = Color(0xFF0A0C16)
-    val Dark1 = Color(0xFF1D2A78)  // indigo, top-left
-    val Dark2 = Color(0xFF4A2370)  // purple, right
-    val Dark3 = Color(0xFF14486E)  // deep teal-blue, bottom
+    val Dark1 = Color(0xFF182455)  // indigo, top-left
+    val Dark2 = Color(0xFF392259)  // purple, right
+    val Dark3 = Color(0xFF102944)  // deep teal-blue, bottom
 }
 
 val DarkPalette = AstraXPalette(
@@ -190,7 +193,7 @@ val LightPalette = AstraXPalette(
     textPrimary = Color(0xFF12141C),
     textSecondary = Color(0xFF202434).copy(alpha = 0.72f),
     textTertiary = Color(0xFF3C4664).copy(alpha = 0.72f),
-    surfaceVariant = Color(0xFFE0E5F0),
+    surfaceVariant = Color(0xFFEAE6FA),
     good = Color(0xFF34C759),
     warn = Color(0xFFFF9500),
     bad = Color(0xFFFF3B30),
@@ -198,6 +201,13 @@ val LightPalette = AstraXPalette(
     warnText = Color(0xFFA84B00),
     badText = Color(0xFFCE0014),
     scrimScale = 0.52f
+)
+
+val OrbitPalette = DarkPalette.copy(
+    bg = Color.Black, bgTop = Color.Black, bgBottom = Color.Black,
+    glass = Color(0xFF101014), surfaceVariant = Color(0xFF1C1C22),
+    textPrimary = Color.White, textSecondary = Color(0xFFCDCDD6),
+    textTertiary = Color(0xFFA2A2B0)
 )
 
 val LocalPalette = staticCompositionLocalOf { DarkPalette }
@@ -416,7 +426,7 @@ fun AstraXTheme(
     hideGesturePill: Boolean = true,
     manageSystemBars: Boolean = true,
     darkWindowBgArgb: Int? = 0xFF000000.toInt(),
-    lightWindowBgArgb: Int? = 0xFFEDF0F7.toInt(),
+    lightWindowBgArgb: Int? = 0xFFF7F6FF.toInt(),
     lightStatusBarOverride: Boolean? = null,
     content: @Composable () -> Unit
 ) {
@@ -431,13 +441,13 @@ fun AstraXTheme(
     val systemDark = isSystemInDarkTheme()
     val dark = when (mode) {
         ThemeModes.LIGHT -> false
-        ThemeModes.DARK -> true
+        ThemeModes.DARK, ThemeModes.ORBIT -> true
         else -> systemDark
     }
-    val palette = if (dark) DarkPalette else LightPalette
-    // Apple system blue is fixed: matches original AstraX default across dark and light modes.
-    val ink = if (dark) Color(0xFF0A84FF) else Color(0xFF007AFF)
-    val baseTextStyle = remember(dark) {
+    val orbit = mode == ThemeModes.ORBIT
+    val palette = if (orbit) OrbitPalette else if (dark) DarkPalette else LightPalette
+    val ink = if (orbit) Color(0xFF9979FF) else if (dark) Color(0xFF748BFF) else Color(0xFF5943C4)
+    val baseTextStyle = remember(palette) {
         TextStyle(color = palette.textPrimary, fontSize = 15.sp, letterSpacing = (-0.24).sp)
     }
     val layoutDir = if (AppLang.isRtl(AppLang.ui)) {
@@ -446,7 +456,7 @@ fun AstraXTheme(
         androidx.compose.ui.unit.LayoutDirection.Ltr
     }
     CompositionLocalProvider(
-        LocalGlassStyle provides GlassStyle(ink, glass, haptics, glow, dark, bgGlow.coerceIn(0f, 1f)),
+        LocalGlassStyle provides GlassStyle(ink, glass, haptics, glow && !orbit, dark, if (orbit) 0f else bgGlow.coerceIn(0f, 1f)),
         LocalPalette provides palette,
         LocalTextStyle provides baseTextStyle,
         androidx.compose.ui.platform.LocalLayoutDirection provides layoutDir
@@ -543,7 +553,7 @@ internal object SystemNavBarHelper {
             }
         }
         if (updateWindowBg) {
-            val winBg = windowBgArgb ?: if (dark) 0xFF000000.toInt() else 0xFFEDF0F7.toInt()
+            val winBg = windowBgArgb ?: if (dark) 0xFF000000.toInt() else 0xFFF7F6FF.toInt()
             if (decor.getTag(TAG_WIN_BG) != winBg) {
                 decor.setTag(TAG_WIN_BG, winBg)
                 window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(winBg))
@@ -607,7 +617,7 @@ internal fun Modifier.comfortableNavOrImePadding(minBottom: Dp = ComfortNavBotto
 fun ApplySystemBars(
     dark: Boolean,
     hideGesturePill: Boolean = true,
-    windowBgArgb: Int? = if (dark) 0xFF000000.toInt() else 0xFFEDF0F7.toInt(),
+    windowBgArgb: Int? = if (dark) 0xFF000000.toInt() else 0xFFF7F6FF.toInt(),
     lightStatusBarOverride: Boolean? = null
 ) {
     val view = LocalView.current
@@ -802,7 +812,7 @@ private val GAUSSIAN_ALPHAS = floatArrayOf(1.00f, 0.90f, 0.68f, 0.42f, 0.20f, 0.
 
 /**
  * High-quality banding-free Daybreak dynamic background shared across Browser & AstraX Player:
- *  - `bgGlow == 0%`: pure OLED black (`#000000`) / crisp light (`#ECEFF6`), zero GPU work.
+ *  - `bgGlow == 0%`: pure OLED black (`#000000`) / crisp light (`#F8F8FF`), zero GPU work.
  *  - API 33+ (Android 13-16): single-pass 32-bit float AGSL `RuntimeShader` with Gaussian-Hermite falloff,
  *    linear-light mixing, liquid domain warp, and Triangular IGN dithering (zero concentric banding rings!).
  *  - API 24-32: native hardware-dithered 7-stop Gaussian `RadialGradient` fallback.
@@ -890,6 +900,10 @@ internal object StaticDaybreakCache {
 
 @Composable
 fun AppBackground(modifier: Modifier = Modifier) {
+    if (LocalPalette.current === OrbitPalette) {
+        Box(modifier.fillMaxSize().background(Color.Black))
+        return
+    }
     val dark = LocalPalette.current.dark
     val strength = LocalGlassStyle.current.bgGlow.coerceIn(0f, 1f)
     val baseMix = (strength * 2.5f).coerceIn(0f, 1f)
@@ -1162,6 +1176,9 @@ fun Modifier.liquidGlass(
     /** True = full GPU RenderEffect blur + AGSL 3D Snell refraction; false = fast 0-FBO frosted glass for repeating items. */
     optical: Boolean = true
 ): Modifier = composed {
+    if (LocalPalette.current === OrbitPalette) {
+        return@composed this.clip(shape).background(OrbitPalette.glass).border(1.dp, Color(0xFF303038), shape)
+    }
     val s = LocalGlassStyle.current
     val p = LocalPalette.current
     val dark = p.dark
@@ -1328,11 +1345,14 @@ val Separator: Color
 /**
  * Universal AstraX Frosted Glass Card Surface (exact match to the floating right-bottom menu card):
  *  - Dark mode: cool dark slate frosted gradient (`#242B3A` -> `#1B202C`) with crisp `0.95dp` silver-white glass rim.
- *  - Light mode: crisp elevated frosted white card over `#ECEFF6` canvas with clean specular rim.
+ *  - Light mode: crisp elevated frosted white card over `#F8F8FF` canvas with clean specular rim.
  *  - 0-FBO GPU-friendly draw path so every list (Settings, Downloads, Bookmarks, History, Privacy, Passwords, Media)
  *    matches the floating Liquid Glass cards identically at rock-solid 120 FPS!
  */
 fun Modifier.groupedSurface(shape: Shape = CardShape, reactive: Boolean = false): Modifier = composed {
+    if (LocalPalette.current === OrbitPalette) {
+        return@composed this.clip(shape).background(OrbitPalette.glass).border(1.dp, Color(0xFF303038), shape)
+    }
     val p = LocalPalette.current
     val s = LocalGlassStyle.current
     val dark = p.dark
@@ -1408,6 +1428,9 @@ fun Modifier.groupedSurface(shape: Shape = CardShape, reactive: Boolean = false)
  * reflection along the bottom edge (light bouncing back through the glass).
  */
 fun Modifier.liquidGlassBar(shape: Shape = Capsule, blurProgress: () -> Float = { 1f }): Modifier = composed {
+    if (LocalPalette.current === OrbitPalette) {
+        return@composed this.clip(shape).background(OrbitPalette.glass).border(1.dp, Color(0xFF7256C9), shape)
+    }
     val dark = LocalPalette.current.dark
     val highFidelity = Build.VERSION.SDK_INT >= 29 && !PerfTier.low
     val barTouch = if (highFidelity) remember { GlassTouch() } else null
@@ -1453,6 +1476,9 @@ fun Modifier.glassTile(
     alpha: Float = 0.075f,
     tint: Color = Color.White
 ): Modifier = composed {
+    if (LocalPalette.current === OrbitPalette && tint == Color.White) {
+        return@composed this.clip(shape).background(OrbitPalette.glass).border(1.dp, Color(0xFF303038), shape)
+    }
     val p = LocalPalette.current
     val dark = p.dark
     val darkUnderlay = Color(0xFF1E2432)
