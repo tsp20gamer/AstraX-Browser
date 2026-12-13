@@ -68,6 +68,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -1311,6 +1324,79 @@ private fun PdfViewerBody(
             }
         }
 
+        }
+        if (!zoomState.isZoomed && scrollBridge?.capturingScrollShot != true && pageCount > 0) {
+            PdfScrollBar(listState, pageCount, Modifier.align(AbsoluteAlignment.CenterRight)
+                .navigationBarsPadding().padding(top = topPad + 8.dp, bottom = 16.dp))
+        }
+    }
+}
+
+// Estimate unseen pages from the visible ones. A PDF may mix portrait and landscape pages.
+private fun pdfScrollRange(count: Int, stride: Float, viewport: Int): Float =
+    (count * stride - viewport).coerceAtLeast(1f)
+
+@Composable
+private fun PdfScrollBar(list: LazyListState, count: Int, modifier: Modifier) {
+    var drag by remember(list, count) { mutableStateOf<Float?>(null) }
+    if (drag == null && !list.canScrollBackward && !list.canScrollForward) return
+    var heightPx by remember { mutableIntStateOf(0) }
+    val thumbPx = with(LocalDensity.current) { 52.dp.roundToPx() }
+    val travel = (heightPx - thumbPx).coerceAtLeast(1)
+    val accent = LocalGlassStyle.current.accent
+
+    fun metrics(): Pair<Float, Float> {
+        val info = list.layoutInfo
+        val spacing = info.mainAxisItemSpacing
+        val stride = (info.visibleItemsInfo.map { it.size }.average().toFloat()
+            .takeIf { it.isFinite() } ?: 1f).coerceAtLeast(1f) + spacing
+        val viewport = info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding + spacing
+        return stride to pdfScrollRange(count, stride, viewport)
+    }
+
+    fun progress(): Float {
+        if (!list.canScrollBackward) return 0f
+        if (!list.canScrollForward) return 1f
+        val (stride, range) = metrics()
+        return ((list.firstVisibleItemIndex * stride + list.firstVisibleItemScrollOffset) / range).coerceIn(0f, 1f)
+    }
+
+    fun seek(value: Float) {
+        val (stride, range) = metrics()
+        val distance = value.coerceIn(0f, 1f) * range
+        val page = (distance / stride).toInt().coerceIn(0, count - 1)
+        list.requestScrollToItem(page, (distance - page * stride).roundToInt().coerceAtLeast(0))
+    }
+
+    val draggableState = rememberDraggableState { delta ->
+        val next = ((drag ?: progress()) + delta / travel).coerceIn(0f, 1f)
+        drag = next
+        seek(next)
+    }
+    Box(modifier.fillMaxHeight().width(48.dp).onSizeChanged { heightPx = it.height }) {
+        Box(Modifier.align(AbsoluteAlignment.CenterRight).absoluteOffset(x = (-5).dp)
+            .fillMaxHeight().width(3.dp).background(Color.Gray.copy(alpha = 0.28f), Capsule))
+        Box(Modifier.align(AbsoluteAlignment.TopRight)
+            .absoluteOffset { IntOffset(0, ((drag ?: progress()) * travel).roundToInt()) }
+            .width(48.dp).height(52.dp)
+            .semantics {
+                contentDescription = "PDF scroll position"
+                progressBarRangeInfo = ProgressBarRangeInfo(drag ?: progress(), 0f..1f)
+                setProgress { seek(it); true }
+            }
+            .draggable(draggableState, Orientation.Vertical,
+                onDragStarted = { drag = progress() },
+                onDragStopped = { drag = null })) {
+            Box(Modifier.align(AbsoluteAlignment.CenterRight).absoluteOffset(x = (-2).dp)
+                .width(if (drag != null) 13.dp else 9.dp).fillMaxHeight()
+                .background(accent, Capsule).border(1.dp, Color.White.copy(alpha = 0.72f), Capsule))
+        }
+        if (drag != null) {
+            Text("${list.firstVisibleItemIndex + 1} / $count", color = Color.White, fontSize = 13.sp,
+                modifier = Modifier.align(AbsoluteAlignment.TopRight)
+                    .absoluteOffset { IntOffset(-22.dp.roundToPx(), ((drag ?: progress()) * travel).roundToInt()) }
+                    .wrapContentWidth(AbsoluteAlignment.Right, unbounded = true)
+                    .background(Color(0xE6202030), Capsule).padding(horizontal = 12.dp, vertical = 7.dp))
         }
     }
 }
