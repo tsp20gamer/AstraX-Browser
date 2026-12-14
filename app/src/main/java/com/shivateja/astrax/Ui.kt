@@ -4179,8 +4179,9 @@ private fun HomeOrbitMark(compact: Boolean, animate: Boolean) {
     } else null
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Image(androidx.compose.ui.res.painterResource(R.drawable.astrax_home_mark), "AstraX",
-            modifier = Modifier.size(if (compact) 142.dp else 176.dp).drawBehind {
-                drawCircle(Brush.radialGradient(listOf(ink.copy(alpha = pulse?.value ?: 0.10f), Color.Transparent)))
+            modifier = Modifier.size(if (compact) 142.dp else 176.dp).drawWithCache {
+                val halo = Brush.radialGradient(listOf(ink, Color.Transparent))
+                onDrawBehind { drawCircle(halo, alpha = pulse?.value ?: 0.10f) }
             }, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
     }
 }
@@ -4257,6 +4258,7 @@ private fun HomePage(
     val homeView = LocalView.current
     var jiggleMode by remember(tab.id, isPriv) { mutableStateOf(false) }
     var draggingUrl by remember(tab.id, isPriv) { mutableStateOf<String?>(null) }
+    var bookmarkDragOrder by remember(tab.id, isPriv) { mutableStateOf<List<Bookmark>?>(null) }
     var dragGhostCenterRoot by remember { mutableStateOf(Offset.Zero) }
     var homeRootOrigin by remember { mutableStateOf(Offset.Zero) }
     var bmGridOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -4360,10 +4362,8 @@ private fun HomePage(
         }
         val scrollBottomPad = bottomBarClearance + 12.dp
         val allBm = activeBookmarks.toList()
-        val pagedBmEntries: List<Bookmark?> = allBm + listOf(null)
-        val bmPages: List<List<Bookmark?>> = remember(allBm, bmCols) {
-            pagedBmEntries.chunked(bmCols)
-        }
+        val pagedBmEntries: List<Bookmark?> = remember(allBm) { allBm + listOf(null) }
+        val bmPages = remember(pagedBmEntries, bmCols) { pagedBmEntries.chunked(bmCols) }
         val squircle = RoundedCornerShape(17.dp)
         val tileIconSize = if (compact) 44.dp else 48.dp
         val latestBookmarks by rememberUpdatedState(allBm)
@@ -4535,7 +4535,7 @@ private fun HomePage(
                 HorizontalPager(
                     state = pagerState,
                     pageSpacing = 10.dp,
-                    beyondViewportPageCount = 1,
+                    beyondViewportPageCount = 0,
                     verticalAlignment = Alignment.Top,
                     modifier = Modifier.fillMaxWidth()
                 ) { pageIdx ->
@@ -4755,75 +4755,77 @@ private fun HomePage(
                                     if (downRoot.x >= startRect.right - deleteBadgeHitPx && downRoot.y <= startRect.top + deleteBadgeHitPx) {
                                         return@awaitEachGesture
                                     }
-                                    var dragging = false
+                                    val original = latestBookmarks
+                                    var draft = original
+                                    var enteredDrag = false
                                     var lastSwapAt = 0L
                                     val startCenter = startRect.center
-                                    while (true) {
-                                        val ev = awaitPointerEvent()
-                                        val ch = ev.changes.firstOrNull { it.id == down.id }
-                                        if (ch == null || !ch.pressed) {
-                                            if (dragging) {
-                                                draggingUrl = null
-                                                performTap(homeView)
+                                    try {
+                                        while (true) {
+                                            val ev = awaitPointerEvent()
+                                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                            if (ch.isConsumed) break
+                                            if (!ch.pressed) {
+                                                if (enteredDrag) {
+                                                    ch.consume()
+                                                    // Persist exactly once, on drop. A cancelled gesture leaves storage untouched.
+                                                    if (latestBookmarks == original) {
+                                                        val from = original.indexOfFirst { it.url == targetUrl }
+                                                        val to = draft.indexOfFirst { it.url == targetUrl }
+                                                        if (from >= 0 && to >= 0 && from != to) s.reorderBookmark(from, to, isPriv)
+                                                    }
+                                                    performTap(homeView)
+                                                }
+                                                break
                                             }
-                                            break
-                                        }
-                                        val curRoot = bmGridOrigin + ch.position
-                                        val dx = curRoot.x - downRoot.x
-                                        val dy = curRoot.y - downRoot.y
-                                        if (!dragging) {
-                                            if (abs(dx) > slop || abs(dy) > slop) {
-                                                dragging = true
+                                            val delta = bmGridOrigin + ch.position - downRoot
+                                            if (!enteredDrag) {
+                                                if (abs(delta.x) <= slop && abs(delta.y) <= slop) continue
+                                                enteredDrag = true
+                                                dragGhostCenterRoot = startCenter + delta
                                                 draggingUrl = targetUrl
-                                                dragGhostCenterRoot = startCenter + Offset(dx, dy)
                                                 performDragStart(homeView)
-                                                ch.consume()
                                             }
-                                        } else {
                                             ch.consume()
-                                            val ghostCenter = startCenter + Offset(dx, dy)
+                                            val ghostCenter = startCenter + delta
                                             dragGhostCenterRoot = ghostCenter
                                             val now = android.os.SystemClock.uptimeMillis()
-                                            if (now - lastSwapAt >= 130L) {
-                                                var overUrl: String? = null
-                                                var bestDist = Float.MAX_VALUE
-                                                for ((u, r) in bmSlotRects) {
-                                                    if (ghostCenter.x in r.left..r.right && ghostCenter.y in r.top..r.bottom) {
-                                                        val ddx = ghostCenter.x - r.center.x
-                                                        val ddy = ghostCenter.y - r.center.y
-                                                        val d2 = ddx * ddx + ddy * ddy
-                                                        if (d2 < bestDist) {
-                                                            bestDist = d2
-                                                            overUrl = u
-                                                        }
-                                                    }
-                                                }
-                                                if (overUrl != null && overUrl != targetUrl) {
-                                                    val snapshot = latestBookmarks
-                                                    val fromIdx = snapshot.indexOfFirst { it.url == targetUrl }
-                                                    val toIdx = snapshot.indexOfFirst { it.url == overUrl }
-                                                    if (fromIdx >= 0 && toIdx >= 0 && fromIdx != toIdx) {
-                                                        s.reorderBookmark(fromIdx, toIdx, isPriv)
-                                                        Haptics.fire(homeView, Hx.TICK)
-                                                        lastSwapAt = now
-                                                    }
-                                                }
+                                            if (now - lastSwapAt < 100L) continue
+                                            val overUrl = bmSlotRects.entries.firstOrNull { (url, r) ->
+                                                val insetX = r.width * 0.12f
+                                                val insetY = r.height * 0.12f
+                                                url != targetUrl &&
+                                                    ghostCenter.x in (r.left + insetX)..(r.right - insetX) &&
+                                                    ghostCenter.y in (r.top + insetY)..(r.bottom - insetY)
+                                            }?.key ?: continue
+                                            val from = draft.indexOfFirst { it.url == targetUrl }
+                                            val to = draft.indexOfFirst { it.url == overUrl }
+                                            if (from >= 0 && to >= 0 && from != to) {
+                                                draft = draft.toMutableList().apply { add(to, removeAt(from)) }
+                                                bookmarkDragOrder = draft
+                                                Haptics.fire(homeView, Hx.TICK)
+                                                lastSwapAt = now
                                             }
+                                        }
+                                    } finally {
+                                        if (enteredDrag) {
+                                            draggingUrl = null
+                                            bookmarkDragOrder = null
                                         }
                                     }
                                 }
                             }
                     ) {
-                        allBm.chunked(bmCols).forEachIndexed { rowIdx, row ->
+                        (bookmarkDragOrder ?: allBm).chunked(bmCols).forEachIndexed { rowIdx, row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 row.forEachIndexed { colIdx, bm ->
-                                    BookmarkTileCell(
+                                    key(bm.url) { BookmarkTileCell(
                                         bm = bm,
                                         flatIdx = rowIdx * bmCols + colIdx,
                                         trackBounds = true,
                                         inSheet = false,
                                         rowScope = this
-                                    )
+                                    ) }
                                 }
                                 repeat(bmCols - row.size) { Spacer(Modifier.weight(1f)) }
                             }

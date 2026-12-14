@@ -171,22 +171,26 @@ internal object StartWallpaper {
     fun savedPortRect(ctx: Context): CropRect? = CropRect.decode(sp(ctx).getString(PREF_PORT_RECT, null))
     fun savedLandRect(ctx: Context): CropRect? = CropRect.decode(sp(ctx).getString(PREF_LAND_RECT, null))
 
-    /** Returns the cached portrait or landscape cropped wallpaper bitmap (or null if none). */
-    fun loadForOrientation(ctx: Context, landscape: Boolean): ImageBitmap? {
+    fun cachedForOrientation(landscape: Boolean): ImageBitmap? = if (landscape) landCache else portCache
+
+    fun cacheDecoded(expectedVersion: Int, landscape: Boolean, bitmap: ImageBitmap) {
+        if (version != expectedVersion) return
+        if (landscape) landCache = bitmap else portCache = bitmap
+    }
+
+    /** Decode on a worker. The caller installs the result only if this crop is still current. */
+    fun decodeForOrientation(ctx: Context, landscape: Boolean, lowMemory: Boolean): ImageBitmap? {
         if (!sp(ctx).getBoolean(PREF_ENABLED, false)) return null
-        if (landscape) landCache?.let { return it } else portCache?.let { return it }
         val primary = if (landscape) landFile(ctx) else portFile(ctx)
         val fallback = if (landscape) portFile(ctx) else landFile(ctx)
         val target = if (primary.isFile && primary.length() > 0L) primary else fallback
         if (!target.isFile || target.length() <= 0L) return null
         val opts = BitmapFactory.Options().apply {
             inPreferredConfig = Bitmap.Config.RGB_565
-            if (PerfTier.low) inSampleSize = 2
+            if (lowMemory) inSampleSize = 2
         }
         val bmp = runCatching { BitmapFactory.decodeFile(target.absolutePath, opts) }.getOrNull() ?: return null
-        val ib = bmp.asImageBitmap()
-        if (landscape) landCache = ib else portCache = ib
-        return ib
+        return bmp.asImageBitmap()
     }
 
     fun loadSourceBitmap(ctx: Context): Bitmap? {
@@ -349,12 +353,26 @@ internal fun StartWallpaperBackground(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val ver = StartWallpaper.version
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val bmp = remember(ver, landscape) { StartWallpaper.loadForOrientation(ctx, landscape) }
+    var bmp by remember(ver, landscape) { mutableStateOf(StartWallpaper.cachedForOrientation(landscape)) }
+    val hasWallpaper = remember(ver) { StartWallpaper.hasWallpaper(ctx) }
+    LaunchedEffect(ver, landscape, hasWallpaper) {
+        if (hasWallpaper && bmp == null) {
+            val lowMemory = PerfTier.low
+            val decoded = withContext(Dispatchers.IO) {
+                StartWallpaper.decodeForOrientation(ctx.applicationContext, landscape, lowMemory)
+            }
+            if (decoded != null && StartWallpaper.version == ver) {
+                StartWallpaper.cacheDecoded(ver, landscape, decoded)
+                bmp = decoded
+            }
+        }
+    }
     val dim = remember(ver) { StartWallpaper.dimAlpha(ctx) }
-    if (bmp != null) {
+    val wallpaper = bmp
+    if (hasWallpaper && wallpaper != null) {
         Box(modifier.fillMaxSize()) {
             Image(
-                bitmap = bmp,
+                bitmap = wallpaper,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

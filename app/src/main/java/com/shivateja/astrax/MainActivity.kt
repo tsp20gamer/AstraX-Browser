@@ -21,6 +21,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.Lifecycle
 
 class MainActivity : ComponentActivity() {
@@ -427,21 +428,6 @@ class MainActivity : ComponentActivity() {
         state.initialize(webUrlOf(intent))
         if (savedInstanceState == null || startForPlayer) handleNotifTap(intent)
         requestHighRefreshRate()
-        window.decorView.post {
-            requestHighRefreshRate()
-            StartupTimer.markFirstFrame(this)
-            window.decorView.postDelayed({
-                if (!isFinishing && !isDestroyed && ::state.isInitialized) {
-                    state.prewarmWebViewEngine()
-                }
-            }, if (PerfTier.low) 850L else 380L)
-            CrashVault.consumeLastCrashSummary(this)?.let { crashInfo ->
-                if (::state.isInitialized) {
-                    AppLog.warn("CrashRecovery", "Recovered from previous crash: $crashInfo")
-                    state.notify("Recovered from a previous crash · Copy log in Settings → General")
-                }
-            }
-        }
 
         val pipFilter = IntentFilter().apply {
             addAction(ACTION_PIP_PLAY_PAUSE)
@@ -504,6 +490,27 @@ class MainActivity : ComponentActivity() {
         }
             }
         setContentView(ViewerScrollCaptureHost(this, scrollBridge, mainComposeView))
+        // Post from the first pre-draw so startup reporting and warmup follow the initial traversal.
+        mainComposeView.doOnPreDraw {
+            mainComposeView.post {
+                if (isFinishing || isDestroyed) return@post
+                requestHighRefreshRate()
+                StartupTimer.markFirstFrame(this)
+                if (PerfTier.tier == PerfTier.TIER_HIGH && !PerfTier.lightGpu) {
+                    mainComposeView.postDelayed({
+                        if (!isFinishing && !isDestroyed &&
+                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                            !PerfTier.lightGpu && state.tabs.getOrNull(state.current)?.isHome == true) {
+                            state.prewarmWebViewEngine()
+                        }
+                    }, 1800L)
+                }
+                CrashVault.consumeLastCrashSummary(this)?.let { crashInfo ->
+                    AppLog.warn("CrashRecovery", "Recovered from previous crash: $crashInfo")
+                    state.notify("Recovered from a previous crash · Copy log in Settings → General")
+                }
+            }
+        }
     }
 
     override fun onDestroy() {

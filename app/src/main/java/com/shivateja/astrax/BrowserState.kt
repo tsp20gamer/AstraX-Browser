@@ -7539,17 +7539,21 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     }
 
     // ── Tabs & Instant WebView Engine Pre-Warm ───────────────────────────────
-    /**
-     * Pre-warms Chromium's WebView process + CookieManager + 1 spare AstraXWebView right after Frame 1
-     * so the very first webpage opens with 0ms Chromium cold-start latency!
-     */
-    fun prewarmWebViewEngine() {
-        if (webEngineWarmed || act.isFinishing || act.isDestroyed) return
+    private fun initializeWebEngine() {
+        if (webEngineWarmed) return
         webEngineWarmed = true
         runCatching { CookieManager.getInstance() }
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.START_SAFE_BROWSING)) {
-            runCatching { WebViewCompat.startSafeBrowsing(act.applicationContext) {} }
+        runCatching {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.START_SAFE_BROWSING)) {
+                WebViewCompat.startSafeBrowsing(act.applicationContext) {}
+            }
         }
+    }
+
+    /** Optionally create a spare WebView after the home screen has had time to settle. */
+    fun prewarmWebViewEngine() {
+        if (webEngineWarmed || act.isFinishing || act.isDestroyed) return
+        initializeWebEngine()
         if (!PerfTier.low && spareWebView == null && tabs.none { it.web != null }) {
             runCatching {
                 spareWebView = AstraXWebView(act).apply {
@@ -7563,6 +7567,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
     /** Ensures a tab has a live WebView (waking it seamlessly if it was hibernated to save RAM). */
     private fun wakeWeb(tab: Tab): WebView {
         tab.web?.let { return it }
+        initializeWebEngine()
         val w = createWeb(tab)
         tab.web = w
         installEarlyScript(tab)
