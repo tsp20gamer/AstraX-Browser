@@ -849,7 +849,7 @@ fun Icon(
 ) {
     val filter = if (tint == Color.Unspecified) null else ColorFilter.tint(tint)
     Image(
-        painter = rememberVectorPainter(imageVector),
+        painter = rememberVectorPainter(if (LocalTonal.current) TonalIcons.resolve(imageVector) else imageVector),
         contentDescription = contentDescription,
         modifier = modifier,
         contentScale = ContentScale.Fit,

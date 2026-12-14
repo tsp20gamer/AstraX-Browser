@@ -1,6 +1,7 @@
 package com.shivateja.astrax
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.*
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -45,6 +46,10 @@ fun SafariGlyph(
     tint: Color = TextPrimary,
     strokeWidth: Dp = 2.15.dp
 ) {
+    if (LocalTonal.current) {
+        Icon(TonalIcons.toolbar(glyph), null, modifier.size(size), tint)
+        return
+    }
     Box(
         modifier
             .size(size)
@@ -242,14 +247,23 @@ fun TabCounterButton(
                             }
                         }
                 )
+                @Composable fun number(value: Int) {
                 Text(
-                    if (count > 99) "99+" else "$count",
+                    if (value > 99) "99+" else "$value",
                     color = tint,
-                    fontSize = if (count > 9) (size.value * 0.19f).sp else (size.value * 0.22f).sp,
+                    fontSize = if (value > 9) (size.value * 0.19f).sp else (size.value * 0.22f).sp,
                     fontWeight = FontWeight.Bold,
                     lineHeight = (size.value * 0.22f).sp,
                     maxLines = 1
                 )
+                }
+                if (LocalTonal.current && !PerfTier.low) {
+                    AnimatedContent(count, transitionSpec = {
+                        val direction = if (targetState > initialState) 1 else -1
+                        (slideInVertically { direction * it } + fadeIn()) togetherWith
+                            (slideOutVertically { -direction * it } + fadeOut())
+                    }, label = "Tab count") { number(it) }
+                } else number(count)
             }
         }
     }
@@ -285,7 +299,10 @@ fun MenuDotsButton(
             onLongClick = onLongClick,
             glassBody = true
         ) {
-            Canvas(Modifier.size(size * 0.52f)) {
+            if (LocalTonal.current) {
+                Icon(AppleIcons.MoreVert, null, Modifier.size(size * .65f),
+                    if (LocalPalette.current.dark) Color.Black else Color.White)
+            } else Canvas(Modifier.size(size * 0.52f)) {
                 val s = this.size.minDimension
                 val r = 0.095f * s
                 listOf(0.20f, 0.50f, 0.80f).forEach { x ->

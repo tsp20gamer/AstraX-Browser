@@ -1,5 +1,6 @@
 package com.shivateja.astrax
 
+import kotlinx.coroutines.launch
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -211,7 +212,7 @@ val OrbitPalette = DarkPalette.copy(
     textTertiary = Color(0xFFA2A2B0)
 )
 
-private val LocalTonal = staticCompositionLocalOf { false }
+internal val LocalTonal = staticCompositionLocalOf { false }
 
 // Use a mid-tone primary so existing controls retain readable white labels.
 @Composable
@@ -1580,7 +1581,27 @@ fun GlowPress(
     val interactive = enabled && LocalWindowInteractive.current
     val lowTier = PerfTier.low
     val dark = LocalPalette.current.dark
-    val animMod = if (lowTier) {
+    val tonalMotion = LocalTonal.current && interactive && !lowTier
+    val wave = if (tonalMotion) remember { androidx.compose.animation.core.Animatable(1f) } else null
+    val origin = if (tonalMotion) remember { mutableStateOf(Offset.Zero) } else null
+    val rippleScope = rememberCoroutineScope()
+    val animMod = if (wave != null && origin != null) {
+        val shade = LocalPalette.current.textPrimary
+        val squeeze = animateFloatAsState(if (pressed) .94f else 1f,
+            tween(if (pressed) 85 else 210), label = "Tonal press")
+        Modifier.graphicsLayer { scaleX = squeeze.value; scaleY = squeeze.value }
+            .clip(shape).drawWithContent {
+                drawContent()
+                val t = wave.value
+                if (t < 1f) {
+                    val at = origin.value
+                    val dx = maxOf(at.x, size.width - at.x)
+                    val dy = maxOf(at.y, size.height - at.y)
+                    drawCircle(shade, kotlin.math.sqrt(dx*dx + dy*dy) * (1f - (1f-t)*(1f-t)),
+                        at, alpha = .16f * (1f - t*t))
+                }
+            }
+    } else if (lowTier) {
         Modifier
             .then(if (!enabled) Modifier.graphicsLayer { alpha = 0.42f } else Modifier)
             .clip(shape)
@@ -1625,11 +1646,18 @@ fun GlowPress(
             .semantics { role = Role.Button; semanticsOnClick { if (interactive) currentOnClick(); true } }
             .then(
                 if (!interactive) Modifier
-                else Modifier.pointerInput(haptic, style.haptics, hasLong, longPressHaptic) {
+                else Modifier.pointerInput(haptic, style.haptics, hasLong, longPressHaptic, wave) {
                     val tapMaxDrift = viewConfiguration.touchSlop * 1.60f
                     val holdMaxDrift = viewConfiguration.touchSlop * 1.00f
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = true)
+                        if (wave != null && origin != null) {
+                            origin.value = down.position
+                            rippleScope.launch {
+                                wave.snapTo(0f)
+                                wave.animateTo(1f, tween(350, easing = androidx.compose.animation.core.LinearEasing))
+                            }
+                        }
                         pressed = true
                         if (!hasLong) {
                             val up = awaitSlopTolerantUp(down.id, down.position, tapMaxDrift)

@@ -265,3 +265,41 @@ object AppleIcons {
         )
     }
 }
+
+// Original rounded, 24 dp tonal-theme glyphs. Reuse the vector cache between screens.
+internal object TonalIcons {
+    private val shapes = buildMap<String, ImageVector> {
+        fun glyph(key: String, draw: IconB.() -> Unit) { put(key, icon("Tonal"+key, draw)) }
+        glyph("House") { f("M3 10L12 2.8 21 10V19Q21 21 19 21H15V14H9V21H5Q3 21 3 19Z") }
+        glyph("Download") { f("M10 3H14V11H19L12 18L5 11H10Z"); s("M4 17V19Q4 21 6 21H18Q20 21 20 19V17") }
+        glyph("Ellipsis") { for(y in listOf(5f,12f,19f)) f(circ(12f,y,2f)) }
+        glyph("Search") { s(circ(10.3f,10.3f,6.6f),"M15.3 15.3L21 21",width=2.4f) }
+        glyph("Bookmark") { f("M5 5Q5 3 7 3H17Q19 3 19 5V22L12 18L5 22Z") }
+        glyph("Tabs") { s(rr(6f,3f,15f,15f,3f),"M3 7V18Q3 21 6 21H17") }
+        glyph("Lock") { s("M7 10V7A5 5 0 0 1 17 7V10"); f(rr(4f,9f,16f,13f,3f)+circ(12f,15f,2f),evenOdd=true) }
+        glyph("Share") { f(circ(18f,5f,3.2f),circ(6f,12f,3.2f),circ(18f,19f,3.2f)); s("M18 5L6 12L18 19") }
+        glyph("Add") { s("M4 12H20M12 4V20",width=2.5f) }
+        glyph("Close") { s("M5 5L19 19M19 5L5 19",width=2.3f) }
+        glyph("ChevronLeft") { s("M20 12H4M11 5L4 12L11 19") }
+        glyph("Forward") { s("M4 12H20M13 5L20 12L13 19") }
+        glyph("ChevronRight") { s("M9 6L15 12L9 18",width=2.4f) }
+        glyph("ChevronDown") { s("M6 9L12 15L18 9",width=2.4f) }
+        glyph("ChevronUp") { s("M6 15L12 9L18 15",width=2.4f) }
+        glyph("Check") { s("M4 12L9 17L20 6",width=2.5f) }
+        glyph("History") { s("M3 11A9 9 0 1 1 5 18M12 7V12L16 14"); f("M1 6V12H7Z") }
+        glyph("Refresh") { s("M19 9A8 8 0 1 0 19.6 15",width=2.4f); f("M21 3V10H14Z") }
+        glyph("Delete") { f("M5 8H19V19Q19 21 17 21H7Q5 21 5 19ZM4 4H9V2H15V4H20V6H4Z") }
+        glyph("Shield") { f("M12 2L21 6V11Q21 19 12 22Q3 19 3 11V6Z") }
+        glyph("Gear") {
+            f(circ(12f,12f,8.3f)+circ(12f,12f,3.5f),evenOdd=true)
+            repeat(8) { val a=it*Math.PI/4; f(circ(12f+8.5f*cos(a).toFloat(),12f+8.5f*sin(a).toFloat(),1.95f)) }
+        }
+    }
+    fun resolve(source: ImageVector) = shapes[source.name] ?: source
+    fun toolbar(glyph: SafariGlyph) = shapes.getValue(when(glyph) {
+        SafariGlyph.Back -> "ChevronLeft"
+        SafariGlyph.Home -> "House"
+        SafariGlyph.More -> "Ellipsis"
+        else -> glyph.name
+    })
+}
