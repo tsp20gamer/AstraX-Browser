@@ -306,9 +306,9 @@ private fun TonalSetting(title: String, source: ImageVector, pressed: Boolean, i
             scaleX = .76f + .24f * t + .15f * pulse - .13f * down
             scaleY = scaleX
             when (vector.name) {
-                "TonalGear", "TonalBackup" -> rotationZ = -60f * (1f-t) + 30f * down
+                "TonalGauge", "TonalGear", "TonalBackup" -> rotationZ = -60f * (1f-t) + 30f * down
                 "TonalDownload" -> translationY = iconDp.toPx() * (.18f * pulse + .10f * down)
-                "TonalSwipe", "TonalPlayerHub" -> translationX = iconDp.toPx() * (.14f * pulse + .08f * down)
+                "TonalSkipNext", "TonalSwipe", "TonalPlayerHub" -> translationX = iconDp.toPx() * (.14f * pulse + .08f * down)
                 "TonalPalette", "TonalExtensionPiece" -> rotationZ = -18f * pulse + 12f * down
             }
         }
@@ -2049,7 +2049,10 @@ private fun MenuSettings(s: BrowserState) {
                                             )
                                         }
                                         Spacer(Modifier.width(10.dp))
-                                        Squircle(menuActionIcon(action), style.accent)
+                                        if (LocalTonal.current) {
+                                            TonalSetting(if (action == MenuAction.EXTENSIONS) "Extensions" else "",
+                                                menuActionIcon(action), dragging)
+                                        } else Squircle(menuActionIcon(action), style.accent)
                                         Spacer(Modifier.width(11.dp))
                                         Text(
                                             action.label,
@@ -2262,7 +2265,9 @@ private fun MediaSettings(s: BrowserState, open: (Int) -> Unit = {}) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Squircle(AppleIcons.HighQuality, cBlue)
+                        if (LocalTonal.current) androidx.compose.runtime.key(s.defaultVideoQuality) {
+                            TonalSetting("", AppleIcons.HighQuality, false)
+                        } else Squircle(AppleIcons.HighQuality, cBlue)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text("Preferred resolution", color = TextPrimary, fontSize = 16.sp, letterSpacing = (-0.3).sp)
@@ -2712,7 +2717,9 @@ private fun PlayerSettings(s: BrowserState) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Squircle(AppleIcons.SkipNext, cBlue)
+                        if (LocalTonal.current) androidx.compose.runtime.key(cfg.doubleTapSeekSec) {
+                            TonalSetting("", AppleIcons.SkipNext, false)
+                        } else Squircle(AppleIcons.SkipNext, cBlue)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text("Double-tap seek", color = TextPrimary, fontSize = 16.sp, letterSpacing = (-0.3).sp)
@@ -2761,7 +2768,9 @@ private fun PlayerSettings(s: BrowserState) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Squircle(AppleIcons.Speed, cOrange)
+                        if (LocalTonal.current) androidx.compose.runtime.key(cfg.holdSpeed) {
+                            TonalSetting("", AppleIcons.Speed, false)
+                        } else Squircle(AppleIcons.Speed, cOrange)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text("Hold-to-speed", color = TextPrimary, fontSize = 16.sp, letterSpacing = (-0.3).sp)

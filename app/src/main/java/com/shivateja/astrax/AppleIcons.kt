@@ -294,6 +294,28 @@ internal object TonalIcons {
         glyph("Book") { f("M2 4Q7 3 11 6V21Q7 18 2 19ZM22 4Q17 3 13 6V21Q17 18 22 19Z") }
         glyph("Info") { f(circ(12f,12f,10f)+circ(12f,7.4f,1.4f)+rr(10.7f,10.5f,2.6f,7f,1.2f),evenOdd=true) }
         glyph("PlayerHub") { f(rr(2f,4f,20f,16f,5f)+"M10 7L17 12L10 17Z",evenOdd=true) }
+        glyph("HD") {
+            s(rr(2f,4f,20f,16f,3f),"M6 9V15M10 9V15M6 12H10M14 9V15H15A3 3 0 0 0 15 9Z",width=1.85f)
+        }
+        glyph("Gauge") {
+            s("M4 18A9 9 0 1 1 20 18",width=2.6f)
+            f("M10 13L18 8L14 16Q10 19 9.5 15Z")
+        }
+        glyph("SkipNext") { f("M4 5L15 12L4 19Z",rr(16f,5f,3f,14f,1.4f)) }
+        glyph("Incognito") {
+            f("M3 11L6 10L8 4L12 5L16 4L18 10L21 11V12H3Z")
+            s(circ(7f,17f,3f),circ(17f,17f,3f),"M10 17H14")
+        }
+        glyph("Desktop") { s(rr(2f,4f,20f,13f,2f),"M7 21H17"); f("M9 17H15V21H9Z") }
+        glyph("Moon") { f("M11 2A10 10 0 1 0 22 13A9 9 0 0 1 11 2Z") }
+        glyph("Article") { s(rr(3f,3f,18f,18f,3f),"M8 8H16M8 12H16M8 16H13"); }
+        glyph("Speaker") { f("M2 9H6L12 4V20L6 15H2Z"); s("M16 9Q19 12 16 15M19 6Q25 12 19 18") }
+        glyph("Doc") { s("M5 20V4Q5 2 7 2H14L19 7V20Q19 22 17 22H7Q5 22 5 20ZM9 12H15M9 16H14"); f("M13 2V8H19Z") }
+        glyph("FitScreen") { f(rr(2f,4f,9f,16f,2f)); s(rr(14f,5f,7f,14f,1.5f)) }
+        glyph("AddHome") { s("M14 3H5Q3 3 3 5V19Q3 21 5 21H19Q21 21 21 19V10M15 5H21M18 2V8"); f("M6 13L11 9L16 13V18H6Z") }
+        glyph("VisibilityOff") { s("M3 3L21 21M3 11Q8 20 15 18M9 6Q16 4 22 12L19 15"); f(circ(12f,12f,3f)) }
+        glyph("Screenshot") { s("M3 8V3H8M16 3H21V8M3 16V21H8M16 21H21V16"); f(rr(6f,7f,12f,10f,2f)+circ(12f,12f,3f),evenOdd=true) }
+        glyph("Code") { s("M7 7L2 12L7 17M17 7L22 12L17 17M14 4L10 20",width=2.4f) }
         glyph("House") { f("M3 10L12 2.8 21 10V19Q21 21 19 21H15V14H9V21H5Q3 21 3 19Z") }
         glyph("Download") { f("M10 3H14V11H19L12 18L5 11H10Z"); s("M4 17V19Q4 21 6 21H18Q20 21 20 19V17") }
         glyph("Ellipsis") { for(y in listOf(5f,12f,19f)) f(circ(12f,y,2f)) }
