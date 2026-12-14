@@ -11,10 +11,7 @@ import androidx.core.view.doOnPreDraw
 /** Draw on top of the already-running browser, never hold the system splash. */
 internal class OrbitIntro private constructor(host: Activity) : View(host) {
     companion object {
-        private var played = false
         fun show(host: Activity) {
-            if (played) return
-            played = true
             val overlay = OrbitIntro(host)
             host.addContentView(overlay, ViewGroup.LayoutParams(-1, -1))
             overlay.doOnPreDraw { overlay.timeline.start() }
@@ -40,20 +37,20 @@ internal class OrbitIntro private constructor(host: Activity) : View(host) {
     }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 1.2f
+        strokeWidth = .85f
         strokeCap = Paint.Cap.ROUND
-        color = Color.CYAN
+        color = Color.WHITE
     }
     private val halo = Paint().apply {
-        shader = RadialGradient(0f, 0f, 155f, 0x2828cbe0, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        shader = RadialGradient(0f, 0f, 155f, 0x1828cbe0, Color.TRANSPARENT, Shader.TileMode.CLAMP)
     }
     private var time = 0f
-    private val timeline = ValueAnimator.ofFloat(0f, 1500f).apply {
-        duration = 1500
+    private val timeline = ValueAnimator.ofFloat(0f, 2350f).apply {
+        duration = 2350
         interpolator = LinearInterpolator()
         addUpdateListener {
             time = it.animatedValue as Float
-            alpha = 1f - phase(1280f, 1500f)
+            alpha = 1f - phase(2110f, 2350f)
             invalidate()
         }
         addListener(object : AnimatorListenerAdapter() {
@@ -64,7 +61,7 @@ internal class OrbitIntro private constructor(host: Activity) : View(host) {
         })
     }
     init {
-        setBackgroundColor(Color.rgb(3, 5, 10))
+        setBackgroundColor(Color.BLACK)
         contentDescription = "Skip AstraX intro"
         setOnClickListener { timeline.end() }
     }
@@ -81,15 +78,15 @@ internal class OrbitIntro private constructor(host: Activity) : View(host) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        val zoom = phase(0f, 430f)
-        val orbit = phase(290f, 730f)
-        val reveal = phase(560f, 940f)
-        val sign = phase(850f, 1110f)
+        val zoom = phase(0f, 540f)
+        val orbit = phase(410f, 925f)
+        val reveal = phase(770f, 1160f)
+        val sign = phase(1450f, 1790f)
         canvas.translate(width / 2f, height / 2f - 8f * dp)
         canvas.scale(dp, dp)
         canvas.drawCircle(0f, 0f, 155f, halo)
-        ring.alpha = (170 * 4 * orbit * (1 - orbit)).toInt()
-        canvas.drawArc(-30f, -30f, 30f, 30f, -90f + orbit * 250, orbit * 340, false, ring)
+        ring.alpha = (205 * 4 * orbit * (1 - orbit)).toInt()
+        canvas.drawArc(-30f, -30f, 30f, 30f, -70f + orbit * 210, 360f * (1f - kotlin.math.abs(2f * orbit - 1f)), false, ring)
         val x = reveal * wordWidth / 2
         canvas.save()
         canvas.clipRect(x - 23f - reveal * wordWidth, -30f, x - 23f, 30f)
@@ -98,12 +95,12 @@ internal class OrbitIntro private constructor(host: Activity) : View(host) {
         canvas.restore()
         canvas.save()
         canvas.translate(x, 0f)
-        val scale = 1f + 3.6f * (1 - zoom)
+        val scale = 1f + 4.2f * (1 - zoom)
         canvas.scale(scale, scale)
         mark.alpha = (255 * phase(0f, 230f)).toInt()
         mark.draw(canvas)
         canvas.restore()
         credit.alpha = (255 * sign).toInt()
-        canvas.drawText("MADE BY TSP", 0f, 48f - 6f * sign, credit)
+        canvas.drawText("MADE BY TSP", 0f, height / (2f * dp) - 46f - 7f * sign, credit)
     }
 }

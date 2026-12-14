@@ -491,7 +491,7 @@ class MainActivity : ComponentActivity() {
             }
         setContentView(ViewerScrollCaptureHost(this, scrollBridge, mainComposeView))
         if (savedInstanceState == null && intent?.action == android.content.Intent.ACTION_MAIN &&
-            intent?.hasCategory(android.content.Intent.CATEGORY_LAUNCHER) == true && !PerfTier.lightGpu) {
+            intent?.hasCategory(android.content.Intent.CATEGORY_LAUNCHER) == true && !PerfTier.reducedMotion) {
             OrbitIntro.show(this)
         }
         // Post from the first pre-draw so startup reporting and warmup follow the initial traversal.
