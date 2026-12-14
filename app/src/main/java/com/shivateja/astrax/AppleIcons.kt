@@ -270,6 +270,30 @@ object AppleIcons {
 internal object TonalIcons {
     private val shapes = buildMap<String, ImageVector> {
         fun glyph(key: String, draw: IconB.() -> Unit) { put(key, icon("Tonal"+key, draw)) }
+        glyph("Palette") {
+            f("M12 2A10 10 0 1 0 12 22Q15 22 14 19Q12 15 17 15Q22 15 22 11Q22 3 12 2Z"+
+                circ(6.5f,11f,1.5f)+circ(10f,6.8f,1.5f)+circ(15f,7f,1.5f)+circ(18f,11f,1.5f),evenOdd=true)
+        }
+        glyph("ToolbarBar") {
+            s(rr(2.5f,4f,19f,16f,3f))
+            f(rr(5f,13f,8f,4f,2f),circ(17f,15f,2f))
+        }
+        glyph("Swipe") {
+            s("M3 6Q12 0 21 6M18 6H21V3")
+            f("M9 15V8A1.6 1.6 0 0 1 12.2 8V12L18 13Q20 13.5 19 17L18 21Q17.7 22 16 22H10L4 16Q3 13 6 14L9 16Z")
+        }
+        glyph("ExtensionPiece") { f("M4 4H9A3 3 0 0 1 15 4H20V9A3 3 0 0 1 20 15V20H15A3 3 0 0 0 9 20H4V15A3 3 0 0 0 4 9Z") }
+        glyph("PlayCircle") { f(circ(12f,12f,10f)+"M10 7L17 12L10 17Z",evenOdd=true) }
+        glyph("PlayerControls") {
+            s("M3 7H21M3 17H21")
+            f(circ(9f,7f,3.4f),circ(16f,17f,3.4f))
+        }
+        glyph("Backup") {
+            s("M4 11A8 8 0 1 1 6 17M2 6V11H7M12 16V8M9 11L12 8L15 11")
+        }
+        glyph("Book") { f("M2 4Q7 3 11 6V21Q7 18 2 19ZM22 4Q17 3 13 6V21Q17 18 22 19Z") }
+        glyph("Info") { f(circ(12f,12f,10f)+circ(12f,7.4f,1.4f)+rr(10.7f,10.5f,2.6f,7f,1.2f),evenOdd=true) }
+        glyph("PlayerHub") { f(rr(2f,4f,20f,16f,5f)+"M10 7L17 12L10 17Z",evenOdd=true) }
         glyph("House") { f("M3 10L12 2.8 21 10V19Q21 21 19 21H15V14H9V21H5Q3 21 3 19Z") }
         glyph("Download") { f("M10 3H14V11H19L12 18L5 11H10Z"); s("M4 17V19Q4 21 6 21H18Q20 21 20 19V17") }
         glyph("Ellipsis") { for(y in listOf(5f,12f,19f)) f(circ(12f,y,2f)) }
@@ -294,6 +318,13 @@ internal object TonalIcons {
             f(circ(12f,12f,8.3f)+circ(12f,12f,3.5f),evenOdd=true)
             repeat(8) { val a=it*Math.PI/4; f(circ(12f+8.5f*cos(a).toFloat(),12f+8.5f*sin(a).toFloat(),1.95f)) }
         }
+    }
+    fun setting(title: String, source: ImageVector): ImageVector = when (title) {
+        "Backup & restore" -> shapes.getValue("Backup")
+        "Extensions" -> shapes.getValue("ExtensionPiece")
+        "Player settings" -> shapes.getValue("PlayerControls")
+        "AstraX Player" -> shapes.getValue("PlayerHub")
+        else -> resolve(source)
     }
     fun resolve(source: ImageVector) = shapes[source.name] ?: source
     fun toolbar(glyph: SafariGlyph) = shapes.getValue(when(glyph) {

@@ -38,6 +38,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -269,6 +272,52 @@ private fun Squircle(icon: ImageVector, color: Color, size: Dp = 27.dp) {
     }
 }
 
+// Observe presses without consuming taps or stealing vertical scrolling from Settings.
+@Composable
+private fun rememberSettingsPress(enabled: Boolean) =
+    if (enabled && LocalTonal.current && !PerfTier.low)
+        remember { androidx.compose.runtime.mutableStateOf(false) } else null
+
+private fun Modifier.watchSettingsPress(state: androidx.compose.runtime.MutableState<Boolean>?): Modifier =
+    if (state == null) this else pointerInput(state) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            state.value = true
+            try { waitForUpOrCancellation() } finally { state.value = false }
+        }
+    }
+
+@Composable
+private fun TonalSetting(title: String, source: ImageVector, pressed: Boolean, iconDp: Dp = 27.dp) {
+    val vector = TonalIcons.setting(title, source)
+    val motion = if (PerfTier.low) Modifier else {
+        val enter = remember(vector) { androidx.compose.animation.core.Animatable(0f) }
+        androidx.compose.runtime.LaunchedEffect(enter) {
+            enter.animateTo(1f, androidx.compose.animation.core.tween(360))
+        }
+        val touch = androidx.compose.animation.core.animateFloatAsState(
+            if (pressed) 1f else 0f, androidx.compose.animation.core.tween(if (pressed) 85 else 180),
+            label = "Settings icon press")
+        Modifier.graphicsLayer {
+            val t = enter.value
+            val pulse = kotlin.math.sin(t * 3.1415927f)
+            val down = touch.value
+            alpha = .35f + .65f * t
+            scaleX = .76f + .24f * t + .15f * pulse - .13f * down
+            scaleY = scaleX
+            when (vector.name) {
+                "TonalGear", "TonalBackup" -> rotationZ = -60f * (1f-t) + 30f * down
+                "TonalDownload" -> translationY = iconDp.toPx() * (.18f * pulse + .10f * down)
+                "TonalSwipe", "TonalPlayerHub" -> translationX = iconDp.toPx() * (.14f * pulse + .08f * down)
+                "TonalPalette", "TonalExtensionPiece" -> rotationZ = -18f * pulse + 12f * down
+            }
+        }
+    }
+    Box(Modifier.size(iconDp), contentAlignment = Alignment.Center) {
+        Icon(vector, null, Modifier.size(iconDp * .88f).then(motion), LocalGlassStyle.current.accent)
+    }
+}
+
 @Composable
 private fun SRow(
     title: String,
@@ -280,16 +329,18 @@ private fun SRow(
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
+    val press = rememberSettingsPress(icon != null && onClick != null)
     Row(
         Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().watchSettingsPress(press)
             .then(if (onClick != null) Modifier.clickableHaptic(onClick = onClick) else Modifier)
             .heightIn(min = 46.dp)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            Squircle(icon, tint)
+            if (LocalTonal.current) TonalSetting(title, icon, press?.value == true)
+            else Squircle(icon, tint)
             Spacer(Modifier.width(12.dp))
         }
         Text(
@@ -747,9 +798,10 @@ private fun SettingsRoot(s: BrowserState, open: (Int) -> Unit) {
     SettingsScroll {
         SGroup {
             row(INSET_ICON, "AstraX Player Media Player local videos music audio songs folders playlists") {
+                val playerPress = rememberSettingsPress(true)
                 Row(
                     Modifier
-                        .fillMaxWidth()
+                        .fillMaxWidth().watchSettingsPress(playerPress)
                         .clickableHaptic(kind = Hx.WINDOW_OPEN) {
                             val launch = android.content.Intent(sbCtx, MediaHubActivity::class.java)
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -762,7 +814,8 @@ private fun SettingsRoot(s: BrowserState, open: (Int) -> Unit) {
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    androidx.compose.foundation.Image(
+                    if (LocalTonal.current) TonalSetting("AstraX Player", AppleIcons.PlayCircle, playerPress?.value == true, 38.dp)
+                    else androidx.compose.foundation.Image(
                         painter = androidx.compose.ui.res.painterResource(R.drawable.ic_media_player_logo),
                         contentDescription = "AstraX Player",
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
