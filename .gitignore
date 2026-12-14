@@ -4,3 +4,9 @@ app/build/
 local.properties
 *.iml
 .idea/
+
+# Signing secrets — never commit
+keystore.properties
+*.jks
+*.keystore
+*.p12

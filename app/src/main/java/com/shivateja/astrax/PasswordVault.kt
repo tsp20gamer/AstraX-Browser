@@ -76,6 +76,9 @@ internal object PasswordVault {
     private val main = Handler(Looper.getMainLooper())
     private val rng = SecureRandom()
     private var cached: List<SavedCredential>? = null
+    /** True when a vault file exists but could not be decrypted/parsed. While set,
+     *  saves are refused so a transient failure can never overwrite real passwords. */
+    @Volatile private var vaultUnreadable: Boolean = false
 
     /** Reactive Compose version counter — bumps whenever vault entries or preferences change. */
     var version by mutableIntStateOf(0)
@@ -183,7 +186,8 @@ internal object PasswordVault {
             return emptyList()
         }
         val list = runCatching {
-            val plain = decrypt(f.readBytes()) ?: return@runCatching emptyList()
+            val plain = decrypt(f.readBytes())
+                ?: throw IllegalStateException("vault decrypt failed")
             val arr = JSONArray(String(plain, Charsets.UTF_8))
             val out = ArrayList<SavedCredential>(arr.length())
             for (i in 0 until arr.length()) {
@@ -205,13 +209,19 @@ internal object PasswordVault {
                 )
             }
             out.sortedByDescending { it.updatedAt }
-        }.getOrDefault(emptyList())
+        }.getOrElse {
+            // File exists but is unreadable: surface as empty for display, but
+            // block every save until the user explicitly clears the vault.
+            vaultUnreadable = true
+            emptyList()
+        }
         cached = list
         return list
     }
 
     @Synchronized
     private fun saveLocked(ctx: Context, list: List<SavedCredential>): Boolean {
+        if (vaultUnreadable) return false
         val arr = JSONArray()
         list.take(500).forEach { c ->
             arr.put(
@@ -228,6 +238,9 @@ internal object PasswordVault {
         val ok = runCatching {
             val enc = encrypt(arr.toString().toByteArray(Charsets.UTF_8))
             val dst = vaultFile(ctx)
+            if (dst.isFile && dst.length() > 0L) {
+                runCatching { dst.copyTo(File(dst.parentFile, "$VAULT_FILE.bak"), overwrite = true) }
+            }
             val tmp = File(dst.parentFile, "$VAULT_FILE.tmp")
             tmp.writeBytes(enc)
             if (!tmp.renameTo(dst)) {
@@ -247,7 +260,12 @@ internal object PasswordVault {
         "co.in", "ac.in", "org.in", "gov.in", "edu.in", "net.in", "res.in", "nic.in",
         "co.uk", "ac.uk", "org.uk", "gov.uk", "com.au", "net.au", "org.au", "edu.au",
         "co.jp", "ne.jp", "or.jp", "com.br", "com.mx", "com.cn", "com.sg", "com.hk",
-        "co.nz", "co.kr", "co.za", "com.tr", "com.tw", "com.my", "com.pk", "com.bd"
+        "co.nz", "co.kr", "co.za", "com.tr", "com.tw", "com.my", "com.pk", "com.bd",
+        // Public suffixes: each subdomain is a different owner, so credentials must
+        // never cross between them (alice.github.io is not evil.github.io).
+        "github.io", "gitlab.io", "blogspot.com", "herokuapp.com", "netlify.app",
+        "vercel.app", "firebaseapp.com", "web.app", "pages.dev", "workers.dev",
+        "s3.amazonaws.com", "azurewebsites.net", "cloudfront.net", "appspot.com"
     )
 
     /** Extracts the registrable base domain (e.g. `accounts.google.com` -> `google.com`, `erp.manit.ac.in` -> `manit.ac.in`). */
@@ -273,16 +291,17 @@ internal object PasswordVault {
     fun forHost(ctx: Context, urlOrHost: String?): List<SavedCredential> {
         val target = canonicalHost(urlOrHost)
         if (target.isEmpty()) return emptyList()
-        val targetReg = registrableDomain(target)
         val exact = ArrayList<SavedCredential>()
         val related = ArrayList<SavedCredential>()
         for (c in all(ctx)) {
             if (c.host == target) {
                 exact.add(c)
             } else if (
+                // Parent/subdomain only (accounts.google.com <-> google.com).
+                // Sibling subdomains (mail.google.com -> drive.google.com, or
+                // alice.github.io -> evil.github.io) never share credentials.
                 target.endsWith(".${c.host}") ||
-                c.host.endsWith(".$target") ||
-                (targetReg.contains('.') && registrableDomain(c.host) == targetReg)
+                c.host.endsWith(".$target")
             ) {
                 related.add(c)
             }
@@ -299,7 +318,9 @@ internal object PasswordVault {
         if (tokens.isEmpty()) return emptyList()
         return all(ctx).filter { c ->
             val label = registrableDomain(c.host).substringBefore('.')
-            label.length >= 3 && tokens.any { tok -> tok == label || tok.contains(label) || label.contains(tok) }
+            // Exact token only: a clone app (com.evil.githubclone) must not be
+            // offered the real site's password.
+            label.length >= 3 && tokens.any { tok -> tok == label }
         }
     }
 
@@ -352,8 +373,10 @@ internal object PasswordVault {
 
     @Synchronized
     fun clearAll(ctx: Context) {
+        vaultUnreadable = false
         cached = emptyList()
         runCatching { vaultFile(ctx).delete() }
+        runCatching { File(vaultFile(ctx).parentFile, "$VAULT_FILE.bak").delete() }
         bump()
     }
 
@@ -894,3 +917,4 @@ return true;
 }catch(e){return false;}})();"""
     }
 }
+
