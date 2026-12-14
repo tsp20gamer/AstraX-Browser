@@ -3931,6 +3931,7 @@ private fun JiggleMinusBadge(
  */
 @Composable
 private fun DaybreakClockHeader(
+    clockStyle: HomeClockStyle,
     showDate: Boolean,
     showClock: Boolean,
     hasWallpaper: Boolean,
@@ -3963,21 +3964,7 @@ private fun DaybreakClockHeader(
     val dateText = remember(minuteTick, locale) { dateFmt.format(java.util.Date(nowMs)) }
     val timeText = remember(minuteTick, is24h, locale) { timeFmt.format(java.util.Date(nowMs)) }
 
-    val fontSize = if (compact) 50.sp else 58.sp
     val dateColor = if (hasWallpaper) Color.White.copy(alpha = 0.86f) else TextSecondary
-
-    val noPadPlatform = remember {
-        @Suppress("DEPRECATION")
-        androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
-    }
-    val baseStyle = TextStyle(
-        fontSize = fontSize,
-        lineHeight = fontSize * 0.94f,
-        fontWeight = FontWeight.Normal,
-        letterSpacing = (-2.2).sp,
-        fontFeatureSettings = "tnum",
-        platformStyle = noPadPlatform
-    )
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -4008,7 +3995,7 @@ private fun DaybreakClockHeader(
                         fontSize = if (compact) 14.sp else 15.sp,
                         fontWeight = FontWeight.Normal,
                         letterSpacing = 0.1.sp,
-                        platformStyle = noPadPlatform
+                        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                     ),
                     maxLines = 1
                 )
@@ -4040,12 +4027,135 @@ private fun DaybreakClockHeader(
                     .padding(horizontal = 14.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(timeText, style = baseStyle, color = if (darkLook) Color.White else TextPrimary, maxLines = 1)
+                HomeClockFace(clockStyle, timeText, darkLook, compact)
                 if (jiggleMode) {
                     JiggleMinusBadge(
                         contentDesc = "Remove clock",
                         onClick = onRemoveClock,
                         modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+enum class HomeClockStyle(val label: String) {
+    GLASS("Classic Glass"), MINIMAL("Minimal"), AURORA("Aurora"), FLIP("Flip");
+
+    companion object {
+        fun fromKey(key: String?) = values().firstOrNull { it.name == key } ?: GLASS
+    }
+}
+
+@Composable
+internal fun HomeClockFace(
+    face: HomeClockStyle, timeText: String, darkLook: Boolean, compact: Boolean, preview: Boolean = false
+) {
+    val ink = if (darkLook) Color.White else TextPrimary
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val preferred = when (face) {
+            HomeClockStyle.GLASS -> if (compact) 76f else 90f
+            HomeClockStyle.MINIMAL -> if (compact) 50f else 58f
+            HomeClockStyle.AURORA -> if (compact) 56f else 70f
+            HomeClockStyle.FLIP -> if (compact) 40f else 50f
+        }
+        val widthFactor = if (face == HomeClockStyle.FLIP) 4.4f else 3.15f
+        val scale = LocalDensity.current.fontScale
+        val fontSize = minOf(if (preview) preferred * 0.40f else preferred, maxWidth.value / widthFactor / scale).sp
+        val baseStyle = TextStyle(
+            fontSize = fontSize, fontWeight = if (face == HomeClockStyle.GLASS) FontWeight.ExtraBold else FontWeight.Normal,
+            letterSpacing = fontSize * -0.03f, fontFeatureSettings = "tnum",
+            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+        )
+        when (face) {
+            HomeClockStyle.MINIMAL -> Text(timeText, style = baseStyle, color = ink, maxLines = 1)
+            HomeClockStyle.AURORA -> {
+                val colors = if (darkLook) listOf(Color(0xFF67F6ED), Color(0xFF99BFFF), Color(0xFFE1A8FF))
+                    else listOf(Color(0xFF00656E), Color(0xFF394FB0), Color(0xFF79279D))
+                androidx.compose.foundation.text.BasicText(timeText,
+                    style = baseStyle.copy(brush = Brush.horizontalGradient(colors), fontWeight = FontWeight.Bold),
+                    maxLines = 1)
+            }
+            HomeClockStyle.FLIP -> {
+                val pad = if (preview) 3.dp else 8.dp
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    timeText.split(':').forEachIndexed { index, part ->
+                        if (index > 0) Text(":", color = ink, style = baseStyle, modifier = Modifier.padding(horizontal = pad))
+                        Box(Modifier.clip(RoundedCornerShape(pad * 1.8f))
+                            .background(if (darkLook) Color(0xFF25283B) else Color.White)
+                            .border(1.dp, ink.copy(alpha = 0.18f), RoundedCornerShape(pad * 1.8f)),
+                            contentAlignment = Alignment.Center) {
+                            Text(part, style = baseStyle, color = ink, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = pad, vertical = pad * 0.5f), maxLines = 1)
+                            Box(Modifier.matchParentSize().drawBehind {
+                                drawLine(Color.Black.copy(alpha = 0.38f), Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx())
+                            })
+                        }
+                    }
+                }
+            }
+            HomeClockStyle.GLASS -> {
+                val fillBrush = remember(darkLook) {
+                    if (darkLook) {
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = 0.94f),
+                            0.55f to Color(0xFFCEDBFF).copy(alpha = 0.60f),
+                            1f to Color(0xFF8CA0FF).copy(alpha = 0.38f)
+                        )
+                    } else {
+                        // Crisp translucent cool-indigo glass in Light mode so digits shine clearly over bright pastel glows
+                        Brush.verticalGradient(
+                            0f to Color(0xFF2B3863).copy(alpha = 0.84f),
+                            0.46f to Color(0xFF42548E).copy(alpha = 0.74f),
+                            1f to Color(0xFF5D6FA8).copy(alpha = 0.58f)
+                        )
+                    }
+                }
+                val glowShadowColor = if (darkLook) Color.Black.copy(alpha = 0.44f) else Color(0xFF3A4E94).copy(alpha = 0.16f)
+                val depthSliverColor = if (darkLook) Color(0xFF1C2A6E).copy(alpha = 0.54f) else Color.White.copy(alpha = 0.82f)
+                val rimColor = Color.White.copy(alpha = if (darkLook) 0.36f else 0.52f)
+                if (!PerfTier.low) {
+                    // Layer 1: Soft tinted ambient drop shadow beneath (skipped on low-end GPUs to avoid blur pass)
+                    androidx.compose.foundation.text.BasicText(
+                        text = timeText,
+                        style = baseStyle.copy(
+                            color = Color.Transparent,
+                            shadow = androidx.compose.ui.graphics.Shadow(
+                                color = glowShadowColor,
+                                offset = Offset(0f, if (darkLook) 10f else 8f),
+                                blurRadius = if (darkLook) 24f else 18f
+                            )
+                        ),
+                        maxLines = 1
+                    )
+                }
+                // Layer 2: Subtle bevel highlight / depth sliver
+                androidx.compose.foundation.text.BasicText(
+                    text = timeText,
+                    style = baseStyle.copy(color = depthSliverColor),
+                    modifier = Modifier.offset(
+                        x = if (darkLook) 1.2.dp else 0.dp,
+                        y = if (darkLook) 1.6.dp else 1.2.dp
+                    ),
+                    maxLines = 1
+                )
+                // Layer 3: Translucent gradient liquid glass fill
+                androidx.compose.foundation.text.BasicText(
+                    text = timeText,
+                    style = baseStyle.copy(brush = fillBrush),
+                    maxLines = 1
+                )
+                if (!PerfTier.low) {
+                    // Layer 4: Delicate inner-glass specular rim
+                    androidx.compose.foundation.text.BasicText(
+                        text = timeText,
+                        style = baseStyle.copy(
+                            color = rimColor,
+                            drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = if (darkLook) 1.4f else 1.1f)
+                        ),
+                        modifier = Modifier.offset(x = (-0.4).dp, y = (-0.4).dp),
+                        maxLines = 1
                     )
                 }
             }
@@ -4498,6 +4608,7 @@ private fun HomePage(
                     }
                 }
                 .liquidOverscrollJelly()
+                .padding(bottom = if (jiggleMode && !s.barTop) bottomBarClearance else 0.dp)
                 .verticalScroll(scroll, enabled = draggingUrl == null)
                 .windowInsetsPadding(
                     WindowInsets.statusBars
@@ -4507,7 +4618,7 @@ private fun HomePage(
                 .padding(horizontal = 18.dp)
                 .padding(
                     top = if (s.barTop) toolbarFootprint(s.toolbarRows, s.compactUi) + 18.dp else 14.dp,
-                    bottom = scrollBottomPad
+                    bottom = if (jiggleMode && !s.barTop) 12.dp else scrollBottomPad
                 )
         ) {
             if (jiggleMode) {
@@ -4579,6 +4690,7 @@ private fun HomePage(
                 val topSpace = ((LocalConfiguration.current.screenHeightDp - 680) * 0.43f).coerceIn(12f, 88f)
                 Spacer(Modifier.height(if (jiggleMode || compact) 4.dp else topSpace.dp))
                 DaybreakClockHeader(
+                    clockStyle = s.homeClockStyle,
                     showDate = s.showHomeDate,
                     showClock = s.showHomeClock,
                     hasWallpaper = hasWallpaper,
@@ -4603,6 +4715,122 @@ private fun HomePage(
             }
 
             if (s.showHomeLogo) HomeOrbitMark(compact, !jiggleMode && !homeScrolled && !bmShowAll && s.glow)
+            if (s.showHomeSites && jiggleMode) {
+                Spacer(Modifier.height(6.dp))
+                    AstraXSectionHeader(
+                        title = if (isPriv) "Private bookmarks" else "Bookmarks",
+                        titleColor = primaryInk,
+                        trailing = {
+                            JiggleMinusBadge(
+                                contentDesc = "Hide Bookmarks",
+                                onClick = {
+                                    s.showHomeSites = false
+                                    s.save()
+                                    s.notify("Bookmarks hidden · Re-enable in Settings → Appearance")
+                                }
+                            )
+                        }
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { bmGridOrigin = it.positionInRoot() }
+                            .pointerInput(isPriv, tab.id) {
+                                val slop = viewConfiguration.touchSlop * 0.55f
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val downRoot = bmGridOrigin + down.position
+                                    var hitUrl: String? = null
+                                    var hitRect: Rect? = null
+                                    for ((u, r) in bmSlotRects) {
+                                        if (downRoot.x in r.left..r.right && downRoot.y in r.top..r.bottom) {
+                                            hitUrl = u
+                                            hitRect = r
+                                            break
+                                        }
+                                    }
+                                    val targetUrl = hitUrl ?: return@awaitEachGesture
+                                    val startRect = hitRect ?: return@awaitEachGesture
+                                    if (downRoot.x >= startRect.right - deleteBadgeHitPx && downRoot.y <= startRect.top + deleteBadgeHitPx) {
+                                        return@awaitEachGesture
+                                    }
+                                    var dragging = false
+                                    var lastSwapAt = 0L
+                                    val startCenter = startRect.center
+                                    while (true) {
+                                        val ev = awaitPointerEvent()
+                                        val ch = ev.changes.firstOrNull { it.id == down.id }
+                                        if (ch == null || !ch.pressed) {
+                                            if (dragging) {
+                                                draggingUrl = null
+                                                performTap(homeView)
+                                            }
+                                            break
+                                        }
+                                        val curRoot = bmGridOrigin + ch.position
+                                        val dx = curRoot.x - downRoot.x
+                                        val dy = curRoot.y - downRoot.y
+                                        if (!dragging) {
+                                            if (abs(dx) > slop || abs(dy) > slop) {
+                                                dragging = true
+                                                draggingUrl = targetUrl
+                                                dragGhostCenterRoot = startCenter + Offset(dx, dy)
+                                                performDragStart(homeView)
+                                                ch.consume()
+                                            }
+                                        } else {
+                                            ch.consume()
+                                            val ghostCenter = startCenter + Offset(dx, dy)
+                                            dragGhostCenterRoot = ghostCenter
+                                            val now = android.os.SystemClock.uptimeMillis()
+                                            if (now - lastSwapAt >= 130L) {
+                                                var overUrl: String? = null
+                                                var bestDist = Float.MAX_VALUE
+                                                for ((u, r) in bmSlotRects) {
+                                                    if (ghostCenter.x in r.left..r.right && ghostCenter.y in r.top..r.bottom) {
+                                                        val ddx = ghostCenter.x - r.center.x
+                                                        val ddy = ghostCenter.y - r.center.y
+                                                        val d2 = ddx * ddx + ddy * ddy
+                                                        if (d2 < bestDist) {
+                                                            bestDist = d2
+                                                            overUrl = u
+                                                        }
+                                                    }
+                                                }
+                                                if (overUrl != null && overUrl != targetUrl) {
+                                                    val snapshot = latestBookmarks
+                                                    val fromIdx = snapshot.indexOfFirst { it.url == targetUrl }
+                                                    val toIdx = snapshot.indexOfFirst { it.url == overUrl }
+                                                    if (fromIdx >= 0 && toIdx >= 0 && fromIdx != toIdx) {
+                                                        s.reorderBookmark(fromIdx, toIdx, isPriv)
+                                                        Haptics.fire(homeView, Hx.TICK)
+                                                        lastSwapAt = now
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                    ) {
+                        allBm.chunked(bmCols).forEachIndexed { rowIdx, row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                row.forEachIndexed { colIdx, bm ->
+                                    BookmarkTileCell(
+                                        bm = bm,
+                                        flatIdx = rowIdx * bmCols + colIdx,
+                                        trackBounds = true,
+                                        inSheet = false,
+                                        rowScope = this
+                                    )
+                                }
+                                repeat(bmCols - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
+                    }
+            }
             if (s.showHomeSites && !jiggleMode) ShortcutPager()
 
             if (!isPriv && s.showHomeFrequent && frequentSites.isNotEmpty()) {
@@ -4938,122 +5166,7 @@ private fun HomePage(
                 }
             }
 
-            if (s.showHomeSites && jiggleMode) {
-                Spacer(Modifier.height(18.dp))
-                    AstraXSectionHeader(
-                        title = if (isPriv) "Private bookmarks" else "Bookmarks",
-                        titleColor = primaryInk,
-                        trailing = {
-                            JiggleMinusBadge(
-                                contentDesc = "Hide Bookmarks",
-                                onClick = {
-                                    s.showHomeSites = false
-                                    s.save()
-                                    s.notify("Bookmarks hidden · Re-enable in Settings → Appearance")
-                                }
-                            )
-                        }
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .onGloballyPositioned { bmGridOrigin = it.positionInRoot() }
-                            .pointerInput(isPriv, tab.id) {
-                                val slop = viewConfiguration.touchSlop * 0.55f
-                                awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = false)
-                                    val downRoot = bmGridOrigin + down.position
-                                    var hitUrl: String? = null
-                                    var hitRect: Rect? = null
-                                    for ((u, r) in bmSlotRects) {
-                                        if (downRoot.x in r.left..r.right && downRoot.y in r.top..r.bottom) {
-                                            hitUrl = u
-                                            hitRect = r
-                                            break
-                                        }
-                                    }
-                                    val targetUrl = hitUrl ?: return@awaitEachGesture
-                                    val startRect = hitRect ?: return@awaitEachGesture
-                                    if (downRoot.x >= startRect.right - deleteBadgeHitPx && downRoot.y <= startRect.top + deleteBadgeHitPx) {
-                                        return@awaitEachGesture
-                                    }
-                                    var dragging = false
-                                    var lastSwapAt = 0L
-                                    val startCenter = startRect.center
-                                    while (true) {
-                                        val ev = awaitPointerEvent()
-                                        val ch = ev.changes.firstOrNull { it.id == down.id }
-                                        if (ch == null || !ch.pressed) {
-                                            if (dragging) {
-                                                draggingUrl = null
-                                                performTap(homeView)
-                                            }
-                                            break
-                                        }
-                                        val curRoot = bmGridOrigin + ch.position
-                                        val dx = curRoot.x - downRoot.x
-                                        val dy = curRoot.y - downRoot.y
-                                        if (!dragging) {
-                                            if (abs(dx) > slop || abs(dy) > slop) {
-                                                dragging = true
-                                                draggingUrl = targetUrl
-                                                dragGhostCenterRoot = startCenter + Offset(dx, dy)
-                                                performDragStart(homeView)
-                                                ch.consume()
-                                            }
-                                        } else {
-                                            ch.consume()
-                                            val ghostCenter = startCenter + Offset(dx, dy)
-                                            dragGhostCenterRoot = ghostCenter
-                                            val now = android.os.SystemClock.uptimeMillis()
-                                            if (now - lastSwapAt >= 130L) {
-                                                var overUrl: String? = null
-                                                var bestDist = Float.MAX_VALUE
-                                                for ((u, r) in bmSlotRects) {
-                                                    if (ghostCenter.x in r.left..r.right && ghostCenter.y in r.top..r.bottom) {
-                                                        val ddx = ghostCenter.x - r.center.x
-                                                        val ddy = ghostCenter.y - r.center.y
-                                                        val d2 = ddx * ddx + ddy * ddy
-                                                        if (d2 < bestDist) {
-                                                            bestDist = d2
-                                                            overUrl = u
-                                                        }
-                                                    }
-                                                }
-                                                if (overUrl != null && overUrl != targetUrl) {
-                                                    val snapshot = latestBookmarks
-                                                    val fromIdx = snapshot.indexOfFirst { it.url == targetUrl }
-                                                    val toIdx = snapshot.indexOfFirst { it.url == overUrl }
-                                                    if (fromIdx >= 0 && toIdx >= 0 && fromIdx != toIdx) {
-                                                        s.reorderBookmark(fromIdx, toIdx, isPriv)
-                                                        Haptics.fire(homeView, Hx.TICK)
-                                                        lastSwapAt = now
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                    ) {
-                        allBm.chunked(bmCols).forEachIndexed { rowIdx, row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                row.forEachIndexed { colIdx, bm ->
-                                    BookmarkTileCell(
-                                        bm = bm,
-                                        flatIdx = rowIdx * bmCols + colIdx,
-                                        trackBounds = true,
-                                        inSheet = false,
-                                        rowScope = this
-                                    )
-                                }
-                                repeat(bmCols - row.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                            Spacer(Modifier.height(10.dp))
-                        }
-                    }
-            }
+
         }
 
         ScrollEdgeBlur(

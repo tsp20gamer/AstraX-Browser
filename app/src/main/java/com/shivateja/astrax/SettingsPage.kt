@@ -1139,6 +1139,25 @@ private fun AppearanceSettings(s: BrowserState, onOpenWallpaper: () -> Unit) {
             sw("Frequently visited", s.showHomeFrequent) { s.showHomeFrequent = it; s.save() }
             sw("Recent history", s.showRecent) { s.showRecent = it; s.save() }
         }
+        if (s.showHomeClock) {
+            SGroup(header = "Clock style") {
+                HomeClockStyle.values().forEach { face ->
+                    row(key = "Clock style ${face.label}") {
+                        val selected = s.homeClockStyle == face
+                        Row(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) {
+                            s.homeClockStyle = face
+                            s.save()
+                        }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.width(104.dp).height(52.dp), contentAlignment = Alignment.Center) {
+                                HomeClockFace(face, "9:33", LocalPalette.current.dark, compact = false, preview = true)
+                            }
+                            Text(face.label, color = TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                            if (selected) Icon(AppleIcons.Check, null, tint = LocalGlassStyle.current.accent, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
+            }
+        }
         SGroup(header = "Feel") {
             seg("Haptic feedback", listOf("Off", "Light", "Medium", "Strong"), s.hapticLevel) { lvl ->
                 s.hapticLevel = lvl
