@@ -578,6 +578,13 @@ class AdBlocker(private val ctx: Context) {
                 lowPath == "generate_204" ||
                 lowPath == "sw.js" ||
                 lowPath.startsWith("api/timedtext") ||
+                // Playback QoE / watchtime / heartbeat beacons: blocking these makes the player
+                // retry with backoff and stick on the starting spinner. Ad beacons above stay blocked.
+                lowPath.startsWith("api/stats/playback") ||
+                lowPath.startsWith("api/stats/qoe") ||
+                lowPath.startsWith("api/stats/watchtime") ||
+                lowPath.startsWith("api/stats/heartbeat") ||
+                lowPath.startsWith("get_video_info") ||
                 (lowPath.startsWith("youtubei/v1/") && !lowPath.startsWith("youtubei/v1/log_event") && !lowPath.startsWith("youtubei/v1/player/ad_break"))
         }
         return false
@@ -1364,7 +1371,7 @@ try{
 var h=location.hostname;
 if(!/(^|\.)youtube(-nocookie)?\.com${'$'}/.test(h)&&h!=='youtu.be')return;
 if(window.__lqYtPrune)return;window.__lqYtPrune=1;
-var K=['adPlacements','adSlots','playerAds','adBreakHeartbeatParams','adBreakParams','playerLegacyDesktopWatchAdsRenderer','inlinePlaybackEndpoint','movingThumbnailDetails','adInfoRenderer','adSlotLoggingData','reelAdMetadata'];
+var K=['adPlacements','adSlots','playerAds','adBreakHeartbeatParams','adBreakParams','playerLegacyDesktopWatchAdsRenderer','inlinePlaybackEndpoint','movingThumbnailDetails','adInfoRenderer','adSlotLoggingData','reelAdMetadata','adLayoutRenderer','adBreakServiceRenderer','instreamAdPlayerOverlayRenderer','adPlacementRenderer'];
 function clean(o){
   try{
     if(!o||typeof o!=='object')return o;
@@ -1465,7 +1472,9 @@ if(typeof F==='function'){
     var p=F.apply(this,arguments);
     try{
       var u=(typeof a==='string')?a:((a&&a.url)||'');
-      if(!isYtApiUrl(u))return p;
+      // Only clone+rewrite the player response (where pre/mid-roll ads live). Cloning every
+      // next/browse/search body delayed first frame; those are cleaned by the JSON.parse hook.
+      if(u.indexOf('/youtubei/v1/player')<0)return p;
       return p.then(function(res){
         try{
           if(!res||!res.ok||res.status===204)return res;
@@ -1702,3 +1711,4 @@ API.skip();
 })()"""
     }
 }
+
