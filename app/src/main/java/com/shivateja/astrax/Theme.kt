@@ -116,8 +116,9 @@ object ThemeModes {
     const val LIGHT = 1
     const val DARK = 2
     const val ORBIT = 3
-    val names = listOf("Follow system", "Daybreak", "Soft Glass", "Orbit")
-    fun validated(value: Int) = if (value in AUTO..ORBIT) value else AUTO
+    const val MATERIAL = 4
+    val names = listOf("Follow system", "Daybreak", "Soft Glass", "Orbit", "Material 3")
+    fun validated(value: Int) = if (value in AUTO..MATERIAL) value else AUTO
 }
 
 /** Dark-website mode: 1 = Smart Auto-Dark ON, 2 = OFF. */
@@ -209,6 +210,31 @@ val OrbitPalette = DarkPalette.copy(
     textPrimary = Color.White, textSecondary = Color(0xFFCDCDD6),
     textTertiary = Color(0xFFA2A2B0)
 )
+
+private val LocalTonal = staticCompositionLocalOf { false }
+
+// Use a mid-tone primary so existing controls retain readable white labels.
+@Composable
+internal fun materialAccent(): Color {
+    return if (Build.VERSION.SDK_INT >= 31)
+        androidx.compose.ui.res.colorResource(android.R.color.system_accent1_600)
+    else Color(0xFF6750A4)
+}
+
+private fun tonalPalette(dark: Boolean, primary: Color): AstraXPalette {
+    val base = if (dark) DarkPalette else LightPalette
+    val neutral = if (dark) Color(0xFF111113) else Color(0xFFFFFBFF)
+    fun tone(amount: Float) = androidx.compose.ui.graphics.lerp(neutral, primary, amount)
+    val background = tone(if (dark) .06f else .025f)
+    return base.copy(
+        bg = background, bgTop = background, bgBottom = background,
+        glass = tone(if (dark) .24f else .085f),
+        surfaceVariant = tone(if (dark) .43f else .16f),
+        textPrimary = if (dark) Color(0xFFE6E1E5) else Color(0xFF1D1B20),
+        textSecondary = if (dark) Color(0xFFCAC4D0) else Color(0xFF49454F),
+        textTertiary = if (dark) Color(0xFFB4AEBB) else Color(0xFF605B66)
+    )
+}
 
 val LocalPalette = staticCompositionLocalOf { DarkPalette }
 
@@ -445,10 +471,15 @@ fun AstraXTheme(
         else -> systemDark
     }
     val orbit = mode == ThemeModes.ORBIT
-    val palette = if (orbit) OrbitPalette else if (dark) DarkPalette else LightPalette
-    val ink = if (orbit) Color(0xFF9979FF) else if (dark) Color(0xFF748BFF) else Color(0xFF5943C4)
+    val tonal = mode == ThemeModes.MATERIAL
+    val primary = if (tonal) materialAccent() else Color.Unspecified
+    val palette = if (tonal) remember(dark, primary) { tonalPalette(dark, primary) }
+        else if (orbit) OrbitPalette else if (dark) DarkPalette else LightPalette
+    val ink = if (tonal) {
+        if (dark) androidx.compose.ui.graphics.lerp(primary, Color.White, .47f) else primary
+    } else if (orbit) Color(0xFF9979FF) else if (dark) Color(0xFF748BFF) else Color(0xFF5943C4)
     val baseTextStyle = remember(palette) {
-        TextStyle(color = palette.textPrimary, fontSize = 15.sp, letterSpacing = (-0.24).sp)
+        TextStyle(color = palette.textPrimary, fontSize = 15.sp, letterSpacing = if (tonal) 0.15.sp else (-0.24).sp)
     }
     val layoutDir = if (AppLang.isRtl(AppLang.ui)) {
         androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -456,7 +487,8 @@ fun AstraXTheme(
         androidx.compose.ui.unit.LayoutDirection.Ltr
     }
     CompositionLocalProvider(
-        LocalGlassStyle provides GlassStyle(ink, glass, haptics, glow && !orbit, dark, if (orbit) 0f else bgGlow.coerceIn(0f, 1f)),
+        LocalTonal provides tonal,
+        LocalGlassStyle provides GlassStyle(ink, glass, haptics, glow && !orbit && !tonal, dark, if (orbit || tonal) 0f else bgGlow.coerceIn(0f, 1f)),
         LocalPalette provides palette,
         LocalTextStyle provides baseTextStyle,
         androidx.compose.ui.platform.LocalLayoutDirection provides layoutDir
@@ -465,7 +497,7 @@ fun AstraXTheme(
             ApplySystemBars(
                 dark = dark,
                 hideGesturePill = hideGesturePill,
-                windowBgArgb = if (dark) darkWindowBgArgb else lightWindowBgArgb,
+                windowBgArgb = if (tonal) palette.bg.toArgb() else if (dark) darkWindowBgArgb else lightWindowBgArgb,
                 lightStatusBarOverride = lightStatusBarOverride
             )
         }
@@ -900,8 +932,8 @@ internal object StaticDaybreakCache {
 
 @Composable
 fun AppBackground(modifier: Modifier = Modifier) {
-    if (LocalPalette.current === OrbitPalette) {
-        Box(modifier.fillMaxSize().background(Color.Black))
+    if (LocalTonal.current || LocalPalette.current === OrbitPalette) {
+        Box(modifier.fillMaxSize().background(LocalPalette.current.bg))
         return
     }
     val dark = LocalPalette.current.dark
@@ -1176,6 +1208,7 @@ fun Modifier.liquidGlass(
     /** True = full GPU RenderEffect blur + AGSL 3D Snell refraction; false = fast 0-FBO frosted glass for repeating items. */
     optical: Boolean = true
 ): Modifier = composed {
+    if (LocalTonal.current) return@composed this.clip(shape).background(LocalPalette.current.glass)
     if (LocalPalette.current === OrbitPalette) {
         return@composed this.clip(shape).background(OrbitPalette.glass).border(1.dp, Color(0xFF303038), shape)
     }
@@ -1288,6 +1321,7 @@ fun Modifier.liquidGlass(
  * Low-tier phones get the lit body + border and the swell, without the extra gradient passes.
  */
 fun Modifier.tintedGlass(shape: Shape, tint: Color, swell: Float = 0.075f): Modifier = composed {
+    if (LocalTonal.current) return@composed this.clip(shape).background(tint)
     val dark = LocalPalette.current.dark
     val highFidelity = Build.VERSION.SDK_INT >= 29 && !PerfTier.lightGpu
     val touch = if (LocalWindowInteractive.current && highFidelity) remember { GlassTouch() } else null
@@ -1350,6 +1384,7 @@ val Separator: Color
  *    matches the floating Liquid Glass cards identically at rock-solid 120 FPS!
  */
 fun Modifier.groupedSurface(shape: Shape = CardShape, reactive: Boolean = false): Modifier = composed {
+    if (LocalTonal.current) return@composed this.clip(shape).background(LocalPalette.current.glass)
     if (LocalPalette.current === OrbitPalette) {
         return@composed this.clip(shape).background(OrbitPalette.glass).border(1.dp, Color(0xFF303038), shape)
     }
@@ -1428,6 +1463,7 @@ fun Modifier.groupedSurface(shape: Shape = CardShape, reactive: Boolean = false)
  * reflection along the bottom edge (light bouncing back through the glass).
  */
 fun Modifier.liquidGlassBar(shape: Shape = Capsule, blurProgress: () -> Float = { 1f }): Modifier = composed {
+    if (LocalTonal.current) return@composed this.clip(shape).background(LocalPalette.current.surfaceVariant)
     if (LocalPalette.current === OrbitPalette) {
         return@composed this.clip(shape).background(OrbitPalette.glass).border(1.dp, Color(0xFF7256C9), shape)
     }
@@ -1476,6 +1512,7 @@ fun Modifier.glassTile(
     alpha: Float = 0.075f,
     tint: Color = Color.White
 ): Modifier = composed {
+    if (LocalTonal.current) return@composed this.clip(shape).background(if (tint == Color.White) LocalPalette.current.surfaceVariant else androidx.compose.ui.graphics.lerp(LocalPalette.current.glass, tint, .22f))
     if (LocalPalette.current === OrbitPalette && tint == Color.White) {
         return@composed this.clip(shape).background(OrbitPalette.glass).border(1.dp, Color(0xFF303038), shape)
     }

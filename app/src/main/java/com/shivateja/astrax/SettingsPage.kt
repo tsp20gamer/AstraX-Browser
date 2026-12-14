@@ -1064,6 +1064,7 @@ private fun AppearanceSettings(s: BrowserState, onOpenWallpaper: () -> Unit) {
                 val description = when (mode) {
                     ThemeModes.LIGHT -> "Light · Soft lavender"
                     ThemeModes.DARK -> "Dark · Midnight glass"
+                    ThemeModes.MATERIAL -> if (android.os.Build.VERSION.SDK_INT >= 31) "Dynamic color · System light and dark" else "Violet · System light and dark"
                     ThemeModes.ORBIT -> "OLED black · Violet outlines"
                     else -> "Daybreak in light mode, Soft Glass in dark mode"
                 }
@@ -1072,6 +1073,7 @@ private fun AppearanceSettings(s: BrowserState, onOpenWallpaper: () -> Unit) {
                     val colors = when (mode) {
                         ThemeModes.LIGHT -> listOf(DaybreakWall.Light2, LightPalette.bg)
                         ThemeModes.DARK -> listOf(DaybreakWall.Dark2, DarkPalette.bg)
+                        ThemeModes.MATERIAL -> listOf(materialAccent(), Color(0xFFEADDFF))
                         ThemeModes.ORBIT -> listOf(Color.Black, OrbitPalette.glass)
                         else -> listOf(LightPalette.bg, DarkPalette.bg)
                     }
@@ -1103,7 +1105,7 @@ private fun AppearanceSettings(s: BrowserState, onOpenWallpaper: () -> Unit) {
             sw("Compact interface", s.compactUi, "Slimmer toolbar and tighter layout") {
                 s.compactUi = it; s.save()
             }
-            if (s.themeMode != ThemeModes.ORBIT) {
+            if (s.themeMode != ThemeModes.ORBIT && s.themeMode != ThemeModes.MATERIAL) {
                 slider(
                     "Glass tint", "${((1f - s.glass) * 100).toInt()}%",
                     s.glass, 0.35f..1f,
