@@ -206,6 +206,7 @@ class Tab(val id: Int, val incognito: Boolean) {
     /** Compose state so waking a hibernated tab attaches its fresh WebView immediately in WebHost. */
     var web by mutableStateOf<WebView?>(null)
     /** Restored or hibernated tab whose page reloads cleanly when next shown. */
+    var pauseRestoredYoutube = false
     var pendingUrl: String? = null
     /** Last foreground touch timestamp used for LRU tab hibernation on memory-constrained phones. */
     var lastUsedMs: Long = System.currentTimeMillis()
@@ -7839,6 +7840,11 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
         val prevActive = if (select) tabs.getOrNull(current) else null
         val t = Tab(nextTabId++, incognito)
+        if (!sessionRestored && url.isNotBlank()) {
+            val host = hostOf(url).lowercase(Locale.ROOT)
+            t.pauseRestoredYoutube = host == "youtu.be" || host == "youtube.com" ||
+                host.endsWith(".youtube.com") || host.endsWith(".youtube-nocookie.com")
+        }
         // Cold-start optimization: blank Start Page tabs are 100% Compose and stay WebView-free until first navigation!
         if (!defer && url.isNotBlank()) {
             wakeWeb(t)
@@ -7929,6 +7935,32 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
     }
 
+    private val restorePauseJs: String get() = """(function(){
+ if(window!==window.top || !/(^|\.)youtube(-nocookie)?\.com${'$'}|^youtu\.be${'$'}/.test(location.hostname) || window.__axRestoreInstalled)return;
+ window.__axRestoreInstalled=true;
+ window.__axRestorePaused=true;
+ function stop(e){
+   var v=e.target;
+   if(window.__axRestorePaused && v && !v.paused && typeof v.pause==='function')v.pause();
+ }
+ function release(e){
+   if(!e.isTrusted)return;
+   if(e.type==='keydown' && [' ','k','K','Enter','MediaPlay','MediaPlayPause'].indexOf(e.key)<0)return;
+   if(e.type==='click' && !(e.target.closest && e.target.closest('video,audio,#movie_player,#shorts-player,.html5-video-player,ytm-player,ytm-reel-player-renderer,a[href],button[aria-label*="Play"]')))return;
+   window.__axRestorePaused=false;
+   document.removeEventListener('play',stop,true);
+   document.removeEventListener('playing',stop,true);
+   document.removeEventListener('click',release,true);
+   document.removeEventListener('keydown',release,true);
+ }
+ document.addEventListener('play',stop,true);
+ document.addEventListener('playing',stop,true);
+ document.addEventListener('click',release,true);
+ document.addEventListener('keydown',release,true);
+ document.querySelectorAll('video,audio').forEach(function(v){stop({target:v});});
+})();
+"""
+
     private fun installEarlyScript(tab: Tab) {
         val w = tab.web ?: return
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
@@ -7937,13 +7969,14 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         val floatBot = overlayToolbar && !barTop
         val slowNet = networkAware && NetworkAdvisor.isSlowOrDataSaver(act)
         val langJs = AppLang.webScript()
-        val sig = "$h264|$desk|$floatBot|$slowNet|$adblock|$popupBlock|$smartGuard|$gpcEnabled|$fingerprintShield|${blocker.ruleCount}|${langJs.hashCode()}|${tab.adBlockPausedHosts}"
+        val sig = "$h264|$desk|$floatBot|$slowNet|$adblock|$popupBlock|$smartGuard|$gpcEnabled|$fingerprintShield|${blocker.ruleCount}|${langJs.hashCode()}|${tab.adBlockPausedHosts}|${tab.pauseRestoredYoutube}"
         if (earlyHandles.containsKey(tab.id) && earlyScriptSigs[tab.id] == sig) return
         runCatching {
             earlyHandles.remove(tab.id)?.remove()
             earlyHandles[tab.id] = WebViewCompat.addDocumentStartJavaScript(
                 w,
-                earlyScript(h264, desk, floatBot, slowNet, adEarlyScripts(tab) + langJs),
+                (if (tab.pauseRestoredYoutube) restorePauseJs else "") +
+                    earlyScript(h264, desk, floatBot, slowNet, adEarlyScripts(tab) + langJs),
                 setOf("*")
             )
             earlyScriptSigs[tab.id] = sig
@@ -9214,6 +9247,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 installEarlyScript(tab)
             }
             // Start Chromium navigation IMMEDIATELY before any non-critical bookkeeping or session persistence!
+            if (tab.pauseRestoredYoutube) w.settings.mediaPlaybackRequiresUserGesture = true
             w.loadUrl(url, hdr)
             barVisible = true
             if (!tab.incognito) {
@@ -12683,7 +12717,8 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                 val isYt = url.contains("youtube.com") || url.contains("youtu.be") ||
                     url.contains("youtube-nocookie.com")
                 if (isYt) {
-                    runCatching { view.settings.mediaPlaybackRequiresUserGesture = false }
+                    runCatching { view.settings.mediaPlaybackRequiresUserGesture = tab.pauseRestoredYoutube || !autoplay }
+                    if (tab.pauseRestoredYoutube) view.evaluateJavascript(restorePauseJs, null)
                     view.evaluateJavascript(YT_UX_JS, null)
                 }
                 if (backgroundPlay && isYt) {
@@ -12781,6 +12816,13 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             }
 
             override fun onPageFinished(view: WebView, url: String) {
+                if (tab.pauseRestoredYoutube && url.startsWith("http") && view.url == url) {
+                    // Keep the guard in this document, but do not inject it into future navigations.
+                    view.evaluateJavascript(restorePauseJs, null)
+                    tab.pauseRestoredYoutube = false
+                    installEarlyScript(tab)
+                    if (hasDocStartScript) view.settings.mediaPlaybackRequiresUserGesture = !autoplay
+                }
                 tab.webBaseScale = 0f
                 tab.webScale = 0f
                 if (url == "about:blank" && tab.error?.startsWith("Blocked") == true) {
