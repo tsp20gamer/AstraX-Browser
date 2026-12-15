@@ -841,8 +841,12 @@ class AstraXWebView(context: Context) : WebView(context) {
             try {
                 val u = url?.trim().orEmpty()
                 if (u.isEmpty() || u.length > MAX_URL_LEN) return
-                val page = pageUrl?.trim().orEmpty()
+                // Never trust the page-supplied pageUrl: any site can call this bridge
+                // with a fake page to make us probe arbitrary URLs with their cookies
+                // (and to bypass the private/local-host guard). Use the real page.
+                val page = cachedPageUrl.trim()
                 if (!isHttp(page) || page.length > MAX_URL_LEN) return
+                if (isHandsOffHost(page) || isNoCookieReplayHost(page)) return
                 val k = when (kind) {
                     "mp4" -> AstraXStreamKind.MP4
                     "m4v" -> AstraXStreamKind.M4V
@@ -950,6 +954,10 @@ class AstraXWebView(context: Context) : WebView(context) {
         try {
             // Instagram: no background probing, no cookies, nothing of ours.
             if (isHandsOffHost(c.url) || isHandsOffHost(c.pageUrl) || isNoCookieReplayHost(c.url) || isNoCookieReplayHost(c.pageUrl)) return
+            // A public page must never make us probe LAN/localhost targets.
+            val targetHost = runCatching { Uri.parse(c.url).host }.getOrNull().orEmpty()
+            val pageHost = runCatching { Uri.parse(c.pageUrl).host }.getOrNull().orEmpty()
+            if (isPrivateOrLocalHost(targetHost) && !isPrivateOrLocalHost(pageHost)) return
             val isBlob = c.kind == AstraXStreamKind.BLOB
             val cookieUrl = if (isBlob) c.pageUrl else c.url
             val cookie = siteCookie(cookieUrl)

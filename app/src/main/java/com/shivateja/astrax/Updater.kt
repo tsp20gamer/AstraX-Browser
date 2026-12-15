@@ -83,7 +83,8 @@ object Updater {
         val all: List<String>,
         val behind: Int
     ) {
-        val force: Boolean get() = behind >= FORCE_BEHIND
+        /** Never force an update that cannot be downloaded (no APK asset). */
+        val force: Boolean get() = behind >= FORCE_BEHIND && !apkUrl.isNullOrBlank()
     }
 
     sealed class Result {
@@ -139,6 +140,10 @@ object Updater {
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "AstraXBrowser")
             .build()
+        // Stamp the attempt up front so a failing check does not retry on
+        // every launch; manual checks ignore the stamp.
+        app.getSharedPreferences("liquid", Context.MODE_PRIVATE)
+            .edit().putLong(KEY_LAST, System.currentTimeMillis()).apply()
         val body = client.newCall(req).execute().use { r ->
             if (!r.isSuccessful) return Result.Failed("GitHub answered ${r.code}")
             r.body?.string().orEmpty()
@@ -166,6 +171,8 @@ object Updater {
         val latest = rels.first()
         val apk = latest.o.optJSONArray("assets")?.let { assets ->
             val abis = Build.SUPPORTED_ABIS.map { it.lowercase() }
+            // AstraX ships ARM64-only: never offer an APK this device cannot install.
+            if ("arm64-v8a" !in abis) return@let null
             var pick: JSONObject? = null
             var pickScore = -1
             for (i in 0 until assets.length()) {
@@ -500,3 +507,4 @@ fun UpdatePrompt(u: UpdateState) {
         )
     }
 }
+

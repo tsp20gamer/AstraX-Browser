@@ -94,9 +94,14 @@ object AstraXDns : Dns {
         runCatching {
             prewarmExec.execute {
                 runCatching {
-                    // Warm OS netd DNS cache (used directly by Chromium WebView) + DoH cache if enabled
-                    InetAddress.getAllByName(h)
-                    if (activeEndpoint().isNotEmpty()) lookup(h)
+                    if (activeEndpoint().isNotEmpty()) {
+                        // DoH on: resolve only via DoH. A system lookup here would
+                        // leak the hostname in plaintext DNS, defeating DoH.
+                        lookup(h)
+                    } else {
+                        // Warm OS netd DNS cache (used directly by Chromium WebView)
+                        InetAddress.getAllByName(h)
+                    }
                 }
             }
         }
@@ -109,6 +114,7 @@ object AstraXDns : Dns {
             mode = m
             customUrl = c
             cache.clear()
+            dohBackoffUntilMs = 0L
         }
     }
 
@@ -135,10 +141,17 @@ object AstraXDns : Dns {
             }
         }
         val resolved = runCatching { queryDohJson(ep, key) }.getOrNull()
-        if (!resolved.isNullOrEmpty()) {
+        if (resolved != null && resolved.first.isNotEmpty()) {
             if (cache.size > 400) cache.clear()
-            cache[key] = CacheEntry(resolved, now + 600_000L)
-            return resolved
+            // Honour the record TTL (clamped), never a hardcoded 10 minutes.
+            val ttlMs = (resolved.second.coerceIn(30L, 600L)) * 1000L
+            cache[key] = CacheEntry(resolved.first, now + ttlMs)
+            return resolved.first
+        }
+        if (resolved != null) {
+            // Valid DoH answer with no A/AAAA records (NXDOMAIN / NODATA):
+            // not a DoH failure, so no backoff and no silent system-DNS fallback.
+            throw java.net.UnknownHostException(key)
         }
         dohBackoffUntilMs = now + 45_000L
         return runCatching { Dns.SYSTEM.lookup(hostname) }.getOrElse {
@@ -146,31 +159,46 @@ object AstraXDns : Dns {
         }
     }
 
-    private fun queryDohJson(endpoint: String, host: String): List<InetAddress> {
-        val sep = if ('?' in endpoint) "&" else "?"
-        val url = "${endpoint}${sep}name=${URLEncoder.encode(host, "UTF-8")}&type=A"
-        val req = Request.Builder()
-            .url(url)
-            .header("Accept", "application/dns-json")
-            .build()
-        return dohHttp.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) return@use emptyList()
-            val body = r.body?.string().orEmpty()
-            if (body.isBlank()) return@use emptyList()
-            val answers = JSONObject(body).optJSONArray("Answer") ?: return@use emptyList()
-            val out = ArrayList<InetAddress>()
-            for (i in 0 until answers.length()) {
-                val a = answers.optJSONObject(i) ?: continue
-                val type = a.optInt("type", 0)
-                if (type == 1 || type == 28) {
-                    val data = a.optString("data").trim()
-                    if (data.isNotEmpty()) {
-                        runCatching { InetAddress.getByName(data) }.getOrNull()?.let { out.add(it) }
+    /** Returns addresses + min TTL seconds, or null when DoH itself failed
+     *  (network/HTTP error). An empty address list is a valid no-record answer. */
+    private fun queryDohJson(endpoint: String, host: String): Pair<List<InetAddress>, Long>? {
+        val out = ArrayList<InetAddress>()
+        var minTtl = Long.MAX_VALUE
+        var answered = false
+        for (qtype in listOf("A", "AAAA")) {
+            val sep = if ('?' in endpoint) "&" else "?"
+            val url = "${endpoint}${sep}name=${URLEncoder.encode(host, "UTF-8")}&type=$qtype"
+            val req = Request.Builder()
+                .url(url)
+                .header("Accept", "application/dns-json")
+                .build()
+            val ok = runCatching {
+                dohHttp.newCall(req).execute().use { r ->
+                    if (!r.isSuccessful) return@use false
+                    val body = r.body?.string().orEmpty()
+                    if (body.isBlank()) return@use false
+                    val answers = JSONObject(body).optJSONArray("Answer")
+                    if (answers != null) {
+                        for (i in 0 until answers.length()) {
+                            val a = answers.optJSONObject(i) ?: continue
+                            val type = a.optInt("type", 0)
+                            if (type == 1 || type == 28) {
+                                val data = a.optString("data").trim()
+                                if (data.isNotEmpty()) {
+                                    runCatching { InetAddress.getByName(data) }.getOrNull()?.let { out.add(it) }
+                                    val ttl = a.optLong("TTL", 300L)
+                                    if (ttl in 1 until minTtl) minTtl = ttl
+                                }
+                            }
+                        }
                     }
+                    true
                 }
-            }
-            out
+            }.getOrDefault(false)
+            if (ok) answered = true
         }
+        if (!answered) return null
+        return out to if (minTtl == Long.MAX_VALUE) 300L else minTtl
     }
 
     private fun isIpLiteral(h: String): Boolean {
@@ -694,3 +722,4 @@ data class SitePermissionPrompt(
     val kinds: List<PermKind>,
     val onDecision: (allow: Boolean, remember: Boolean) -> Unit
 )
+
