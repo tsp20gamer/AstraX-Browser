@@ -199,13 +199,13 @@ internal fun SiteSecuritySheet(
                             .background(TextPrimary.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
-                        SiteMiniSwitch("Ad & tracker blocking", !rule.adblockOff && s.adblock) { on ->
+                        SiteMiniSwitch("AstraX Shield", !rule.adblockOff && s.adblock) { on ->
                             s.sitePrivacy.setAdblockOff(host, !on)
                             tab.web?.reload()
                         }
                         if (s.adblock && !rule.adblockOff) {
                             Box(Modifier.fillMaxWidth().height(0.5.dp).background(Separator))
-                            SiteMiniSwitch("Pause ad blocking in this tab", s.adBlockPausedFor(tab, host)) { paused ->
+                            SiteMiniSwitch("Pause AstraX Shield in this tab", s.adBlockPausedFor(tab, host)) { paused ->
                                 s.setTabAdBlockPaused(tab, host, paused)
                             }
                         }
@@ -910,7 +910,7 @@ internal fun SitePermissionsSettings(s: BrowserState) {
                         Column(Modifier.weight(1f)) {
                             Text(r.host, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val tags = ArrayList<String>()
-                            if (r.adblockOff) tags.add("Adblock off")
+                            if (r.adblockOff) tags.add("AstraX Shield off")
                             if (r.fingerprintOff) tags.add("FP off")
                             if (r.camera != SitePerm.ASK) tags.add("Cam: ${SitePerm.label(r.camera)}")
                             if (r.mic != SitePerm.ASK) tags.add("Mic: ${SitePerm.label(r.mic)}")

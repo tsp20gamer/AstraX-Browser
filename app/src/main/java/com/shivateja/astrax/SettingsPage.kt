@@ -854,7 +854,7 @@ private fun SettingsRoot(s: BrowserState, open: (Int) -> Unit) {
         }
         val pCfgRoot = remember(PlayerPrefs.version) { PlayerPrefs.config(sbCtx) }
         SGroup {
-            nav("Privacy", AppleIcons.Shield, cGreen, if (s.adblock) "Adblock on" else "Adblock off") { open(5) }
+            nav("Privacy", AppleIcons.Shield, cGreen, if (s.adblock) "AstraX Shield on" else "AstraX Shield off") { open(5) }
             row(INSET_ICON, "Extensions userscripts JavaScript import") {
                 val count = s.browserExtensions.scripts.size
                 SRow("Extensions", AppleIcons.Code, cIndigo, count.takeIf { it > 0 }?.toString(), chevron = true) {
@@ -1606,7 +1606,7 @@ private fun BrowserBackupSettings(s: BrowserState) {
         }
     }
     SettingsScroll {
-        SGroup(footer = "Includes regular bookmarks, browser preferences, ad-block exceptions, and userscripts. The JSON file contains bookmarks and script source, so keep it somewhere private.") {
+        SGroup(footer = "Includes regular bookmarks, browser preferences, AstraX Shield exceptions, and userscripts. The JSON file contains bookmarks and script source, so keep it somewhere private.") {
             act("Export backup", AppleIcons.Download, cBlue) {
                 if (!working) {
                     val data = runCatching { s.portableBackup() }.getOrNull()
@@ -1889,7 +1889,7 @@ private fun PrivacySettings(s: BrowserState, onClearData: () -> Unit, open: (Int
             nav("DNS & security", AppleIcons.Lock, cTeal, dohName) { open(17) }
         }
         SGroup(header = "Protection") {
-            sw("Ad blocker", s.adblock, "Block ads and trackers across sites", onChange = s::setAdBlocking)
+            sw("AstraX Shield", s.adblock, "Block ads and trackers across sites", onChange = s::setAdBlocking)
             sw("Popup & redirect blocker", s.popupBlock) {
                 s.popupBlock = it; s.applySettings(); s.save()
             }

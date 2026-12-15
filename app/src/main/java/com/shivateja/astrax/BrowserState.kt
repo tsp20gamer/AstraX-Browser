@@ -364,7 +364,7 @@ enum class MenuAction(val id: String, val label: String) {
     ADD_HOME("add_home", "Add to home screen"),
     HIDE_ITEMS("hide_items", "Hide distracting items"),
     SCREENSHOT("screenshot", "Long screenshot"),
-    AD_BLOCKER("ad_blocker", "Ad blocker"),
+    AD_BLOCKER("ad_blocker", "AstraX Shield"),
     EXTENSIONS("extensions", "Extensions"),
     READING_LIST("reading_list", "Offline reading list"),
     SETTINGS("settings", "Settings");
