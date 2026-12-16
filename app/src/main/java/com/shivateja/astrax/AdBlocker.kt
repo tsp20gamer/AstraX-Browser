@@ -1542,6 +1542,9 @@ try{
 """
 
         const val YT_JS = """(function(){
+/* Host guard: this script is also armed at document-start on every site (see adEarlyScripts),
+   so it must no-op off YouTube before the player exists. */
+if(!/(^|\.)youtube(-nocookie)?\.com${'$'}/.test(location.hostname)&&location.hostname!=='youtu.be')return;
 if(window.__liquidYt)return;window.__liquidYt=1;
 var css=document.createElement('style');css.id='liquid-yt';
 /* Hide feed/watch ads without collapsing active Shorts sequence slots (active Shorts ads are skipped cleanly by API.shorts!) */
@@ -1629,19 +1632,32 @@ API.shorts=function(){
   }catch(e){}
 };
 
-var adVideo=null, oldMute=false, oldRate=1;
+var adVideo=null, oldMute=false, oldRate=1, seekedKey='', watchedPlayer=null, playerObs=null;
 function restoreVideo(){
+  seekedKey='';
   if(!adVideo)return;
   var v=adVideo;adVideo=null;
   try{if(v.playbackRate===16)v.playbackRate=oldRate;}catch(e){}
   try{if(v.muted)v.muted=oldMute;}catch(e){}
 }
 window.addEventListener('pagehide',restoreVideo);
+/* Event-driven ad detection: react the moment the player flips to ad-showing instead of
+   waiting for the next 300ms poll tick. Observes only the player element's class. */
+function watchPlayer(player){
+  if(!player||player===watchedPlayer)return;
+  watchedPlayer=player;
+  try{
+    if(playerObs)playerObs.disconnect();
+    playerObs=new MutationObserver(function(){API.cheap();});
+    playerObs.observe(player,{attributes:true,attributeFilter:['class']});
+  }catch(e){}
+}
 API.cheap=function(){
   try{
     if(window.__axRestorePaused){restoreVideo();return;}
     if(location.pathname.indexOf('/shorts')===0){restoreVideo();API.shorts();return;}
     var player=playerEl();
+    watchPlayer(player);
     var showing=!!(player&&player.classList&&(player.classList.contains('ad-showing')||player.classList.contains('ad-interrupting')));
     var v=showing?player.querySelector('video'):null;
     if(adVideo!==v)restoreVideo();
@@ -1649,6 +1665,18 @@ API.cheap=function(){
       if(!adVideo){adVideo=v;oldMute=v.muted;oldRate=v.playbackRate;}
       if(!v.muted)v.muted=true;
       try{if(v.playbackRate<16)v.playbackRate=16;}catch(e){}
+      /* Seek straight to the end of the ad instead of only fast-forwarding at 16x
+         (a 30s unskippable pre-roll still showed for ~2s, longer when YouTube reset
+         the rate). Once per ad (src+duration key) so a player that resets
+         currentTime cannot loop-seek and stall; the 16x path stays as fallback.
+         Duration capped so a misread content duration can never be seeked. */
+      try{
+        var dur=v.duration;
+        if(isFinite(dur)&&dur>1&&dur<=240&&v.currentTime<dur-0.6){
+          var key=(v.currentSrc||'')+'|'+Math.round(dur);
+          if(seekedKey!==key){seekedKey=key;v.currentTime=dur-0.05;}
+        }
+      }catch(e){}
     }
     if(showing){
       var b=player.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-skip-button-container button,.ytp-ad-skip-button-slot button');
@@ -1688,6 +1716,7 @@ API.timer=setInterval(function(){
   if(document.hidden&&!window.__lqPipOn)return;
   var onShorts=location.pathname.indexOf('/shorts')===0;
   var p=playerEl();
+  if(p)watchPlayer(p);
   var inAd=!!(p&&p.classList&&(p.classList.contains('ad-showing')||p.classList.contains('ad-interrupting')));
   if(!inAd&&!onShorts&&!adVideo)return;
   API.cheap();
