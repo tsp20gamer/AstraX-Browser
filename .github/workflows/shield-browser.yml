@@ -1,0 +1,26 @@
+name: Shield browser checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [shield-4.2.19, main]
+    paths:
+      - 'app/src/main/assets/shield-youtube.js'
+      - 'tools/shield*'
+      - '.github/workflows/shield-browser.yml'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tools/shield.test.cjs
+      - name: Exercise simulated watch and Shorts pages in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/shield"
+          source "$RUNNER_TEMP/shield/bin/activate"
+          python -m pip install playwright==1.51.0
+          python tools/shield_smoke.py

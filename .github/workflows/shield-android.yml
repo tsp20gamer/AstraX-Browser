@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [shield-4.2.19]
+    paths: ["app/**", "gradle/**", "*.gradle.kts", "gradle.properties"]
 permissions:
   contents: read
 jobs:
@@ -19,7 +20,7 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Check Shield
-        run: if test -f tools/shield.test.cjs; then node --test tools/shield.test.cjs; fi
+        run: node --test tools/shield.test.cjs
       - name: Build release variant for local signing
         run: |
           bash gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process :app:assembleRelease --stacktrace
