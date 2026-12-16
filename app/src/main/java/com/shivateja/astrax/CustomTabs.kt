@@ -326,6 +326,7 @@ class CustomTabActivity : ComponentActivity() {
     private fun buildWebView(initialUrl: String, adblockOn: Boolean, popupOn: Boolean): AstraXWebView {
         val w = AstraXWebView(this).apply {
             backgroundMediaActive = false
+            if (!isEphemeral && adblockOn) blocker.shield.attach(this) { !isEphemeral && adblockOn }
             sniffEnabled = false
             setBackgroundColor(if (darkSite) 0xFF10141F.toInt() else 0xFFFFFFFF.toInt())
             settings.apply {
@@ -369,7 +370,7 @@ class CustomTabActivity : ComponentActivity() {
             }, "AstraXHide")
             if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 val earlySb = StringBuilder()
-                if (adblockOn) earlySb.append(AdBlocker.ANTI_ADBLOCK_JS).append(AdBlocker.YT_PRUNE_JS).append(blocker.genericScript())
+                if (adblockOn) earlySb.append(AdBlocker.ANTI_ADBLOCK_JS).append(blocker.shield.javascript(blocker.engine)).append(blocker.genericScript())
                 if (popupOn || adblockOn) earlySb.append("\n;").append(AdBlocker.POPUP_GUARD_JS)
                 earlySb.append("\n;").append(DarkEngine.JS)
                 if (!isEphemeral) earlySb.append("\n;").append(DistractionEngine.BOOT_JS)
@@ -429,6 +430,9 @@ class CustomTabActivity : ComponentActivity() {
 
                 override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                     lastScriptUrl = ""
+                    if (adblockOn && docStartHandle == null && Shield.youtube(hostOf(url))) {
+                        view.evaluateJavascript(blocker.shield.javascript(blocker.engine), null)
+                    }
                     currentUrl = url
                     loadProgress = 0.12f
                     val targetBg = if (darkSite) 0xFF10141F.toInt() else 0xFFFFFFFF.toInt()
@@ -498,10 +502,11 @@ class CustomTabActivity : ComponentActivity() {
     private fun applyPageScripts(view: WebView, url: String, adblockOn: Boolean, popupOn: Boolean) {
         if (isHandsOffHost(url)) return
         val host = runCatching { Uri.parse(url).host.orEmpty() }.getOrDefault("")
-        val isYt = url.contains("youtube.com") || url.contains("youtu.be")
+        val isYt = Shield.youtube(host)
         if (adblockOn && !isYt) view.evaluateJavascript(AdBlocker.HIDE_JS, null)
         if (popupOn || adblockOn) view.evaluateJavascript(AdBlocker.POPUP_JS, null)
-        if (adblockOn && isYt) view.evaluateJavascript(AdBlocker.YT_JS, null)
+        if (adblockOn && isYt) view.evaluateJavascript(blocker.shield.javascript(blocker.engine), null)
+        if (adblockOn && !isYt) blocker.shield.extraCssJs().takeIf { it.isNotEmpty() }?.let { view.evaluateJavascript(it, null) }
         if (adblockOn && host.isNotEmpty()) {
             blocker.hostCosmeticJs(host)?.let { view.evaluateJavascript(it, null) }
         }

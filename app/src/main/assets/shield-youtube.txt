@@ -1,0 +1,6 @@
+! AstraX YouTube rules. The engine accepts only literal ad keys for json-prune.
+youtube.com##+js(json-prune, adPlacementRenderer)
+youtube.com##+js(json-prune, playerAdSlots)
+youtube.com#%#//scriptlet('json-prune', 'adBreakMetadata')
+youtube.com##+js(json-prune, adSlotMetadataRenderer)
+youtube.com##+js(json-prune, playerAdBreaks)

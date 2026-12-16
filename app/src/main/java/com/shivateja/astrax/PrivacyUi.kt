@@ -727,6 +727,59 @@ internal fun FilterListsSettings(s: BrowserState) {
             .padding(top = 6.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        val shield = b.shield
+        Column(
+            Modifier.fillMaxWidth().groupedSurface(CardShape, reactive = false).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("AstraX Shield", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            GlassSegmented(
+                options = listOf("Standard", "Strict", "Custom"),
+                selected = shield.mode,
+                onSelect = { s.configureShield(it) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(when (shield.mode) {
+                1 -> "Adds temporary muting and faster playback during detected ads, plus extra ad hiding on other sites."
+                2 -> "Choose which protections to add to your network filters."
+                else -> "Filters YouTube player and feed ads, skips sponsored Shorts and uses the available Skip button."
+            }, color = TextSecondary, fontSize = 13.sp)
+            if (shield.mode == 2) {
+                listOf(
+                    Shield.PLAYER to "Filter YouTube player ads",
+                    Shield.FEED to "Hide promoted feed and search items",
+                    Shield.SHORTS to "Skip sponsored Shorts",
+                    Shield.SKIP to "Use the Skip ad button",
+                    Shield.FAST to "Mute and speed up detected ads",
+                    Shield.EXTRA to "Hide extra ad slots on other sites"
+                ).forEach { (bit, label) ->
+                    Row(Modifier.fillMaxWidth().clickableHaptic {
+                        s.configureShield(2, shield.custom xor bit)
+                    }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, Modifier.weight(1f), color = TextPrimary, fontSize = 14.sp)
+                        GlassToggle(shield.custom and bit != 0)
+                    }
+                }
+            }
+            Text(if (s.adblock) "Reload open pages to apply changes." else "Turn on AstraX Shield to use these settings.",
+                color = TextSecondary, fontSize = 12.sp)
+        }
+        Column(
+            Modifier.fillMaxWidth().groupedSurface(CardShape, reactive = false).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("YouTube protection", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            listOf("Ad entries blocked" to shield.blocked, "Ads skipped" to shield.skipped,
+                "Filtering errors and timeouts" to shield.failures).forEach { (label, n) ->
+                Row(Modifier.fillMaxWidth()) {
+                    Text(label, Modifier.weight(1f), color = TextSecondary, fontSize = 13.sp)
+                    Text(n.toString(), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Text("Local estimates from supported WebViews. Private tabs are excluded. Several entries may refer to one ad.",
+                color = TextTertiary, fontSize = 12.sp)
+            GlassPillButton("Reset counts", onClick = { shield.reset() })
+        }
         // Status & Update Cadence
         Column(
             Modifier.fillMaxWidth().groupedSurface(CardShape, reactive = false).padding(14.dp),
@@ -839,7 +892,7 @@ internal fun FilterListsSettings(s: BrowserState) {
         ) {
             Text("TRANSPARENCY", color = TextSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "All filtering runs 100% on-device. Filter lists download directly from EasyList, uBlock Origin (uAssets), AdGuard, StevenBlack & Peter Lowe every ${b.updateDays} day(s). AstraX collects zero telemetry, browsing history, or analytics.",
+                "All filtering runs 100% on-device. YouTube rules check daily on eligible connections. Other filter lists follow your update frequency. AstraX collects zero telemetry, browsing history, or analytics.",
                 color = TextSecondary,
                 fontSize = 12.5.sp,
                 lineHeight = 17.sp

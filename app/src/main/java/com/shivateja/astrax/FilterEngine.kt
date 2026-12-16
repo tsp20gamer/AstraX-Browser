@@ -12,7 +12,8 @@ import java.io.InputStream
  *    $third-party $script $image $stylesheet $xmlhttprequest $subdocument $media $font $other
  *    $domain=a.com|~b.com $important, @@...$document / $elemhide / $generichide
  *  - cosmetic rules: ##selector, domain.com##selector, domain.com#@#selector
- * Rules it cannot honour (scriptlets, procedural :has-text() selectors, $csp, $removeparam, $popup ...)
+ * Supports literal YouTube json-prune keys in uBO and AdGuard syntax.
+ * Rules it cannot honour (other scriptlets, procedural :has-text() selectors, $csp, $removeparam, $popup ...)
  * are skipped, never half-applied.
  *
  * Matching is token indexed (like Adblock Plus / uBlock): a request only looks at the few rules that
@@ -45,6 +46,7 @@ class FilterEngine {
         val allowNoTok = ArrayList<NetRule>()
         val blockByDomain = HashMap<String, ArrayList<NetRule>>(512)
         val allowByDomain = HashMap<String, ArrayList<NetRule>>(128)
+        val youtube = YoutubeRules()
         val generic = LinkedHashSet<String>()
         val specific = HashMap<String, ArrayList<String>>()
         val specificAllow = HashMap<String, HashSet<String>>()
@@ -60,6 +62,7 @@ class FilterEngine {
     @Volatile private var genericJs: String = ""
     private val tlTokens = ThreadLocal.withInitial { ArrayList<String>(32) }
 
+    internal val youtubeKeys get() = data?.youtube?.active().orEmpty()
     val ruleCount: Int get() = data?.let { it.netCount + it.cosCount } ?: 0
 
     /** Parses every list and publishes the result in one step. Safe to call from any thread. */
@@ -86,6 +89,7 @@ class FilterEngine {
         if (line.length < 3) return
         val c0 = line[0]
         if (c0 == '!' || c0 == '[') return
+        if (line.startsWith("youtube.com#")) d.youtube.parse(line)
         val ci = findCosmetic(line)
         if (ci >= 0) {
             addCosmetic(d, line, ci)

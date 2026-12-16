@@ -7969,7 +7969,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         val floatBot = overlayToolbar && !barTop
         val slowNet = networkAware && NetworkAdvisor.isSlowOrDataSaver(act)
         val langJs = AppLang.webScript()
-        val sig = "$h264|$desk|$floatBot|$slowNet|$adblock|$popupBlock|$smartGuard|$gpcEnabled|$fingerprintShield|${blocker.ruleCount}|${langJs.hashCode()}|${tab.adBlockPausedHosts}|${tab.pauseRestoredYoutube}"
+        val sig = "$h264|$desk|$floatBot|$slowNet|$adblock|$popupBlock|$smartGuard|$gpcEnabled|$fingerprintShield|${blocker.ruleCount}|${blocker.shield.revision}|${langJs.hashCode()}|${tab.adBlockPausedHosts}|${tab.pauseRestoredYoutube}"
         if (earlyHandles.containsKey(tab.id) && earlyScriptSigs[tab.id] == sig) return
         runCatching {
             earlyHandles.remove(tab.id)?.remove()
@@ -8000,7 +8000,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             }
             sb.append(AdBlocker.NET_GUARD_JS).append("\n;")
                 .append(AdBlocker.ANTI_ADBLOCK_JS).append("\n;")
-                .append(AdBlocker.YT_PRUNE_JS).append("\n;")
+                .append(blocker.shield.javascript(blocker.engine)).append("\n;")
                 .append(blocker.genericScript())
             if (!popupBlock && smartGuard) sb.append("\n;").append(AdBlocker.POPUP_GUARD_JS)
             if (paused.isNotEmpty()) sb.append("\n}\n;")
@@ -10006,6 +10006,11 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         }
     }
 
+    internal fun configureShield(mode: Int, mask: Int = blocker.shield.custom) {
+        blocker.shield.configure(mode, mask)
+        tabs.forEach { installEarlyScript(it) }
+    }
+
     fun updateFilters() {
         blocker.refresh(true)
         notify("Updating filter lists…")
@@ -11996,6 +12001,7 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         addJavascriptInterface(AstraXMediaBridge(tab), "AstraXMediaBridge")
         // Lets the document-start script ask the filter engine before a script sends a request (see AdBlocker.NET_GUARD_JS).
         addJavascriptInterface(AdGuardBridge(tab), "AstraXAdGuard")
+        if (!tab.incognito) blocker.shield.attach(this) { !tab.incognito && isSiteAdblockOn(pageHostOf(tab), tab) }
         addJavascriptInterface(AdultBridge(tab), "AstraXAdult")
         addJavascriptInterface(DarkBridge(tab), "AstraXDark")
         addJavascriptInterface(DistractionBridge(tab), "AstraXHide")
@@ -12642,6 +12648,9 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                if (earlyHandles[tab.id] == null && Shield.youtube(hostOf(url)) && isSiteAdblockOn(hostOf(url), tab)) {
+                    view.evaluateJavascript(blocker.shield.javascript(blocker.engine), null)
+                }
                 val sdStart = darkOnFor(url, tab)
                 val targetBg = if (sdStart) 0xFF10141F.toInt() else 0xFFFFFFFF.toInt()
                 if ((view.background as? android.graphics.drawable.ColorDrawable)?.color != targetBg) {
@@ -13479,13 +13488,13 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         if (desktopOnFor(url, tab)) view.evaluateJavascript(DESKTOP_VIEWPORT_JS, null)
         val host = hostOf(url)
         val siteAb = isSiteAdblockOn(host, tab)
-        val isYt = url.contains("youtube.com") || url.contains("youtu.be") ||
-            url.contains("youtube-nocookie.com")
+        val isYt = Shield.youtube(host)
         if (siteAb && !isYt) view.evaluateJavascript(AdBlocker.HIDE_JS, null)
         if ((popupBlock || siteAb) && !(hasDocStartScript && smartGuard)) {
             view.evaluateJavascript(AdBlocker.POPUP_JS, null)
         }
-        if (siteAb && isYt) view.evaluateJavascript(AdBlocker.YT_JS, null)
+        if (siteAb && isYt) view.evaluateJavascript(blocker.shield.javascript(blocker.engine), null)
+        if (siteAb && !isYt) blocker.shield.extraCssJs().takeIf { it.isNotEmpty() }?.let { view.evaluateJavascript(it, null) }
         if (siteAb && host.isNotEmpty()) {
             blocker.hostCosmeticJs(host)?.let { view.evaluateJavascript(it, null) }
         }
@@ -13749,6 +13758,12 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
         fun netExempt(): Boolean {
             val h = pageHostOf(tab)
             return !adblock || isHandsOffHost(h) || isNoCookieReplayHost(h) || !isSiteAdblockOn(h, tab)
+        }
+
+        @JavascriptInterface
+        fun shieldExempt(host: String?): Boolean {
+            if (host.isNullOrBlank() || host.length > 253 || !Shield.youtube(host)) return true
+            return !isSiteAdblockOn(host, tab) || !isSiteAdblockOn(pageHostOf(tab), tab)
         }
 
         @JavascriptInterface
