@@ -8001,6 +8001,10 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
             sb.append(AdBlocker.NET_GUARD_JS).append("\n;")
                 .append(AdBlocker.ANTI_ADBLOCK_JS).append("\n;")
                 .append(AdBlocker.YT_PRUNE_JS).append("\n;")
+                // Arm the YouTube ad skipper at document-start too (it host-guards itself):
+                // injected only at onPageCommitVisible, a pre-roll that slipped past the
+                // prune could already be playing before the skipper existed.
+                .append(AdBlocker.YT_JS).append("\n;")
                 .append(blocker.genericScript())
             if (!popupBlock && smartGuard) sb.append("\n;").append(AdBlocker.POPUP_GUARD_JS)
             if (paused.isNotEmpty()) sb.append("\n}\n;")

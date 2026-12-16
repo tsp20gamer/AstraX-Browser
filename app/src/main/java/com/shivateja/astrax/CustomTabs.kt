@@ -369,7 +369,7 @@ class CustomTabActivity : ComponentActivity() {
             }, "AstraXHide")
             if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 val earlySb = StringBuilder()
-                if (adblockOn) earlySb.append(AdBlocker.ANTI_ADBLOCK_JS).append(AdBlocker.YT_PRUNE_JS).append(blocker.genericScript())
+                if (adblockOn) earlySb.append(AdBlocker.ANTI_ADBLOCK_JS).append(AdBlocker.YT_PRUNE_JS).append("\n;").append(AdBlocker.YT_JS).append("\n;").append(blocker.genericScript())
                 if (popupOn || adblockOn) earlySb.append("\n;").append(AdBlocker.POPUP_GUARD_JS)
                 earlySb.append("\n;").append(DarkEngine.JS)
                 if (!isEphemeral) earlySb.append("\n;").append(DistractionEngine.BOOT_JS)
