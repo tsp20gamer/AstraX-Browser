@@ -594,6 +594,14 @@ class AdBlocker(private val ctx: Context) {
                 lowPath == "generate_204" ||
                 lowPath == "sw.js" ||
                 lowPath.startsWith("api/timedtext") ||
+                // Playback QoE / watchtime / heartbeat beacons: blocking these makes the player
+                // retry with backoff and stick on the starting spinner (PR #2). Ad beacons
+                // (api/stats/ads, api/stats/atr, ptracking, pagead/) stay blocked above.
+                lowPath.startsWith("api/stats/playback") ||
+                lowPath.startsWith("api/stats/qoe") ||
+                lowPath.startsWith("api/stats/watchtime") ||
+                lowPath.startsWith("api/stats/heartbeat") ||
+                lowPath.startsWith("get_video_info") ||
                 (lowPath.startsWith("youtubei/v1/") && !lowPath.startsWith("youtubei/v1/log_event") && !lowPath.startsWith("youtubei/v1/player/ad_break"))
         }
         return false

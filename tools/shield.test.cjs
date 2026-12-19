@@ -15,7 +15,7 @@ function browser(mask=15,hostname='m.youtube.com',exempt=false) {
     }
     t=end;
   }
-  const v={muted:false, playbackRate:1.5, paused:false,currentTime:41};
+  const v={muted:false, playbackRate:1.5, paused:false,currentTime:41,duration:NaN,currentSrc:'',ended:false};
   const btn={disabled:false,getAttribute(){return null},getClientRects(){return [{}]},click(){clicks++}};
   const p={isConnected:true,classList:{contains:k=>ad && k==='ad-showing'},
     querySelector:s=>s==='video'?v:btn};
@@ -108,4 +108,45 @@ test('strict time limit and manual changes',()=>{
 test('Shorts advance once and count after the slide changes',()=>{
   const b=browser();b.setSlide('one',true);b.setSlide('one',true);b.setSlide('two',false);
   b.advance(3500);assert.equal(b.next(),1);assert.deepEqual(b.messages,[[0,1,0]]);
+});
+
+test('fast seeks a slipped pre-roll to its end once per ad (PR #3 port)',()=>{
+  const b=browser(31); // player+feed+shorts+skip+fast
+  Object.assign(b.v,{duration:30,currentSrc:'ad-1',currentTime:2});
+  b.setAd(true);
+  assert.equal(b.v.currentTime,29.95);
+  // Player resets the ad clock: same src+duration must not loop-seek.
+  b.v.currentTime=2; b.advance(1200);
+  assert.equal(b.v.currentTime,2);
+  // A different ad (new src+duration) in the same break seeks again.
+  Object.assign(b.v,{duration:15,currentSrc:'ad-2',currentTime:1});
+  b.advance(1200);
+  assert.equal(b.v.currentTime,14.95);
+});
+test('seek never touches content, standard mode, or long durations',()=>{
+  const content=browser(31);
+  Object.assign(content.v,{duration:30,currentSrc:'movie',currentTime:2});
+  content.advance(1200); // not ad-showing
+  assert.equal(content.v.currentTime,2);
+  const standard=browser(15); // skip without fast
+  Object.assign(standard.v,{duration:30,currentSrc:'ad-1',currentTime:2});
+  standard.setAd(true); standard.advance(600);
+  assert.equal(standard.v.currentTime,2);
+  const long=browser(31);
+  Object.assign(long.v,{duration:600,currentSrc:'ad-long',currentTime:2});
+  long.setAd(true); long.advance(600);
+  assert.equal(long.v.currentTime,2); // 240s cap: misread content is never seeked
+});
+test('Kotlin port: QoE whitelist, ad beacons blocked, 204 first-party (PR #2 port)',()=>{
+  const read=f=>fs.readFileSync(__dirname+'/../app/src/main/java/com/shivateja/astrax/'+f,'utf8');
+  const blocker=read('AdBlocker.kt');
+  for(const p of ['api/stats/playback','api/stats/qoe','api/stats/watchtime','api/stats/heartbeat','get_video_info'])
+    assert.ok(blocker.includes('lowPath.startsWith("'+p+'")'),'whitelisted: '+p);
+  for(const p of ['pagead/','api/stats/ads','api/stats/atr','ptracking'])
+    assert.ok(blocker.includes('lowPath.startsWith("'+p+'")'),'still blocked: '+p);
+  for(const f of ['BrowserState.kt','CustomTabs.kt']) {
+    const srcText=read(f);
+    assert.ok(srcText.includes('204, "No Content"'),f+' returns 204 for blocked YT first-party');
+    assert.ok(srcText.includes('ytFirstParty'),f+' scopes 204 to YouTube first-party hosts');
+  }
 });

@@ -12461,8 +12461,18 @@ private val DEFAULT_VIDEO_POSTER: Bitmap by lazy { Bitmap.createBitmap(16, 16, B
                     if (!sameHostFast && blocker.shouldBlockRequest(url, reqHost, pageHost, reqType, essentialsChecked = true)) {
                         val cat = blocker.classifyBlock(url, reqHost)
                         recordBlocked(reqHost, pageHost, cat, tab)
+                        val ytFirstParty = reqHost == "youtube.com" || reqHost.endsWith(".youtube.com") ||
+                            reqHost.endsWith(".youtube-nocookie.com") || reqHost == "youtu.be"
                         return if (url.contains("/youtubei/", true)) {
                             WebResourceResponse("application/json", "utf-8", ByteArrayInputStream(EMPTY_JSON_BYTES))
+                        } else if (ytFirstParty) {
+                            // 204, not 403 (PR #2): a 403 on pagead/stats/ptracking makes the
+                            // player retry with backoff and stick on the starting spinner.
+                            WebResourceResponse(
+                                "text/plain", "utf-8", 204, "No Content",
+                                mapOf("Access-Control-Allow-Origin" to "*"),
+                                ByteArrayInputStream(EMPTY_BYTES)
+                            )
                         } else {
                             WebResourceResponse(
                                 "text/plain", "utf-8", 403, "Blocked",
