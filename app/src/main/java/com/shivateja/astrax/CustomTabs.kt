@@ -410,8 +410,17 @@ class CustomTabActivity : ComponentActivity() {
                         (reqType == FilterEngine.T_CSS || reqType == FilterEngine.T_FONT || reqType == FilterEngine.T_MEDIA ||
                             (reqType == FilterEngine.T_IMAGE && !u.contains("/ads", true) && !u.contains("pagead", true) && !u.contains("pixel", true)))
                     if (!sameHostFast && blocker.shouldBlockRequest(u, reqHost, pageHost, reqType, essentialsChecked = true)) {
+                        val ytFirstParty = reqHost == "youtube.com" || reqHost.endsWith(".youtube.com") ||
+                            reqHost.endsWith(".youtube-nocookie.com") || reqHost == "youtu.be"
                         return if (u.contains("/youtubei/", true)) {
                             WebResourceResponse("application/json", "utf-8", ByteArrayInputStream(CT_EMPTY_JSON))
+                        } else if (ytFirstParty) {
+                            // 204, not 403 (PR #2): fail fast, no player retry/backoff stall.
+                            WebResourceResponse(
+                                "text/plain", "utf-8", 204, "No Content",
+                                mapOf("Access-Control-Allow-Origin" to "*"),
+                                ByteArrayInputStream(CT_EMPTY_BYTES)
+                            )
                         } else {
                             WebResourceResponse(
                                 "text/plain", "utf-8", 403, "Blocked",

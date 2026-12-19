@@ -229,6 +229,20 @@ function installShield(mask, extraKeys) {
     if (clock()-session.start>7000 && !session.expired) {
       session.expired=true; restore(); count(2);
     }
+    if (fast && !session.expired && !v.ended) {
+      // Seek a slipped pre-roll straight to its end instead of only 16x
+      // fast-forwarding (PR #3). Once per ad (src+duration key) so a player
+      // that resets currentTime cannot loop-seek and stall; mute+16x stays
+      // as fallback. Duration capped so misread content is never seeked.
+      // Only reachable while ad-showing/ad-interrupting (checked above).
+      try {
+        const dur=v.duration;
+        if (Number.isFinite(dur) && dur>1 && dur<=240 && v.currentTime<dur-0.6) {
+          const key=(v.currentSrc||'')+'|'+Math.round(dur);
+          if (session.seekedKey!==key) { session.seekedKey=key; v.currentTime=dur-0.05; }
+        }
+      } catch (_) {}
+    }
     if (skip && !session.clicked) {
       const b = p.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-skip-button-container button,.ytp-ad-skip-button-slot button');
       if (b && !b.disabled && b.getAttribute('aria-disabled')!=='true' && b.getClientRects().length) {
@@ -236,7 +250,8 @@ function installShield(mask, extraKeys) {
       }
     }
     clearTimeout(watchdog);
-    // Only watch an active break. Never seek, force play, reload, or dismiss playback errors.
+    // Only watch an active break. Apart from the gated once-per-ad seek above,
+    // never force play, reload, or dismiss playback errors.
     if (session && !session.expired) watchdog=setTimeout(schedule,550);
   }
   function schedule() {
