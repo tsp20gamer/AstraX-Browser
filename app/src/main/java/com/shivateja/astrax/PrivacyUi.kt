@@ -66,6 +66,7 @@ internal fun SiteSecuritySheet(
     val ver = s.sitePrivacy.version
     val rule = remember(host, ver) { s.sitePrivacy.get(host) }
     var showCertDetails by remember { mutableStateOf(false) }
+    var showCookieEditor by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         Haptics.fire(view, Hx.WINDOW_OPEN)
@@ -414,6 +415,12 @@ internal fun SiteSecuritySheet(
                         )
                     }
 
+                    GlassPillButton(
+                        "Cookie Editor",
+                        onClick = { showCookieEditor = true },
+                        icon = AppleIcons.Cookie,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -433,6 +440,9 @@ internal fun SiteSecuritySheet(
                     }
                 }
             }
+        }
+        if (showCookieEditor) {
+            CookieEditorSheet(s, tab) { showCookieEditor = false }
         }
     }
 }
